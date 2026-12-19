@@ -1,0 +1,908 @@
+'use client';
+
+/**
+ * Editorial Home page overview for Sea Breeze Resort.
+ * Sections: Hero carousel with typewriter headline, resort metrics,
+ * 01-04 editorial highlights, Our Story with 2-photo overlap & live Kep clock,
+ * responsive suite, restaurant & activity showcases, architecture highlight,
+ * verified guest reviews modal, and Kep location card.
+ */
+
+import React, { useState, useEffect } from 'react';
+import {
+  ArrowRight,
+  Car,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Compass,
+  MapPin,
+  Star,
+  Sun,
+  Waves,
+  X,
+} from 'lucide-react';
+import { HERO_SLIDES, TERRACE_IMG, TERRACE_IMG_2 } from '../../data/media';
+import { GUEST_REVIEWS } from '../../data/reviews';
+import { TRANSLATIONS } from '../../data/translations';
+import {
+  KhmerPkaChanBackdrop,
+  KhmerDivider,
+  RevealOnScroll,
+  Tooltip,
+} from '../../components/common/UIPrimitives';
+import { LuxuryDateRangePicker } from '../../components/common/LuxuryDateRangePicker';
+import {
+  EditorialSuiteShowcaseCard,
+  EditorialExperienceShowcaseCard,
+} from '../../components/cards/ShowcaseCards';
+
+export function GuestHome({ t, isDark, currency, rooms, services, onDetails, navigate, onAvailabilitySearch }) {
+  // --- 1. Component State ---
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [reviewPage, setReviewPage] = useState(0);
+  const [reviewsModalOpen, setReviewsModalOpen] = useState(false);
+  const [reviewFilter, setReviewFilter] = useState('All');
+  const [typedTitle, setTypedTitle] = useState('');
+  const [kepTime, setKepTime] = useState('');
+
+  // --- 2. Active Hero Slide & Copy ---
+  const slide = HERO_SLIDES[heroIdx];
+  const heroCopy = t.hero?.slides?.[heroIdx] || slide;
+  const fullTitle = heroCopy.title || '';
+
+  // --- 3. Effects (Hero Auto-Play, Typewriter, Live Kep Clock, Modal Escape) ---
+  // Auto-advance hero carousel every 7 seconds
+  useEffect(() => {
+    const id = setInterval(() => setHeroIdx((i) => (i + 1) % HERO_SLIDES.length), 7000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Re-type the active hero headline whenever slide or language changes
+  useEffect(() => {
+    setTypedTitle('');
+    let charIndex = 0;
+
+    const timer = setInterval(() => {
+      charIndex += 1;
+      setTypedTitle(fullTitle.slice(0, charIndex));
+      if (charIndex >= fullTitle.length) {
+        clearInterval(timer);
+      }
+    }, 28); // Typing speed in ms
+
+    return () => clearInterval(timer);
+  }, [fullTitle]);
+
+  // Update live local time in Kep, Cambodia (ICT / UTC+7)
+  useEffect(() => {
+    const updateClock = () => {
+      const formatted = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Phnom_Penh',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date());
+      setKepTime(formatted);
+    };
+    updateClock();
+    const clockTimer = setInterval(updateClock, 30000);
+    return () => clearInterval(clockTimer);
+  }, []);
+
+  // Close reviews modal on Escape key
+  useEffect(() => {
+    if (!reviewsModalOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setReviewsModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [reviewsModalOpen]);
+
+  // --- 4. Derived Data & Helpers ---
+  const prevSlide = () => setHeroIdx((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+  const nextSlide = () => setHeroIdx((i) => (i + 1) % HERO_SLIDES.length);
+
+  const scrollToSection = (sectionId) => {
+    const el = document.getElementById(sectionId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // Rooms grouped by collection tier (3 per row on Home)
+  const vipRooms = rooms.filter((r) => r.tier === 'vip').slice(0, 3);
+  const suiteRooms = rooms.filter((r) => r.tier === 'suite').slice(0, 3);
+  const bestRooms = rooms.filter((r) => r.tier === 'best').slice(0, 3);
+
+  // Active services split into Dining vs. Spa & Excursions
+  const visibleServices = services.filter((s) => s.active);
+  const diningServices = visibleServices.filter((s) => s.category === 'Dining').slice(0, 3);
+  const spaAndActivities = [
+    ...visibleServices.filter((s) => s.category === 'Spa'),
+    ...visibleServices
+      .filter((s) => s.category === 'Excursions')
+      .sort((a, b) => (b.name.includes('Yacht') ? 1 : 0) - (a.name.includes('Yacht') ? 1 : 0)),
+  ].slice(0, 3);
+
+  // Guest reviews pagination & modal category filter
+  const totalReviewPages = Math.ceil(GUEST_REVIEWS.length / 2);
+  const visibleReviews = GUEST_REVIEWS.slice(reviewPage * 2, reviewPage * 2 + 2);
+  const filteredModalReviews =
+    reviewFilter === 'All'
+      ? GUEST_REVIEWS
+      : GUEST_REVIEWS.filter((r) => r.categories.includes(reviewFilter));
+
+  // Translation fallbacks
+  const heroT = t.hero || TRANSLATIONS.EN.hero;
+  const statsT = t.stats || TRANSLATIONS.EN.stats;
+  const storyT = t.story || TRANSLATIONS.EN.story;
+  const secT = t.sections || TRANSLATIONS.EN.sections;
+
+  // 01-04 Editorial highlight cards (scrolls to matching Home section)
+  const storyHighlights = [
+    {
+      num: '01',
+      label: 'Private Plunge Pools',
+      desc: 'Saltwater infinity terraces overlooking calm Gulf tides.',
+      img: rooms[0]?.gallery?.[0]?.url || HERO_SLIDES[0].url,
+      target: 'home-vip',
+    },
+    {
+      num: '02',
+      label: 'Kep Crab Dining',
+      desc: 'Freshly landed blue crab and organic Kampot pepper menus.',
+      img: services[1]?.image || HERO_SLIDES[5].url,
+      target: 'home-dining',
+    },
+    {
+      num: '03',
+      label: 'Cliffside Spa & Yoga',
+      desc: 'Traditional Kru Khmer botanical rituals and sunrise meditation.',
+      img: services[3]?.image || HERO_SLIDES[1].url,
+      target: 'home-activities',
+    },
+    {
+      num: '04',
+      label: 'Island Yacht Charters',
+      desc: 'Private day cruises to secluded Koh Tonsay coral coves.',
+      img: services.find((s) => s.name.includes('Yacht'))?.image || HERO_SLIDES[4].url,
+      target: 'home-activities',
+    },
+  ];
+
+  // Key resort metrics strip
+  const statsItems = [
+    { v: '12', l: statsT[0], tip: '4 Pool Villas · 4 Signature Suites · 4 Deluxe Rooms' },
+    { v: '140m', l: statsT[1], tip: 'Direct uncrowded Kep Bay beachfront & sunset deck' },
+    { v: '4.96★', l: statsT[2], tip: 'Based on 128 verified guest stays' },
+    { v: '24/7', l: statsT[3], tip: 'Round-the-clock butler, dining & transfer service' },
+  ];
+
+  // --- 5. Page Render ---
+  return (
+    <div className="space-y-16 pb-20">
+      {/* === BLOCK 1: CINEMATIC HERO CAROUSEL === */}
+      <section className="relative min-h-[86vh] flex items-center justify-center overflow-hidden">
+        {HERO_SLIDES.map((item, idx) => (
+          <img
+            key={item.url}
+            src={item.url}
+            alt={item.title}
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-out will-change-transform ${
+              idx === heroIdx ? 'opacity-100 animate-ken-burns' : 'opacity-0 scale-100 pointer-events-none'
+            }`}
+          />
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0b1215]/55 via-[#0b1215]/45 to-[#0b1215]/75 pointer-events-none" />
+
+        {/* Slide navigation arrows */}
+        <button
+          type="button"
+          onClick={prevSlide}
+          aria-label="Previous Hero Slide"
+          className="absolute left-3 sm:left-7 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md border border-white/25 text-white flex items-center justify-center cursor-pointer transition-all duration-300 hover:scale-105 shadow-lg"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          onClick={nextSlide}
+          aria-label="Next Hero Slide"
+          className="absolute right-3 sm:right-7 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md border border-white/25 text-white flex items-center justify-center cursor-pointer transition-all duration-300 hover:scale-105 shadow-lg"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
+
+        {/* Centered hero copy & CTAs */}
+        <div className="relative z-10 max-w-3xl w-full mx-auto px-14 sm:px-16 pt-28 md:pt-32 pb-28 text-white text-center flex flex-col items-center space-y-6">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-semibold">
+            <Sun className="w-3.5 h-3.5 text-[#E5C17B]" /> {heroT.weather}
+          </div>
+
+          <div className="space-y-4">
+            <div className="text-xs font-bold uppercase tracking-[0.24em] text-[#E5C17B]">
+              {heroCopy.eyebrow}
+            </div>
+            <h1 className="font-luxury text-4xl sm:text-6xl lg:text-7xl font-semibold leading-[1.05] drop-shadow-sm min-h-[2.1em]">
+              {typedTitle}
+              <span aria-hidden="true" className="typewriter-cursor">|</span>
+            </h1>
+            <p className="text-base sm:text-lg text-slate-100 max-w-2xl mx-auto leading-relaxed drop-shadow-sm">
+              {heroCopy.subtitle}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => navigate('suites')}
+              className="h-12 px-7 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-all shadow-lg"
+            >
+              {heroT.exploreSuites} <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('activities')}
+              className="h-12 px-6 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-sm font-semibold cursor-pointer transition-all"
+            >
+              {heroT.coastalExperiences}
+            </button>
+          </div>
+
+          {/* Slide indicators */}
+          <div className="flex items-center justify-center gap-2 pt-3">
+            {HERO_SLIDES.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setHeroIdx(i)}
+                aria-label={`Go to slide ${i + 1}`}
+                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                  heroIdx === i ? 'w-10 bg-[#C89B4B]' : 'w-4 bg-white/40 hover:bg-white/75'
+                }`}
+              />
+            ))}
+            <span className="ml-2 text-xs font-mono-code text-white/85">
+              0{heroIdx + 1} / 0{HERO_SLIDES.length}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* === BLOCK 2: METRICS, 01-04 HIGHLIGHTS, OUR STORY & SUITE GRIDS === */}
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-30 space-y-12">
+        {/* Modern two-month Check-In / Check-Out bar */}
+        <LuxuryDateRangePicker
+          isDark={isDark}
+          onSearch={(criteria) => {
+            if (onAvailabilitySearch) onAvailabilitySearch(criteria);
+            else navigate('suites');
+          }}
+        />
+        {/* Resort metrics floating bar */}
+        <RevealOnScroll className="overflow-visible">
+          <div
+            className={`grid grid-cols-2 md:grid-cols-4 gap-4 p-6 rounded-3xl border overflow-visible ${
+              isDark
+                ? 'bg-[#111c21]/95 backdrop-blur-xl border-white/[0.08] shadow-2xl'
+                : 'bg-white border-stone-200/70 shadow-[0_14px_40px_rgb(15,23,42,0.08)]'
+            }`}
+          >
+            {statsItems.map((m, idx) => (
+              <div key={m.l} className="flex justify-center overflow-visible">
+                <Tooltip
+                  label={m.tip}
+                  position="top"
+                  align={idx === 0 ? 'left' : idx === statsItems.length - 1 ? 'right' : 'center'}
+                >
+                  <div className="group cursor-default transition-transform duration-300 hover:-translate-y-0.5 text-center px-2 py-1">
+                    <div className="font-luxury text-3xl sm:text-4xl font-semibold text-[#C89B4B] font-mono-code group-hover:text-[#d4b475] transition-colors">
+                      {m.v}
+                    </div>
+                    <div className="text-xs font-medium opacity-75 group-hover:opacity-100 mt-1 transition-opacity">
+                      {m.l}
+                    </div>
+                  </div>
+                </Tooltip>
+              </div>
+            ))}
+          </div>
+        </RevealOnScroll>
+
+        {/* 01-04 Editorial Highlights & Our Story */}
+        <section id="home-story" className="space-y-12 scroll-mt-24">
+          {/* 4-card numbered highlights */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {storyHighlights.map((item, idx) => (
+              <RevealOnScroll key={item.num} delay={idx * 65}>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection(item.target)}
+                  className="group w-full h-full flex flex-col text-left rounded-2xl overflow-hidden border border-stone-200/80 dark:border-white/[0.08] bg-white dark:bg-[#111c21] transition-all duration-300 hover:-translate-y-1 hover:shadow-lg cursor-pointer"
+                >
+                  <div className="aspect-[16/10] w-full overflow-hidden">
+                    <img
+                      src={item.img}
+                      alt={item.label}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="p-4 flex-1 flex flex-col">
+                    <span className="font-mono-code text-xs font-bold text-[#9a7836] dark:text-[#E5C17B]">
+                      {item.num}
+                    </span>
+                    <h3 className="font-luxury text-xl font-semibold mt-1 text-[#182026] dark:text-white group-hover:text-[#C89B4B] transition-colors">
+                      {item.label}
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
+                </button>
+              </RevealOnScroll>
+            ))}
+          </div>
+
+          {/* Our Story card with 2-photo overlap & live Kep clock */}
+          <RevealOnScroll delay={100}>
+            <div
+              className={`relative overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center p-6 sm:p-10 rounded-3xl border ${
+                isDark
+                  ? 'bg-[#111c21] border-white/[0.08]'
+                  : 'bg-white border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)]'
+              }`}
+            >
+              <KhmerPkaChanBackdrop tone={isDark ? 'gold' : 'sandstone'} />
+              <div className="relative z-10 lg:col-span-6 space-y-5">
+                <span className="inline-block text-xs font-bold uppercase tracking-[0.22em] text-[#C89B4B]">
+                  {storyT.eyebrow}
+                </span>
+                <h2 className="font-luxury text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold leading-[1.12]">
+                  {storyT.title}
+                </h2>
+                <p className={`text-sm sm:text-base leading-relaxed ${isDark ? 'text-slate-300' : 'text-[#4A5560]'}`}>
+                  {storyT.body}
+                </p>
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => navigate('about')}
+                    className="h-11 px-6 rounded-xl bg-[#102A34] hover:bg-[#19404F] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] text-white dark:text-[#091217] text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    {storyT.cta} <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Asymmetric 2-photo pair + live Kep local time badge */}
+              <div className="relative z-10 lg:col-span-6 pb-6 sm:pb-10">
+                <div className="photo-light-sweep relative rounded-2xl overflow-hidden aspect-[4/3] shadow-xl border border-stone-200/70 dark:border-white/10">
+                  <img src={TERRACE_IMG_2} alt="Sunlit Kep Bay Sanctuary" className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
+                  <div className="absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white text-xs font-semibold shadow-lg">
+                    <Waves className="w-3.5 h-3.5 text-[#F1D399]" />
+                    <span>{storyT.breezePill}</span>
+                  </div>
+                </div>
+
+                {/* Secondary overlapping architectural photo */}
+                <div className="hidden sm:block absolute bottom-0 -left-5 w-44 lg:w-52 aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl border-4 border-white dark:border-[#111c21]">
+                  <img src={TERRACE_IMG} alt="Kampot limestone terrace" className="w-full h-full object-cover" />
+                </div>
+
+                {/* Live Kep local time pill */}
+                {kepTime && (
+                  <div className="absolute top-4 right-4 z-20 px-3.5 py-1.5 rounded-full bg-[#091217]/80 backdrop-blur-md border border-white/15 text-[11px] font-mono-code text-white flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>LOCAL TIME · KEP {kepTime}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </RevealOnScroll>
+        </section>
+
+        <KhmerDivider />
+
+        {/* === BLOCK 3: ASYMMETRIC EDITORIAL SUITE SHOWCASES (VIP, SIGNATURE, DELUXE) === */}
+        {vipRooms.length > 0 && (
+          <RevealOnScroll delay={60}>
+            <section id="home-vip" className="space-y-6 scroll-mt-24">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C89B4B]">
+                    {secT.vipEyebrow}
+                  </span>
+                  <h2 className="font-luxury text-3xl sm:text-4xl font-semibold mt-0.5">
+                    {secT.vipTitle}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('suites')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F4EFE6] hover:bg-[#102A34] text-[#102A34] hover:text-white dark:bg-[#C89B4B]/15 dark:text-[#F1D399] dark:hover:bg-[#C89B4B] dark:hover:text-[#091217] text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <span>View All Suites</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Asymmetric Spotlight Layout: 1 Panoramic Flagship + 2 Wide Villas */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-6">
+                {vipRooms.map((r, idx) => (
+                  <EditorialSuiteShowcaseCard
+                    key={r.id}
+                    room={r}
+                    t={t}
+                    currency={currency}
+                    featured={idx === 0}
+                    className={
+                      idx === 0
+                        ? 'sm:col-span-2 lg:col-span-12 h-[440px] lg:h-[500px]'
+                        : 'sm:col-span-1 lg:col-span-6 h-[460px] lg:h-[490px]'
+                    }
+                    onClick={() => onDetails(r)}
+                  />
+                ))}
+              </div>
+            </section>
+          </RevealOnScroll>
+        )}
+
+        {suiteRooms.length > 0 && (
+          <RevealOnScroll delay={60}>
+            <section id="home-signature" className="space-y-6 scroll-mt-24">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C89B4B]">
+                  {secT.suiteEyebrow}
+                </span>
+                <h2 className="font-luxury text-3xl sm:text-4xl font-semibold mt-0.5">
+                  {secT.suiteTitle}
+                </h2>
+              </div>
+
+              {/* Staggered Lookbook Cascade */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+                {suiteRooms.map((r, idx) => (
+                  <EditorialSuiteShowcaseCard
+                    key={r.id}
+                    room={r}
+                    t={t}
+                    currency={currency}
+                    className={
+                      idx === 0
+                        ? 'sm:col-span-2 lg:col-span-1 h-[470px] lg:h-[510px]'
+                        : idx === 1
+                        ? 'lg:mt-10 h-[470px] lg:h-[490px]'
+                        : 'lg:mt-4 h-[470px] lg:h-[500px]'
+                    }
+                    onClick={() => onDetails(r)}
+                  />
+                ))}
+              </div>
+            </section>
+          </RevealOnScroll>
+        )}
+
+        {bestRooms.length > 0 && (
+          <RevealOnScroll delay={60}>
+            <section id="home-deluxe" className="space-y-6 scroll-mt-24">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C89B4B]">
+                  {secT.bestEyebrow}
+                </span>
+                <h2 className="font-luxury text-3xl sm:text-4xl font-semibold mt-0.5">
+                  {secT.bestTitle}
+                </h2>
+              </div>
+
+              {/* Elevated Centerpiece Gallery */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-center">
+                {bestRooms.map((r, idx) => (
+                  <EditorialSuiteShowcaseCard
+                    key={r.id}
+                    room={r}
+                    t={t}
+                    currency={currency}
+                    featured={idx === 1}
+                    className={
+                      idx === 0
+                        ? 'sm:col-span-2 lg:col-span-1 h-[450px]'
+                        : idx === 1
+                        ? 'h-[470px] lg:h-[520px]'
+                        : 'h-[450px]'
+                    }
+                    onClick={() => onDetails(r)}
+                  />
+                ))}
+              </div>
+            </section>
+          </RevealOnScroll>
+        )}
+      </div>
+
+      {/* === BLOCK 4: COASTAL DINING BANNER & ASYMMETRIC EDITORIAL GRID === */}
+      <RevealOnScroll delay={60}>
+        <section
+          id="home-dining"
+          className="relative w-full min-h-[300px] md:min-h-[360px] flex items-center justify-center overflow-hidden scroll-mt-24"
+        >
+          <img
+            src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1800&q=85"
+            alt="Coastal Dining & Drinks at Kep Bay"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0b1215]/70 via-[#0b1215]/55 to-[#0b1215]/75 pointer-events-none" />
+          <div className="relative z-10 max-w-3xl mx-auto px-6 py-16 text-center text-white space-y-4">
+            <span className="inline-block text-xs font-bold uppercase tracking-[0.26em] text-[#E5C17B]">
+              CULINARY JOURNEY · KEP BAY
+            </span>
+            <h2 className="font-luxury text-4xl sm:text-5xl md:text-6xl font-semibold leading-tight">
+              Coastal Dining &amp; Drinks
+            </h2>
+            <p className="text-sm sm:text-base text-slate-200 max-w-2xl mx-auto leading-relaxed">
+              Savor freshly landed Kep blue crab, organic Kampot peppercorn tasting menus, and handcrafted botanical sunset cocktails steps from the tide.
+            </p>
+          </div>
+        </section>
+      </RevealOnScroll>
+
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+        <RevealOnScroll delay={60}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-6">
+            {diningServices.map((srv, idx) => (
+              <EditorialExperienceShowcaseCard
+                key={srv.id}
+                srv={srv}
+                t={t}
+                currency={currency}
+                className={
+                  idx === 2
+                    ? 'sm:col-span-2 lg:col-span-12 h-[430px] lg:h-[460px]'
+                    : 'sm:col-span-1 lg:col-span-6 h-[460px]'
+                }
+                onClick={() => navigate('restaurant')}
+              />
+            ))}
+          </div>
+        </RevealOnScroll>
+      </div>
+
+      {/* === BLOCK 5: SPA & ACTIVITIES BANNER & STAGGERED GALLERY === */}
+      <RevealOnScroll delay={60}>
+        <section
+          id="home-activities"
+          className="relative w-full min-h-[300px] md:min-h-[360px] flex items-center justify-center overflow-hidden scroll-mt-24"
+        >
+          <img
+            src="https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1800&q=85"
+            alt="Spa Rituals & Coastal Activities at Kep Bay"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0b1215]/70 via-[#0b1215]/55 to-[#0b1215]/75 pointer-events-none" />
+          <div className="relative z-10 max-w-3xl mx-auto px-6 py-16 text-center text-white space-y-4">
+            <span className="inline-block text-xs font-bold uppercase tracking-[0.26em] text-[#E5C17B]">
+              WELLNESS &amp; ISLAND ADVENTURE
+            </span>
+            <h2 className="font-luxury text-4xl sm:text-5xl md:text-6xl font-semibold leading-tight">
+              Spa Rituals &amp; Coastal Activities
+            </h2>
+            <p className="text-sm sm:text-base text-slate-200 max-w-2xl mx-auto leading-relaxed">
+              Restore balance with traditional Kru Khmer botanical spa rituals, cliffside sunrise yoga, and private Koh Tonsay island yacht charters.
+            </p>
+          </div>
+        </section>
+      </RevealOnScroll>
+
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+        <RevealOnScroll delay={60}>
+          <div id="home-experiences" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start scroll-mt-24">
+            {spaAndActivities.map((srv, idx) => (
+              <EditorialExperienceShowcaseCard
+                key={srv.id}
+                srv={srv}
+                t={t}
+                currency={currency}
+                className={
+                  idx === 0
+                    ? 'sm:col-span-2 lg:col-span-1 lg:mt-8 h-[460px]'
+                    : idx === 1
+                    ? 'h-[470px] lg:h-[505px]'
+                    : 'lg:mt-12 h-[460px]'
+                }
+                onClick={() => navigate('activities')}
+              />
+            ))}
+          </div>
+        </RevealOnScroll>
+
+        <KhmerDivider />
+
+        {/* Architecture highlight banner */}
+        <RevealOnScroll delay={80}>
+          <section id="home-architecture" className="relative rounded-3xl overflow-hidden bg-[#102A34] text-white grid grid-cols-1 lg:grid-cols-12 scroll-mt-24">
+            <KhmerPkaChanBackdrop tone="sandstone" />
+            <div className="relative z-10 lg:col-span-6 p-8 sm:p-12 flex flex-col justify-center space-y-4">
+              <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#E5C17B]">{secT.archEyebrow}</span>
+              <h2 className="font-luxury text-4xl font-semibold leading-tight">{secT.archTitle}</h2>
+              <p className="text-sm text-slate-300 leading-relaxed">{secT.archBody}</p>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => navigate('about')}
+                  className="h-11 px-6 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+                >
+                  {secT.archCta} <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="relative z-10 lg:col-span-6 photo-light-sweep min-h-[280px]">
+              <img src={TERRACE_IMG} alt="Sea Breeze Architecture" className="w-full h-full object-cover" />
+            </div>
+          </section>
+        </RevealOnScroll>
+
+        <KhmerDivider />
+
+        {/* === BLOCK 6: GUEST IMPRESSIONS & KEP LOCATION === */}
+        <section id="home-reviews" className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 scroll-mt-24">
+          {/* Verified guest reviews slider */}
+          <RevealOnScroll delay={60} className="lg:col-span-7">
+            <div className={`h-full p-6 sm:p-7 rounded-3xl border flex flex-col justify-between gap-5 ${isDark ? 'bg-[#111c21] border-white/[0.08]' : 'bg-white border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)]'}`}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C89B4B]">Verified Guest Reflections</span>
+                  <h3 className="font-luxury text-3xl font-semibold mt-0.5">Guest Impressions</h3>
+                </div>
+                <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold ${isDark ? 'bg-[#0b1215] border-white/10 text-slate-200' : 'bg-[#FAF8F5] border-[#E5DFD5] text-[#102A34]'}`}>
+                  <Star className="w-3.5 h-3.5 fill-[#C89B4B] text-[#C89B4B]" />
+                  <span className="font-mono-code font-bold">4.96</span>
+                  <span className="opacity-40">·</span>
+                  <span className="opacity-80">128 Reviews</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {visibleReviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className={`relative overflow-hidden p-5 rounded-2xl border border-l-2 border-l-[#C89B4B] flex flex-col justify-between gap-4 ${isDark ? 'bg-[#0b1215] border-white/[0.06]' : 'bg-[#FAF8F5] border-[#EAE4DA]'}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="font-luxury text-7xl leading-none text-[#c9a96e]/20 select-none pointer-events-none absolute -top-1 right-3"
+                    >
+                      “
+                    </span>
+                    <div className="relative z-10 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex gap-0.5 text-[#C89B4B]">
+                          {Array.from({ length: rev.rating }).map((_, i) => (
+                            <Star key={i} className="w-3.5 h-3.5 fill-[#C89B4B]" />
+                          ))}
+                        </div>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${isDark ? 'bg-emerald-500/15 text-emerald-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-200/70'}`}>
+                          <CheckCircle2 className="w-3 h-3" /> Verified Stay
+                        </span>
+                      </div>
+                      <p className="text-[13.5px] leading-relaxed opacity-90">“{rev.quote}”</p>
+                    </div>
+                    <div className="relative z-10 flex items-center gap-3 pt-3 border-t border-slate-500/10">
+                      <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold font-mono-code shrink-0 ${isDark ? 'bg-[#C89B4B]/20 text-[#E5C17B] border border-[#C89B4B]/30' : 'bg-[#102A34] text-[#F1D399]'}`}>
+                        {rev.initials}
+                      </div>
+                      <div className="text-xs min-w-0">
+                        <div className="font-bold truncate">{rev.author}</div>
+                        <div className="opacity-65 truncate">{rev.country} · {rev.suite}</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-2 border-t border-slate-500/10 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setReviewPage((p) => (p - 1 + totalReviewPages) % totalReviewPages)}
+                    aria-label="Previous reviews"
+                    className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
+                      isDark ? 'bg-[#0b1215] border-white/15 text-slate-200 hover:border-[#d4b475] hover:text-[#d4b475]' : 'bg-[#FAF8F5] border-stone-200 text-[#102A34] hover:border-[#c9a96e] hover:text-[#c9a96e]'
+                    }`}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-xs font-mono-code font-semibold px-1.5 opacity-80">
+                    {reviewPage + 1} / {totalReviewPages}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setReviewPage((p) => (p + 1) % totalReviewPages)}
+                    aria-label="Next reviews"
+                    className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
+                      isDark ? 'bg-[#0b1215] border-white/15 text-slate-200 hover:border-[#d4b475] hover:text-[#d4b475]' : 'bg-[#FAF8F5] border-stone-200 text-[#102A34] hover:border-[#c9a96e] hover:text-[#c9a96e]'
+                    }`}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReviewsModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#C89B4B] hover:text-[#b48636] transition-colors cursor-pointer"
+                >
+                  <span>Read All 128 Reviews</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </RevealOnScroll>
+
+          {/* Kep coastal location & transfers card */}
+          <RevealOnScroll delay={160} className="lg:col-span-5">
+            <div className={`h-full p-6 sm:p-7 rounded-3xl border flex flex-col justify-between gap-5 ${isDark ? 'bg-[#111c21] border-white/[0.08]' : 'bg-white border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)]'}`}>
+              <div className="space-y-4">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C89B4B]">Coastal Location</span>
+                  <h3 className="font-luxury text-3xl font-semibold mt-0.5">Krabey Coastal Road, Kep</h3>
+                  <p className={`text-sm mt-1.5 leading-relaxed ${isDark ? 'text-slate-300' : 'text-[#4A5560]'}`}>
+                    Set along a secluded 140-meter limestone headland overlooking Koh Tonsay and the calm Gulf of Thailand.
+                  </p>
+                </div>
+
+                <div className={`divide-y rounded-2xl border px-4 ${isDark ? 'bg-[#0b1215]/70 border-white/[0.06] divide-white/[0.06]' : 'bg-[#FAF8F5] border-[#EAE4DA] divide-[#EAE4DA]'}`}>
+                  {[
+                    { icon: Compass, time: '10 min', label: 'Kep Crab Market & Sailing Club' },
+                    { icon: Clock, time: '35 min', label: 'Kampot Rail Station' },
+                    { icon: Car, time: 'Daily', label: 'Private SUV Airport Transfer (Phnom Penh / Sihanoukville)' },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div key={item.label} className="py-3 flex items-center gap-3 text-xs">
+                        <div className="w-8 h-8 rounded-lg bg-[#C89B4B]/15 text-[#C89B4B] flex items-center justify-center shrink-0">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <span className="font-mono-code font-bold text-[#C89B4B] w-14 shrink-0">{item.time}</span>
+                        <span className={isDark ? 'text-slate-200' : 'text-[#2C363F]'}>{item.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className={`mt-auto p-4 rounded-2xl border flex items-center justify-between gap-3 ${isDark ? 'bg-[#0b1215] border-white/10' : 'bg-[#FAF8F5] border-[#E5DFD5]'}`}>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#C89B4B]/15 text-[#C89B4B] flex items-center justify-center shrink-0">
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div className="text-xs">
+                    <div className="font-bold font-mono-code">10.4833° N, 104.3167° E</div>
+                    <div className="opacity-70">Direct Beachfront Access</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('contact')}
+                  className="h-9 px-4 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold cursor-pointer transition-colors shrink-0"
+                >
+                  Directions
+                </button>
+              </div>
+            </div>
+          </RevealOnScroll>
+        </section>
+
+        {/* === BLOCK 7: FULL VERIFIED REVIEWS MODAL === */}
+        {reviewsModalOpen && (
+          <div
+            onClick={() => setReviewsModalOpen(false)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`max-w-3xl w-full max-h-[86vh] flex flex-col rounded-3xl border overflow-hidden shadow-2xl ${
+                isDark ? 'bg-[#111c21] border-white/15 text-slate-100' : 'bg-white border-stone-200 text-[#182026]'
+              }`}
+            >
+              <div className={`px-6 py-5 border-b flex items-start justify-between gap-4 shrink-0 ${isDark ? 'border-white/10' : 'border-stone-200/80'}`}>
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C89B4B]">Verified Guest Feedback</span>
+                  <h3 className="font-luxury text-3xl font-semibold mt-0.5">Guest Impressions · Sea Breeze Resort</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReviewsModalOpen(false)}
+                  aria-label="Close reviews modal"
+                  className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${isDark ? 'hover:bg-white/10 text-slate-300' : 'hover:bg-stone-100 text-slate-600'}`}
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className={`px-6 py-5 border-b grid grid-cols-1 sm:grid-cols-12 gap-5 items-center shrink-0 ${isDark ? 'bg-[#0b1215]/70 border-white/10' : 'bg-[#FAF8F5] border-stone-200/80'}`}>
+                <div className="sm:col-span-4 text-center sm:text-left">
+                  <div className="inline-flex items-baseline gap-2">
+                    <span className="font-luxury text-5xl font-semibold text-[#C89B4B] font-mono-code">4.96</span>
+                    <Star className="w-6 h-6 fill-[#C89B4B] text-[#C89B4B]" />
+                  </div>
+                  <div className="text-xs font-semibold opacity-75 mt-1">Based on 128 verified guest stays</div>
+                </div>
+                <div className="sm:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
+                  {[
+                    { label: 'Hospitality', score: 4.98 },
+                    { label: 'Architecture', score: 4.97 },
+                    { label: 'Dining', score: 4.95 },
+                    { label: 'Location', score: 4.96 },
+                  ].map((cat) => (
+                    <div key={cat.label} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold opacity-80">{cat.label}</span>
+                        <span className="font-mono-code font-bold text-[#C89B4B]">{cat.score.toFixed(2)}</span>
+                      </div>
+                      <div className={`h-1.5 rounded-full overflow-hidden ${isDark ? 'bg-white/10' : 'bg-stone-200'}`}>
+                        <div className="h-full rounded-full bg-gradient-to-r from-[#c9a96e] to-[#e5c17b]" style={{ width: `${(cat.score / 5) * 100}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className={`px-6 py-3.5 border-b flex flex-wrap gap-2 shrink-0 ${isDark ? 'border-white/10' : 'border-stone-200/80'}`}>
+                {['All', 'VIP Villas', 'Signature Suites', 'Dining & Spa'].map((pill) => (
+                  <button
+                    key={pill}
+                    type="button"
+                    onClick={() => setReviewFilter(pill)}
+                    className={`h-8 px-3.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                      reviewFilter === pill
+                        ? 'bg-[#C89B4B] text-[#091217] border-[#C89B4B]'
+                        : isDark
+                        ? 'bg-[#0b1215] border-white/15 text-slate-300 hover:border-[#C89B4B]'
+                        : 'bg-white border-stone-200 text-[#182026] hover:border-[#C89B4B]'
+                    }`}
+                  >
+                    {pill}
+                  </button>
+                ))}
+              </div>
+
+              <div className="p-6 overflow-y-auto overscroll-contain space-y-4">
+                {filteredModalReviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className={`relative p-5 rounded-2xl border space-y-3 ${isDark ? 'bg-[#0b1215] border-white/[0.08]' : 'bg-[#FAF8F5] border-stone-200/80'}`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold font-mono-code ${isDark ? 'bg-[#C89B4B]/20 text-[#E5C17B]' : 'bg-[#102A34] text-[#F1D399]'}`}>
+                          {rev.initials}
+                        </div>
+                        <div className="text-xs">
+                          <div className="font-bold text-sm">
+                            {rev.author} <span className="font-normal opacity-65">· {rev.country}</span>
+                          </div>
+                          <div className="opacity-70">{rev.suite} · {rev.date}</div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex gap-0.5 text-[#C89B4B]">
+                          {Array.from({ length: rev.rating }).map((_, i) => (
+                            <Star key={i} className="w-3.5 h-3.5 fill-[#C89B4B]" />
+                          ))}
+                        </div>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${isDark ? 'bg-emerald-500/15 text-emerald-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-200/70'}`}>
+                          <CheckCircle2 className="w-3 h-3" /> Verified Stay
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-sm leading-relaxed opacity-90">“{rev.quote}”</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
