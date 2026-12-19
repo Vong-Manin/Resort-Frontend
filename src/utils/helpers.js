@@ -24,7 +24,7 @@ export function downloadCSV(filename, rows) {
   URL.revokeObjectURL(url);
 }
 
-export function printOfficialReceipt(reservation, currency = 'USD') {
+export function printOfficialReceipt(reservation, currency = 'USD', staffName = 'Rathana Keo') {
   if (typeof window === 'undefined') return;
   const win = window.open('', '_blank', 'width=820,height=900');
   if (!win) { window.print(); return; }
@@ -50,6 +50,7 @@ export function printOfficialReceipt(reservation, currency = 'USD') {
         <div class="row"><span>Suite Assigned</span><strong>${reservation.roomNumber} · ${reservation.roomName}</strong></div>
         <div class="row"><span>Stay Dates</span><strong>${reservation.checkIn} → ${reservation.checkOut} (${reservation.nights} nights)</strong></div>
         <div class="row"><span>Payment Status</span><strong>${reservation.paymentStatus} (${reservation.paymentMethod})</strong></div>
+        <div class="row"><span>Issued By (Staff)</span><strong>${staffName}</strong></div>
         <div class="total"><span>Total Payable (incl. 10% VAT)</span><span>${formatMoney(reservation.total, currency)}</span></div>
         <div class="qr">
           <div><div style="font-weight:700;font-size:13px;">EXPRESS CHECK-IN QR</div><div style="font-size:12px;color:#5A6570;margin-top:4px;">Present at Front Desk · Krabey Rd, Kep Bay<br/>Tel: +855 36 882 900</div></div>
@@ -61,7 +62,6 @@ export function printOfficialReceipt(reservation, currency = 'USD') {
   `);
   win.document.close();
 }
-
 
 export const RESORT_TODAY_ISO = '2026-12-17';
 
@@ -81,7 +81,6 @@ export function formatShortDate(iso) {
   if (!iso) return 'Select date';
   return parseIsoDate(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
-
 
 export function addDaysIso(iso, days) {
   const d = parseIsoDate(iso);

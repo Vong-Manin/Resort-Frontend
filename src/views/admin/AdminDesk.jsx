@@ -1,37 +1,36 @@
 "use client";
 
 /**
- * Front Desk staff portal (dark SaaS layout).
- * Modules: Daily operations queue, Check-in/check-out desk, Room status board,
- * Service bookings schedule, Live guest requests, Staff schedules, and Supply log.
- * Access to Schedules and Supply Log respects Owner permission toggles.
+ * Staff Operations Portal — Complete Resort PMS Layout.
+ * Covers all 8 Staff Permissions:
+ *   1. Dashboard (Overview KPIs + Today's Arrivals)
+ *   2. Room Management (View room info, availability, update status)
+ *   3. Booking (Create, view, edit/update, confirm, cancel bookings)
+ *   4. Check-in / Check-out (Manage arrivals and departures)
+ *   5. Food Orders (View and update room-linked F&B orders)
+ *   6. Service Requests (Create, start, resolve guest requests)
+ *   7. Billing (Room + Food total breakdown & official receipt)
+ *   8. Payments (Record guest payments: Unpaid -> Paid)
  */
 
 import React, { useState } from "react";
 import {
-  ArrowRight,
   BedDouble,
   BookOpen,
-  CalendarDays,
-  Check,
-  CheckSquare,
   ClipboardList,
-  ConciergeBell,
   LayoutDashboard,
-  Lock,
+  LogOut,
   Menu,
-  Package,
+  Pencil,
+  Plus,
+  Receipt,
   Search,
-  ShieldAlert,
-  Square,
+  UtensilsCrossed,
   Waves,
   X,
 } from "lucide-react";
 import { formatMoney, printOfficialReceipt } from "../../utils/helpers";
-import {
-  StatusBadge,
-  StyledSelect,
-} from "../../components/common/UIPrimitives";
+import { StyledSelect } from "../../components/common/UIPrimitives";
 import { LanguageAndThemeBar } from "../../components/common/LanguageAndThemeBar";
 
 export function AdminDesk({
@@ -39,13 +38,8 @@ export function AdminDesk({
   setRooms,
   reservations,
   setReservations,
-  serviceBookings,
-  setServiceBookings,
   requests,
   setRequests,
-  staff,
-  inventory,
-  setInventory,
   permissions,
   lang,
   setLang,
@@ -53,19 +47,66 @@ export function AdminDesk({
   setIsDark,
   currency,
   setCurrency,
-  onLockScreen,
   onSignOut,
   onToast,
   logActivity,
 }) {
-  const [tab, setTab] = useState("daily");
+  const [tab, setTab] = useState("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [bookingFilter, setBookingFilter] = useState("All");
   const [roomFilter, setRoomFilter] = useState("All");
-  const [roomViewMode, setRoomViewMode] = useState("grid");
-  const [checkSearch, setCheckSearch] = useState("");
-  const [checkFilter, setCheckFilter] = useState("All");
-  const [srvFilter, setSrvFilter] = useState("All");
+  const [orderFilter, setOrderFilter] = useState("All");
   const [reqFilter, setReqFilter] = useState("All");
+
+  // Room-linked Food & Beverage Orders
+  const [foodOrders, setFoodOrders] = useState([
+    {
+      id: "ORD-301",
+      bookingId: "SBR-2026-1043",
+      room: "V-102",
+      guest: "Claire Moreau",
+      items: "2x Kampot Pepper Crab, 2x Fresh Coconut",
+      total: 58.0,
+      time: "12:15 PM",
+      status: "Pending",
+    },
+    {
+      id: "ORD-302",
+      bookingId: "SBR-2026-1042",
+      room: "V-101",
+      guest: "Sophea Sok",
+      items: "1x Fish Amok, 2x Iced Lemongrass Tea",
+      total: 26.5,
+      time: "12:40 PM",
+      status: "Preparing",
+    },
+    {
+      id: "ORD-303",
+      bookingId: "SBR-2026-1044",
+      room: "S-201",
+      guest: "David Chen",
+      items: "1x Coastal Breakfast Set, 1x Espresso",
+      total: 22.0,
+      time: "09:30 AM",
+      status: "Delivered",
+    },
+  ]);
+
+  // Create / Edit Booking Modal state
+  const [bookingModalOpen, setBookingModalOpen] = useState(false);
+  const [editingBookingId, setEditingBookingId] = useState(null);
+  const [bookingForm, setBookingForm] = useState({
+    guestName: "",
+    roomId: rooms?.[0]?.id || "",
+    checkIn: "2026-12-19",
+    nights: 2,
+    guests: 2,
+    status: "Confirmed",
+    paymentStatus: "Unpaid",
+  });
+
+  // New Guest Request Modal state
   const [reqModal, setReqModal] = useState(false);
   const [newReq, setNewReq] = useState({
     room: "V-101",
@@ -73,45 +114,204 @@ export function AdminDesk({
     priority: "Normal",
     note: "",
   });
-  const [tasks, setTasks] = useState([
-    {
-      id: "T-1",
-      text: "Inspect V-101 welcome fruit & cold towels",
-      due: "13:00",
-      done: true,
-    },
-    {
-      id: "T-2",
-      text: "Confirm SUV airport transfer for V-101",
-      due: "15:00",
-      done: false,
-    },
-    {
-      id: "T-3",
-      text: "Verify S-203 housekeeping turnaround",
-      due: "16:30",
-      done: false,
-    },
-  ]);
-  const [newTaskText, setNewTaskText] = useState("");
-  const [usageLogs, setUsageLogs] = useState([
-    {
-      id: "U-1",
-      time: "09:10 AM",
-      item: "Organic Cotton Bath Towels",
-      delta: "-4 pcs",
-      note: "Restock V-102",
-    },
-  ]);
 
+  // Theme tokens — Coastal Teal (Light & Dark)
+  const t = isDark
+    ? {
+        page: "bg-[#090d10] text-slate-100",
+        sidebar: "bg-[#0d1216] border-white/[0.08]",
+        header: "bg-[#090d10]/90 border-white/[0.08]",
+        card: "bg-[#11171c] border-white/[0.08]",
+        tableHead: "bg-white/[0.02] text-slate-400 border-white/[0.08]",
+        rowHover: "hover:bg-white/[0.02]",
+        input:
+          "bg-[#11171c] border-white/10 text-slate-100 placeholder:text-slate-500 focus:border-[#24b59a]",
+        textMain: "text-white",
+        textSub: "text-slate-400",
+        border: "border-white/[0.08]",
+        divider: "divide-white/[0.06]",
+        navActive: "bg-[#24b59a]/15 text-[#2dd4bf] font-semibold",
+        navIdle: "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200",
+        primaryBtn:
+          "bg-[#24b59a] hover:bg-[#1fa38a] text-[#061316] font-semibold shadow-xs",
+        outlineBtn:
+          "border-white/15 text-slate-200 hover:bg-white/[0.06] bg-white/[0.02]",
+      }
+    : {
+        page: "bg-[#F8F9FA] text-slate-900",
+        sidebar: "bg-white border-slate-200",
+        header: "bg-white/90 border-slate-200",
+        card: "bg-white border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.03)]",
+        tableHead: "bg-slate-50/80 text-slate-500 border-slate-200",
+        rowHover: "hover:bg-slate-50/70",
+        input:
+          "bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-[#0D7A72]",
+        textMain: "text-slate-900",
+        textSub: "text-slate-500",
+        border: "border-slate-200",
+        divider: "divide-slate-100",
+        navActive: "bg-[#0D7A72] text-white font-medium shadow-xs",
+        navIdle: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+        primaryBtn:
+          "bg-[#0D7A72] hover:bg-[#0A635C] text-white font-medium shadow-xs",
+        outlineBtn:
+          "border-slate-200 text-slate-700 hover:border-[#0D7A72]/40 hover:text-[#0D7A72] hover:bg-[#0D7A72]/[0.04] bg-white",
+      };
+
+  // Helpers
+  const isUnpaid = (status) => status === "Pending" || status === "Unpaid";
+
+  const getFoodTotal = (res) =>
+    foodOrders
+      .filter(
+        (o) =>
+          o.status !== "Cancelled" &&
+          (o.bookingId === res.id || o.room === res.roomNumber),
+      )
+      .reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+  const badgeStyle = (status) => {
+    const map = {
+      Confirmed: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+      "Checked-In": "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+      "Checked-Out": "bg-slate-500/10 text-slate-600 dark:text-slate-400",
+      Cancelled: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+      Pending: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+      Unpaid: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+      Paid: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+      Clean: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+      Available: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+      Occupied: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+      Booked: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+      Dirty: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+      Maintenance: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+      Preparing: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+      Delivered: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+      Open: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+      "In Progress": "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+      Resolved: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    };
+    return (
+      <span
+        className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium ${
+          map[status] || "bg-slate-500/10 text-slate-600"
+        }`}
+      >
+        {status}
+      </span>
+    );
+  };
+
+  // Metrics
   const arrivals = reservations.filter((r) => r.status === "Confirmed");
-  const inHouse = reservations.filter((r) => r.status === "Checked-In");
-  const dirtyCount = rooms.filter((r) => r.status === "Dirty").length;
-  const openReqs = requests.filter((r) => r.status !== "Resolved").length;
+  const inHouseCount = reservations.filter(
+    (r) => r.status === "Checked-In",
+  ).length;
+  const activeOrdersCount = foodOrders.filter(
+    (o) => o.status === "Pending" || o.status === "Preparing",
+  ).length;
+  const openRequestsCount = requests.filter(
+    (r) => r.status !== "Resolved",
+  ).length;
 
+  // Booking Create & Update handlers
+  const openCreateBooking = () => {
+    const defaultRoom =
+      rooms.find((r) => r.status === "Clean" || r.status === "Available") ||
+      rooms[0];
+    setEditingBookingId(null);
+    setBookingForm({
+      guestName: "",
+      roomId: defaultRoom?.id || "",
+      checkIn: "2026-12-19",
+      nights: 2,
+      guests: 2,
+      status: "Confirmed",
+      paymentStatus: "Unpaid",
+    });
+    setBookingModalOpen(true);
+  };
+
+  const openEditBooking = (res) => {
+    setEditingBookingId(res.id);
+    setBookingForm({
+      guestName: res.guestName || "",
+      roomId: res.roomId || rooms?.[0]?.id || "",
+      checkIn: res.checkIn || "2026-12-19",
+      nights: Number(res.nights || 1),
+      guests: Number(res.guests || 1),
+      status: res.status || "Confirmed",
+      paymentStatus: isUnpaid(res.paymentStatus) ? "Unpaid" : "Paid",
+    });
+    setBookingModalOpen(true);
+  };
+
+  const saveBooking = (e) => {
+    e.preventDefault();
+    const selectedRoom =
+      rooms.find((r) => String(r.id) === String(bookingForm.roomId)) ||
+      rooms[0];
+    const nights = Math.max(1, Number(bookingForm.nights || 1));
+    const guests = Math.max(1, Number(bookingForm.guests || 1));
+    const nightlyRate = Number(selectedRoom?.price || selectedRoom?.rate || 180);
+    const roomTotal = nightlyRate * nights;
+
+    if (editingBookingId) {
+      setReservations((prev) =>
+        prev.map((r) =>
+          r.id === editingBookingId
+            ? {
+                ...r,
+                guestName: bookingForm.guestName.trim(),
+                roomId: selectedRoom?.id ?? r.roomId,
+                roomNumber: selectedRoom?.number ?? r.roomNumber,
+                roomName: selectedRoom?.name ?? r.roomName,
+                checkIn: bookingForm.checkIn,
+                nights,
+                guests,
+                status: bookingForm.status,
+                paymentStatus: bookingForm.paymentStatus,
+                total: roomTotal,
+              }
+            : r,
+        ),
+      );
+      logActivity(
+        "Rathana Keo",
+        `Updated booking #${editingBookingId} (${bookingForm.guestName.trim()})`,
+        "ops",
+      );
+      onToast(`Booking #${editingBookingId} updated.`);
+    } else {
+      const newId = `SBR-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      const created = {
+        id: newId,
+        guestName: bookingForm.guestName.trim(),
+        roomId: selectedRoom?.id,
+        roomNumber: selectedRoom?.number || "V-101",
+        roomName: selectedRoom?.name || "Resort Suite",
+        checkIn: bookingForm.checkIn,
+        nights,
+        guests,
+        status: bookingForm.status,
+        paymentStatus: bookingForm.paymentStatus,
+        total: roomTotal,
+      };
+      setReservations((prev) => [created, ...prev]);
+      logActivity(
+        "Rathana Keo",
+        `Created booking #${newId} for ${created.guestName} (${created.roomNumber})`,
+        "ops",
+      );
+      onToast(`Booking #${newId} created.`);
+    }
+    setBookingModalOpen(false);
+  };
+
+  // Check-in / Check-out / Orders handlers
   const doCheckIn = (res) => {
     const rm = rooms.find((x) => x.id === res.roomId);
-    if (rm && rm.status !== "Clean") {
+    if (rm && rm.status !== "Clean" && rm.status !== "Available") {
       onToast(`Room ${rm.number} is ${rm.status}. Mark Clean first.`);
       return;
     }
@@ -123,7 +323,7 @@ export function AdminDesk({
     );
     logActivity(
       "Rathana Keo",
-      `Checked in ${res.guestName} to ${res.roomNumber}`,
+      `Checked in ${res.guestName} (${res.roomNumber})`,
       "ops",
     );
     onToast(`${res.guestName} checked into ${res.roomNumber}.`);
@@ -142,157 +342,181 @@ export function AdminDesk({
     );
     logActivity(
       "Rathana Keo",
-      `Checked out ${res.guestName} from ${res.roomNumber}`,
+      `Checked out ${res.guestName} (${res.roomNumber})`,
       "ops",
     );
-    onToast(`${res.roomNumber} checked out & flagged Dirty for housekeeping.`);
+    onToast(`${res.roomNumber} checked out & marked Dirty.`);
+  };
+
+  const updateOrderStatus = (id, nextStatus) => {
+    setFoodOrders((p) =>
+      p.map((o) => (o.id === id ? { ...o, status: nextStatus } : o)),
+    );
+    onToast(`Order ${id} marked ${nextStatus}.`);
   };
 
   const navItems = [
-    { id: "daily", label: "Daily Operations", icon: LayoutDashboard },
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
     {
-      id: "checkin",
-      label: "Check-In & Out",
+      id: "bookings",
+      label: "Bookings & Billing",
       icon: BookOpen,
-      badge: arrivals.length + inHouse.length,
+      count: arrivals.length + inHouseCount,
     },
-    { id: "room-status", label: "Room Status Board", icon: BedDouble },
-    { id: "services", label: "Service Bookings", icon: ConciergeBell },
+    { id: "rooms", label: "Rooms", icon: BedDouble },
+    {
+      id: "orders",
+      label: "F&B Orders",
+      icon: UtensilsCrossed,
+      count: activeOrdersCount,
+    },
     {
       id: "requests",
-      label: "Live Guest Requests",
+      label: "Guest Requests",
       icon: ClipboardList,
-      badge: openReqs,
-    },
-    {
-      id: "schedules",
-      label: "Staff Schedules",
-      icon: CalendarDays,
-      locked: !permissions.schedules,
-    },
-    {
-      id: "inventory",
-      label: "Supply Log",
-      icon: Package,
-      locked: !permissions.inventory,
+      count: openRequestsCount,
     },
   ];
 
-  const selectTab = (nextTab) => {
-    setTab(nextTab);
-    setMobileNavOpen(false);
-  };
+  const activeNav = navItems.find((n) => n.id === tab);
 
-  const renderSidebarContent = (showClose = false) => (
-    <>
-      <div className="h-16 px-5 shrink-0 flex items-center justify-between gap-2.5 border-b border-white/[0.08]">
+  const renderSidebar = (showClose = false) => (
+    <div className="flex flex-col h-full">
+      <div
+        className={`h-16 px-5 flex items-center justify-between border-b ${t.border}`}
+      >
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center">
-            <Waves className="w-5 h-5 text-white" />
+          <div className="w-8 h-8 rounded-lg bg-[#0D7A72] text-white flex items-center justify-center">
+            <Waves className="w-4 h-4" />
           </div>
           <div>
-            <div className="font-luxury text-xl font-semibold leading-none">
+            <div className={`text-sm font-bold leading-none ${t.textMain}`}>
               Sea Breeze
             </div>
-            <div className="text-[10px] font-bold tracking-[0.2em] text-teal-400 uppercase mt-0.5">
-              Front Desk Portal
-            </div>
+            <div className={`text-[11px] mt-0.5 ${t.textSub}`}>Staff Portal</div>
           </div>
         </div>
         {showClose && (
           <button
-            type="button"
             onClick={() => setMobileNavOpen(false)}
-            aria-label="Close navigation"
-            className="p-1.5 rounded-xl hover:bg-white/10 text-slate-300 cursor-pointer"
+            className={`p-1.5 rounded-lg cursor-pointer ${t.navIdle}`}
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         )}
       </div>
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto no-scrollbar">
+
+      <nav className="flex-1 p-3 space-y-1">
         {navItems.map((it) => {
           const Icon = it.icon;
           const active = tab === it.id;
           return (
             <button
               key={it.id}
-              onClick={() => selectTab(it.id)}
-              className={`w-full h-10 px-3 rounded-xl text-sm font-medium flex items-center justify-between cursor-pointer transition-colors ${active ? "bg-teal-600 text-white font-bold" : "text-slate-300 hover:bg-white/[0.06]"}`}
+              onClick={() => {
+                setTab(it.id);
+                setMobileNavOpen(false);
+              }}
+              className={`w-full h-10 px-3 rounded-lg text-sm flex items-center justify-between cursor-pointer transition-colors ${
+                active ? t.navActive : t.navIdle
+              }`}
             >
               <span className="flex items-center gap-2.5">
-                <Icon className="w-4 h-4" /> {it.label}
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{it.label}</span>
               </span>
-              {it.locked ? (
-                <Lock className="w-3.5 h-3.5 text-rose-400" />
-              ) : it.badge > 0 ? (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-mono-code bg-white/15">
-                  {it.badge}
+              {it.count > 0 && (
+                <span
+                  className={`text-xs font-mono-code px-1.5 py-0.5 rounded-md ${
+                    active
+                      ? "bg-white/20 text-current"
+                      : isDark
+                        ? "bg-white/10 text-slate-300"
+                        : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {it.count}
                 </span>
-              ) : null}
+              )}
             </button>
           );
         })}
       </nav>
-      <div className="p-4 shrink-0 border-t border-white/[0.08] space-y-2.5">
-        <div className="text-xs">
-          <div className="font-bold text-white">Rathana Keo</div>
-          <div className="text-teal-400">Morning Shift · Front Desk</div>
+
+      <div className={`p-3 border-t ${t.border}`}>
+        <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+          <div className="min-w-0">
+            <div className={`text-xs font-semibold truncate ${t.textMain}`}>
+              Rathana Keo
+            </div>
+            <div className={`text-[11px] truncate ${t.textSub}`}>
+              Front Desk Staff
+            </div>
+          </div>
+          <button
+            onClick={onSignOut}
+            title="Sign Out"
+            className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
-        <button
-          onClick={onSignOut}
-          className="w-full h-9 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold cursor-pointer"
-        >
-          Sign Out
-        </button>
       </div>
-    </>
+    </div>
   );
 
   return (
-    <div className="min-h-screen flex bg-[#0b1215] text-slate-100 font-sans-resort">
-      {/* Fixed desktop sidebar */}
-      <aside className="hidden lg:flex sticky top-0 h-screen w-64 shrink-0 flex-col border-r border-white/[0.08] bg-[#080e11]">
-        {renderSidebarContent(false)}
+    <div className={`min-h-screen flex font-sans-resort ${t.page}`}>
+      <aside
+        className={`hidden lg:block sticky top-0 h-screen w-60 shrink-0 border-r ${t.sidebar}`}
+      >
+        {renderSidebar(false)}
       </aside>
 
-      {/* Slide-over sidebar drawer for smaller viewports */}
       {mobileNavOpen && (
         <div
           onClick={() => setMobileNavOpen(false)}
-          className="fixed inset-0 z-50 lg:hidden bg-black/70 backdrop-blur-sm flex"
+          className="fixed inset-0 z-50 lg:hidden bg-black/50 backdrop-blur-xs flex"
         >
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="w-64 h-full flex flex-col border-r border-white/[0.08] bg-[#080e11] shadow-2xl"
+            className={`w-60 h-full border-r ${t.sidebar}`}
           >
-            {renderSidebarContent(true)}
+            {renderSidebar(true)}
           </aside>
         </div>
       )}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 bg-[#0b1215]/95 backdrop-blur-xl border-b border-white/10 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <header
+          className={`sticky top-0 z-30 h-16 px-4 sm:px-8 backdrop-blur-md border-b flex items-center justify-between gap-4 ${t.header}`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
             <button
-              type="button"
               onClick={() => setMobileNavOpen(true)}
-              aria-label="Open navigation menu"
-              className="lg:hidden w-10 h-10 rounded-xl bg-[#111c21] border border-white/10 hover:border-teal-400 flex items-center justify-center shrink-0 cursor-pointer"
+              className={`lg:hidden p-2 rounded-lg border cursor-pointer ${t.outlineBtn}`}
             >
-              <Menu className="w-4 h-4 text-teal-400" />
+              <Menu className="w-4 h-4" />
             </button>
-            <span className="px-2.5 py-1 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-bold">
-              Dec 15, 2026 · Shift Active
-            </span>
+            <h1 className={`text-lg font-semibold truncate ${t.textMain}`}>
+              {activeNav?.label}
+            </h1>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={onLockScreen}
-              className="h-9 px-3 rounded-xl bg-[#111c21] border border-white/10 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Lock className="w-3.5 h-3.5 text-teal-400" /> Lock
-            </button>
+
+          <div className="flex items-center gap-3">
+            <div className="relative hidden sm:block w-60">
+              <Search
+                className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${t.textSub}`}
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search guest, room, ID..."
+                className={`w-full h-9 pl-9 pr-3 rounded-lg border text-xs focus:outline-none ${t.input}`}
+              />
+            </div>
+
             <LanguageAndThemeBar
               lang={lang}
               setLang={setLang}
@@ -304,328 +528,323 @@ export function AdminDesk({
           </div>
         </header>
 
-        <main className="p-6 space-y-6 dash-enter max-w-[1440px] w-full mx-auto">
-          {tab === "daily" && (
+        <main className="p-5 sm:p-8 max-w-6xl w-full mx-auto space-y-6">
+          {/* 1. OVERVIEW */}
+          {tab === "overview" && (
             <>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
                   {
-                    l: "Expected Arrivals",
-                    v: arrivals.length,
-                    go: "checkin",
-                    tone: "text-emerald-400",
+                    label: "Expected Arrivals",
+                    value: arrivals.length,
+                    go: "bookings",
                   },
                   {
-                    l: "In-House Guests",
-                    v: inHouse.length,
-                    go: "checkin",
-                    tone: "text-sky-400",
+                    label: "In-House Guests",
+                    value: inHouseCount,
+                    go: "bookings",
                   },
                   {
-                    l: "Dirty Turnaround",
-                    v: dirtyCount,
-                    go: "room-status",
-                    tone: "text-amber-400",
+                    label: "Active F&B Orders",
+                    value: activeOrdersCount,
+                    go: "orders",
                   },
                   {
-                    l: "Open Requests",
-                    v: openReqs,
+                    label: "Open Requests",
+                    value: openRequestsCount,
                     go: "requests",
-                    tone: "text-rose-400",
                   },
                 ].map((k) => (
                   <button
-                    key={k.l}
+                    key={k.label}
                     onClick={() => setTab(k.go)}
-                    className="p-4 rounded-2xl bg-[#111c21] border border-white/[0.08] hover:border-teal-400/50 text-left group cursor-pointer transition-all"
+                    className={`p-5 rounded-xl border text-left cursor-pointer transition-colors ${t.card} ${t.rowHover}`}
                   >
-                    <div className="flex justify-between items-center text-xs text-slate-300">
-                      <span>{k.l}</span>
-                      <ArrowRight className="w-3.5 h-3.5 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                    <div className={`text-xs font-medium ${t.textSub}`}>
+                      {k.label}
                     </div>
                     <div
-                      className={`text-2xl font-bold font-mono-code mt-1 ${k.tone}`}
+                      className={`text-2xl font-bold font-mono-code mt-2 ${t.textMain}`}
                     >
-                      {k.v}
+                      {k.value}
                     </div>
                   </button>
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <div className="lg:col-span-8 space-y-4">
-                  <div className="p-5 rounded-2xl bg-[#111c21] border border-white/[0.08] space-y-3">
-                    <h2 className="text-base font-bold">
-                      Express Arrivals Queue
-                    </h2>
-                    {arrivals.length === 0 ? (
-                      <p className="text-sm text-slate-400">
-                        All arrivals processed.
-                      </p>
-                    ) : (
-                      arrivals.map((r) => {
-                        const rm = rooms.find((x) => x.id === r.roomId);
-                        const overdue = r.checkIn < "2026-12-15";
-                        return (
-                          <div
-                            key={r.id}
-                            className="p-4 rounded-xl bg-[#0b1215] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3"
-                          >
-                            <div className="space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-bold">{r.guestName}</span>
-                                <span className="font-mono-code text-xs text-[#E5C17B]">
-                                  #{r.id}
-                                </span>
-                                {overdue && (
-                                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300">
-                                    Overdue Arrival
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
-                                <span>
-                                  {r.roomNumber} · {r.nights}n · {r.guests}{" "}
-                                  guests
-                                </span>
-                                <StatusBadge status={r.paymentStatus} />
-                                {rm && <StatusBadge status={rm.status} />}
-                              </div>
-                            </div>
-                            <div className="flex gap-2">
-                              <button
-                                onClick={() =>
-                                  printOfficialReceipt(r, currency)
-                                }
-                                className="h-9 px-3 rounded-xl border border-white/15 text-xs font-semibold cursor-pointer"
-                              >
-                                Receipt
-                              </button>
-                              <button
-                                onClick={() => doCheckIn(r)}
-                                className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
-                              >
-                                Check In
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
+              <div className={`rounded-xl border overflow-hidden ${t.card}`}>
+                <div
+                  className={`px-5 py-4 border-b flex items-center justify-between ${t.border}`}
+                >
+                  <h2 className={`text-sm font-semibold ${t.textMain}`}>
+                    Today&apos;s Arrivals
+                  </h2>
+                  <button
+                    onClick={() => setTab("bookings")}
+                    className="text-xs font-medium text-[#0D7A72] dark:text-[#2dd4bf] hover:underline cursor-pointer"
+                  >
+                    View all bookings
+                  </button>
                 </div>
 
-                <div className="lg:col-span-4 p-5 rounded-2xl bg-[#111c21] border border-white/[0.08] space-y-4">
-                  <h2 className="text-base font-bold">Shift Checklist</h2>
-                  <div className="space-y-2">
-                    {tasks.map((tk) => (
-                      <button
-                        key={tk.id}
-                        onClick={() =>
-                          setTasks((p) =>
-                            p.map((x) =>
-                              x.id === tk.id ? { ...x, done: !x.done } : x,
-                            ),
-                          )
-                        }
-                        className="w-full p-3 rounded-xl bg-[#0b1215] border border-white/[0.06] flex items-start gap-2.5 text-left cursor-pointer"
-                      >
-                        {tk.done ? (
-                          <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                        ) : (
-                          <Square className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                        )}
-                        <div className="flex-1">
-                          <div
-                            className={`text-xs font-medium ${tk.done ? "line-through text-slate-500" : "text-slate-200"}`}
-                          >
-                            {tk.text}
-                          </div>
-                          <div className="text-[11px] font-mono-code text-slate-400 mt-0.5">
-                            Due {tk.due}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
+                {arrivals.length === 0 ? (
+                  <div className={`p-8 text-center text-sm ${t.textSub}`}>
+                    No pending arrivals for today.
                   </div>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!newTaskText.trim()) return;
-                      setTasks((p) => [
-                        ...p,
-                        {
-                          id: `T-${Date.now()}`,
-                          text: newTaskText.trim(),
-                          due: "18:00",
-                          done: false,
-                        },
-                      ]);
-                      setNewTaskText("");
-                    }}
-                    className="flex gap-2"
-                  >
-                    <input
-                      value={newTaskText}
-                      onChange={(e) => setNewTaskText(e.target.value)}
-                      placeholder="+ Add shift task..."
-                      className="flex-1 h-9 px-3 rounded-xl bg-[#0b1215] border border-white/10 text-xs"
-                    />
-                    <button
-                      type="submit"
-                      className="h-9 px-3 rounded-xl bg-teal-600 text-white text-xs font-bold cursor-pointer"
-                    >
-                      Add
-                    </button>
-                  </form>
-                </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead
+                        className={`text-xs uppercase border-b ${t.tableHead}`}
+                      >
+                        <tr>
+                          <th className="px-5 py-3 font-medium">Guest</th>
+                          <th className="px-5 py-3 font-medium">Room</th>
+                          <th className="px-5 py-3 font-medium">Payment</th>
+                          <th className="px-5 py-3 font-medium text-right">
+                            Action
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className={`divide-y ${t.divider}`}>
+                        {arrivals.map((r) => {
+                          const grandTotal =
+                            Number(r.total || 0) + getFoodTotal(r);
+                          return (
+                            <tr key={r.id} className={t.rowHover}>
+                              <td className="px-5 py-3.5">
+                                <div className={`font-medium ${t.textMain}`}>
+                                  {r.guestName}
+                                </div>
+                                <div
+                                  className={`text-xs font-mono-code ${t.textSub}`}
+                                >
+                                  {r.id}
+                                </div>
+                              </td>
+                              <td className={`px-5 py-3.5 text-xs ${t.textMain}`}>
+                                {r.roomNumber} · {r.nights}n · {r.guests} guests
+                              </td>
+                              <td className="px-5 py-3.5">
+                                {badgeStyle(
+                                  isUnpaid(r.paymentStatus) ? "Unpaid" : "Paid",
+                                )}
+                              </td>
+                              <td className="px-5 py-3.5 text-right">
+                                <div className="inline-flex items-center gap-2">
+                                  <button
+                                    onClick={() =>
+                                      printOfficialReceipt(
+                                        { ...r, total: grandTotal },
+                                        currency,
+                                      )
+                                    }
+                                    className={`h-8 px-3 rounded-lg border text-xs cursor-pointer ${t.outlineBtn}`}
+                                  >
+                                    Receipt
+                                  </button>
+                                  <button
+                                    onClick={() => doCheckIn(r)}
+                                    className={`h-8 px-3 rounded-lg text-xs cursor-pointer ${t.primaryBtn}`}
+                                  >
+                                    Check In
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </>
           )}
 
-          {tab === "checkin" && (
+          {/* 2. BOOKINGS & BILLING (Create, View, Update, Check-in/Out, Billing, Payments) */}
+          {tab === "bookings" && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-bold">
-                  Check-In &amp; Check-Out Desk
-                </h1>
-                <input
-                  value={checkSearch}
-                  onChange={(e) => setCheckSearch(e.target.value)}
-                  placeholder="Search guest, ID, or room..."
-                  className="h-10 px-4 rounded-xl bg-[#111c21] border border-white/10 text-sm w-64"
-                />
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    "All",
+                    "Pending",
+                    "Confirmed",
+                    "Checked-In",
+                    "Checked-Out",
+                    "Cancelled",
+                    "Unpaid",
+                  ].map((f) => (
+                    <button
+                      key={f}
+                      onClick={() => setBookingFilter(f)}
+                      className={`h-8 px-3.5 rounded-lg text-xs border cursor-pointer transition-colors ${
+                        bookingFilter === f
+                          ? `${t.primaryBtn} border-transparent`
+                          : t.outlineBtn
+                      }`}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  onClick={openCreateBooking}
+                  className={`h-9 px-3.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer ${t.primaryBtn}`}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  New Booking
+                </button>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  "All",
-                  "Confirmed",
-                  "Checked-In",
-                  "Checked-Out",
-                  "Pending Payment",
-                ].map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => setCheckFilter(f)}
-                    className={`h-9 px-4 rounded-xl text-xs font-bold border cursor-pointer ${checkFilter === f ? "bg-teal-600 text-white border-teal-600" : "bg-[#111c21] border-white/10 text-slate-300"}`}
+
+              <div className={`rounded-xl border overflow-x-auto ${t.card}`}>
+                <table className="w-full text-sm text-left">
+                  <thead
+                    className={`text-xs uppercase border-b ${t.tableHead}`}
                   >
-                    {f}
-                  </button>
-                ))}
-              </div>
-              <div className="space-y-3">
-                {reservations
-                  .filter(
-                    (r) =>
-                      (checkFilter === "All" ||
-                        (checkFilter === "Pending Payment"
-                          ? r.paymentStatus === "Pending"
-                          : r.status === checkFilter)) &&
-                      (!checkSearch ||
-                        r.guestName
-                          .toLowerCase()
-                          .includes(checkSearch.toLowerCase()) ||
-                        r.id.toLowerCase().includes(checkSearch.toLowerCase())),
-                  )
-                  .map((r) => {
-                    const rm = rooms.find((x) => x.id === r.roomId);
-                    return (
-                      <div
-                        key={r.id}
-                        className="p-5 rounded-2xl bg-[#111c21] border border-white/[0.08] flex flex-wrap items-center justify-between gap-4"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono-code font-bold text-[#E5C17B]">
-                              #{r.id}
-                            </span>
-                            <span className="font-bold text-base">
-                              {r.guestName}
-                            </span>
-                            <StatusBadge status={r.status} />
-                            <StatusBadge status={r.paymentStatus} />
-                          </div>
-                          <div className="text-xs text-slate-300">
-                            {r.roomNumber} · {r.roomName} · {r.nights} nights ·{" "}
-                            {r.guests} guests {rm && `· Room: ${rm.status}`}
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono-code font-bold text-base mr-2">
-                            {formatMoney(r.total, currency)}
-                          </span>
-                          {r.paymentStatus === "Pending" &&
-                            permissions.payments && (
-                              <button
-                                onClick={() => {
-                                  setReservations((p) =>
-                                    p.map((x) =>
-                                      x.id === r.id
-                                        ? { ...x, paymentStatus: "Paid" }
-                                        : x,
-                                    ),
-                                  );
-                                  onToast(`Collected payment for #${r.id}.`);
-                                }}
-                                className="h-9 px-3.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold cursor-pointer"
+                    <tr>
+                      <th className="px-5 py-3 font-medium">Booking / Guest</th>
+                      <th className="px-5 py-3 font-medium">Room</th>
+                      <th className="px-5 py-3 font-medium">Status</th>
+                      <th className="px-5 py-3 font-medium">
+                        Bill (Room + Food)
+                      </th>
+                      <th className="px-5 py-3 font-medium text-right">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className={`divide-y ${t.divider}`}>
+                    {reservations
+                      .filter(
+                        (r) =>
+                          (bookingFilter === "All" ||
+                            (bookingFilter === "Unpaid"
+                              ? isUnpaid(r.paymentStatus)
+                              : r.status === bookingFilter)) &&
+                          (!search.trim() ||
+                            r.guestName
+                              .toLowerCase()
+                              .includes(search.toLowerCase()) ||
+                            r.id.toLowerCase().includes(search.toLowerCase()) ||
+                            r.roomNumber
+                              .toLowerCase()
+                              .includes(search.toLowerCase())),
+                      )
+                      .map((r) => {
+                        const food = getFoodTotal(r);
+                        const total = Number(r.total || 0) + food;
+                        const unpaid = isUnpaid(r.paymentStatus);
+                        return (
+                          <tr key={r.id} className={t.rowHover}>
+                            <td className="px-5 py-4">
+                              <div className={`font-medium ${t.textMain}`}>
+                                {r.guestName}
+                              </div>
+                              <div
+                                className={`text-xs font-mono-code ${t.textSub}`}
                               >
-                                Collect Payment
-                              </button>
-                            )}
-                          <button
-                            onClick={() => printOfficialReceipt(r, currency)}
-                            className="h-9 px-3 rounded-xl border border-white/15 text-xs font-semibold cursor-pointer"
-                          >
-                            Receipt
-                          </button>
-                          {r.status === "Confirmed" && (
-                            <button
-                              onClick={() => doCheckIn(r)}
-                              className="h-9 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                            >
-                              Confirm Check-In
-                            </button>
-                          )}
-                          {r.status === "Checked-In" && (
-                            <button
-                              onClick={() => doCheckOut(r)}
-                              className="h-9 px-4 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer"
-                            >
-                              Check Out
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                                #{r.id}
+                              </div>
+                            </td>
+                            <td className="px-5 py-4">
+                              <div
+                                className={`text-xs font-medium ${t.textMain}`}
+                              >
+                                {r.roomNumber} · {r.roomName}
+                              </div>
+                              <div className={`text-xs ${t.textSub}`}>
+                                {r.nights} nights · {r.guests} guests
+                              </div>
+                            </td>
+                            <td className="px-5 py-4">
+                              <div className="flex flex-wrap gap-1.5">
+                                {badgeStyle(r.status)}
+                                {badgeStyle(unpaid ? "Unpaid" : "Paid")}
+                              </div>
+                            </td>
+                            <td className="px-5 py-4">
+                              <div
+                                className={`font-mono-code font-semibold ${t.textMain}`}
+                              >
+                                {formatMoney(total, currency)}
+                              </div>
+                              <div
+                                className={`text-[11px] font-mono-code ${t.textSub}`}
+                              >
+                                Room {formatMoney(r.total, currency)} + Food{" "}
+                                {formatMoney(food, currency)}
+                              </div>
+                            </td>
+                            <td className="px-5 py-4 text-right">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  onClick={() => openEditBooking(r)}
+                                  title="Edit Booking"
+                                  className={`h-8 px-2.5 rounded-lg border text-xs cursor-pointer ${t.outlineBtn}`}
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() =>
+                                    printOfficialReceipt(
+                                      { ...r, total },
+                                      currency,
+                                    )
+                                  }
+                                  title="Print Receipt"
+                                  className={`h-8 px-2.5 rounded-lg border text-xs cursor-pointer ${t.outlineBtn}`}
+                                >
+                                  <Receipt className="w-3.5 h-3.5" />
+                                </button>
+                                {unpaid && permissions?.payments && (
+                                  <button
+                                    onClick={() => {
+                                      setReservations((p) =>
+                                        p.map((x) =>
+                                          x.id === r.id
+                                            ? { ...x, paymentStatus: "Paid" }
+                                            : x,
+                                        ),
+                                      );
+                                      onToast(`Marked #${r.id} as Paid.`);
+                                    }}
+                                    className={`h-8 px-3 rounded-lg border text-xs cursor-pointer ${t.outlineBtn}`}
+                                  >
+                                    Mark Paid
+                                  </button>
+                                )}
+                                {r.status === "Confirmed" && (
+                                  <button
+                                    onClick={() => doCheckIn(r)}
+                                    className={`h-8 px-3 rounded-lg text-xs cursor-pointer ${t.primaryBtn}`}
+                                  >
+                                    Check In
+                                  </button>
+                                )}
+                                {r.status === "Checked-In" && (
+                                  <button
+                                    onClick={() => doCheckOut(r)}
+                                    className="h-8 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium cursor-pointer"
+                                  >
+                                    Check Out
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
 
-          {tab === "room-status" && (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h1 className="text-2xl font-bold">
-                    Live Housekeeping &amp; Suite Readiness Board
-                  </h1>
-                  <p className="text-sm text-slate-300">
-                    Grouped by Villas, Suites, and Deluxe Rooms with instant
-                    status updates.
-                  </p>
-                </div>
-                <div className="flex bg-[#111c21] p-1 rounded-xl border border-white/10">
-                  {["grid", "list"].map((m) => (
-                    <button
-                      key={m}
-                      onClick={() => setRoomViewMode(m)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold capitalize cursor-pointer ${roomViewMode === m ? "bg-teal-600 text-white" : "text-slate-300"}`}
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              </div>
+          {/* 3. ROOMS */}
+          {tab === "rooms" && (
+            <div className="space-y-4">
               <div className="flex flex-wrap gap-2">
                 {["All", "Clean", "Occupied", "Dirty", "Maintenance"].map(
                   (st) => {
@@ -637,7 +856,11 @@ export function AdminDesk({
                       <button
                         key={st}
                         onClick={() => setRoomFilter(st)}
-                        className={`h-9 px-3.5 rounded-xl text-xs font-bold border cursor-pointer ${roomFilter === st ? "bg-teal-600 text-white border-teal-600" : "bg-[#111c21] border-white/10 text-slate-300"}`}
+                        className={`h-8 px-3.5 rounded-lg text-xs border cursor-pointer transition-colors ${
+                          roomFilter === st
+                            ? `${t.primaryBtn} border-transparent`
+                            : t.outlineBtn
+                        }`}
                       >
                         {st} ({cnt})
                       </button>
@@ -645,43 +868,52 @@ export function AdminDesk({
                   },
                 )}
               </div>
-              {["Villa", "Suite", "Deluxe"].map((cat) => {
-                const list = rooms.filter(
-                  (r) =>
-                    r.category === cat &&
-                    (roomFilter === "All" || r.status === roomFilter),
-                );
-                if (list.length === 0) return null;
-                return (
-                  <div key={cat} className="space-y-3">
-                    <h2 className="text-xs font-bold uppercase tracking-wider text-[#E5C17B]">
-                      {cat}s ({list.length})
-                    </h2>
-                    {roomViewMode === "grid" ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {list.map((rm) => {
-                          const borderL =
-                            rm.status === "Clean"
-                              ? "border-l-emerald-400"
-                              : rm.status === "Occupied"
-                                ? "border-l-sky-400"
-                                : rm.status === "Dirty"
-                                  ? "border-l-amber-400"
-                                  : "border-l-rose-400";
-                          return (
-                            <div
-                              key={rm.id}
-                              className={`p-4 rounded-2xl bg-[#111c21] border border-white/[0.08] border-l-4 ${borderL} space-y-3`}
+
+              <div className={`rounded-xl border overflow-x-auto ${t.card}`}>
+                <table className="w-full text-sm text-left">
+                  <thead
+                    className={`text-xs uppercase border-b ${t.tableHead}`}
+                  >
+                    <tr>
+                      <th className="px-5 py-3 font-medium">Room</th>
+                      <th className="px-5 py-3 font-medium">Category</th>
+                      <th className="px-5 py-3 font-medium">Status</th>
+                      <th className="px-5 py-3 font-medium text-right">
+                        Update Status
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className={`divide-y ${t.divider}`}>
+                    {rooms
+                      .filter(
+                        (r) =>
+                          (roomFilter === "All" || r.status === roomFilter) &&
+                          (!search.trim() ||
+                            r.number
+                              .toLowerCase()
+                              .includes(search.toLowerCase()) ||
+                            r.name
+                              .toLowerCase()
+                              .includes(search.toLowerCase())),
+                      )
+                      .map((rm) => (
+                        <tr key={rm.id} className={t.rowHover}>
+                          <td className="px-5 py-3.5">
+                            <span
+                              className={`font-mono-code font-semibold mr-2 ${t.textMain}`}
                             >
-                              <div className="flex justify-between items-center">
-                                <span className="font-mono-code font-bold text-base">
-                                  {rm.number}
-                                </span>
-                                <StatusBadge status={rm.status} />
-                              </div>
-                              <div className="text-sm font-semibold truncate">
-                                {rm.name}
-                              </div>
+                              {rm.number}
+                            </span>
+                            <span className={t.textSub}>{rm.name}</span>
+                          </td>
+                          <td className={`px-5 py-3.5 text-xs ${t.textSub}`}>
+                            {rm.category}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            {badgeStyle(rm.status)}
+                          </td>
+                          <td className="px-5 py-3.5 text-right">
+                            <div className="inline-block w-36">
                               <StyledSelect
                                 value={rm.status}
                                 onChange={(e) => {
@@ -693,10 +925,10 @@ export function AdminDesk({
                                     ),
                                   );
                                   onToast(
-                                    `${rm.number} updated to ${e.target.value}.`,
+                                    `${rm.number} marked ${e.target.value}.`,
                                   );
                                 }}
-                                isDark={true}
+                                isDark={isDark}
                               >
                                 <option>Clean</option>
                                 <option>Occupied</option>
@@ -704,360 +936,420 @@ export function AdminDesk({
                                 <option>Maintenance</option>
                               </StyledSelect>
                             </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="rounded-2xl bg-[#111c21] border border-white/[0.08] divide-y divide-white/[0.06]">
-                        {list.map((rm) => (
-                          <div
-                            key={rm.id}
-                            className="px-5 py-3 flex flex-wrap items-center justify-between gap-3"
-                          >
-                            <div>
-                              <span className="font-mono-code font-bold text-[#E5C17B] mr-2">
-                                {rm.number}
-                              </span>
-                              <span className="font-semibold text-sm">
-                                {rm.name}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <StatusBadge status={rm.status} />
-                              <StyledSelect
-                                value={rm.status}
-                                onChange={(e) =>
-                                  setRooms((p) =>
-                                    p.map((x) =>
-                                      x.id === rm.id
-                                        ? { ...x, status: e.target.value }
-                                        : x,
-                                    ),
-                                  )
-                                }
-                                isDark={true}
-                                className="w-36"
-                              >
-                                <option>Clean</option>
-                                <option>Occupied</option>
-                                <option>Dirty</option>
-                                <option>Maintenance</option>
-                              </StyledSelect>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
-          {tab === "services" && (
+          {/* 4. F&B ORDERS */}
+          {tab === "orders" && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-bold">
-                  Today&apos;s Service Bookings Schedule
-                </h1>
-                <div className="flex gap-2">
-                  {["All", "Scheduled", "In Progress", "Completed"].map((f) => (
+              <div className="flex flex-wrap gap-2">
+                {["All", "Pending", "Preparing", "Delivered", "Cancelled"].map(
+                  (f) => (
                     <button
                       key={f}
-                      onClick={() => setSrvFilter(f)}
-                      className={`h-9 px-3.5 rounded-xl text-xs font-bold border cursor-pointer ${srvFilter === f ? "bg-teal-600 text-white border-teal-600" : "bg-[#111c21] border-white/10 text-slate-300"}`}
+                      onClick={() => setOrderFilter(f)}
+                      className={`h-8 px-3.5 rounded-lg text-xs border cursor-pointer transition-colors ${
+                        orderFilter === f
+                          ? `${t.primaryBtn} border-transparent`
+                          : t.outlineBtn
+                      }`}
+                    >
+                      {f}
+                    </button>
+                  ),
+                )}
+              </div>
+
+              <div className={`rounded-xl border overflow-x-auto ${t.card}`}>
+                <table className="w-full text-sm text-left">
+                  <thead
+                    className={`text-xs uppercase border-b ${t.tableHead}`}
+                  >
+                    <tr>
+                      <th className="px-5 py-3 font-medium">Order / Room</th>
+                      <th className="px-5 py-3 font-medium">Items</th>
+                      <th className="px-5 py-3 font-medium">Total</th>
+                      <th className="px-5 py-3 font-medium">Status</th>
+                      <th className="px-5 py-3 font-medium text-right">
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className={`divide-y ${t.divider}`}>
+                    {foodOrders
+                      .filter(
+                        (o) =>
+                          (orderFilter === "All" || o.status === orderFilter) &&
+                          (!search.trim() ||
+                            o.guest
+                              .toLowerCase()
+                              .includes(search.toLowerCase()) ||
+                            o.room
+                              .toLowerCase()
+                              .includes(search.toLowerCase()) ||
+                            o.id.toLowerCase().includes(search.toLowerCase())),
+                      )
+                      .map((ord) => (
+                        <tr key={ord.id} className={t.rowHover}>
+                          <td className="px-5 py-4">
+                            <div className={`font-medium ${t.textMain}`}>
+                              {ord.room} · {ord.guest}
+                            </div>
+                            <div
+                              className={`text-xs font-mono-code ${t.textSub}`}
+                            >
+                              {ord.id} · {ord.time}
+                            </div>
+                          </td>
+                          <td className={`px-5 py-4 text-xs ${t.textMain}`}>
+                            {ord.items}
+                          </td>
+                          <td
+                            className={`px-5 py-4 font-mono-code font-medium ${t.textMain}`}
+                          >
+                            {formatMoney(ord.total, currency)}
+                          </td>
+                          <td className="px-5 py-4">
+                            {badgeStyle(ord.status)}
+                          </td>
+                          <td className="px-5 py-4 text-right">
+                            <div className="inline-flex gap-2">
+                              {ord.status === "Pending" && (
+                                <button
+                                  onClick={() =>
+                                    updateOrderStatus(ord.id, "Preparing")
+                                  }
+                                  className={`h-8 px-3 rounded-lg border text-xs cursor-pointer ${t.outlineBtn}`}
+                                >
+                                  Prepare
+                                </button>
+                              )}
+                              {(ord.status === "Pending" ||
+                                ord.status === "Preparing") && (
+                                <button
+                                  onClick={() =>
+                                    updateOrderStatus(ord.id, "Delivered")
+                                  }
+                                  className={`h-8 px-3 rounded-lg text-xs cursor-pointer ${t.primaryBtn}`}
+                                >
+                                  Deliver
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 5. GUEST REQUESTS */}
+          {tab === "requests" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-2">
+                  {["All", "Open", "In Progress", "Resolved"].map((f) => (
+                    <button
+                      key={f}
+                      onClick={() => setReqFilter(f)}
+                      className={`h-8 px-3.5 rounded-lg text-xs border cursor-pointer transition-colors ${
+                        reqFilter === f
+                          ? `${t.primaryBtn} border-transparent`
+                          : t.outlineBtn
+                      }`}
                     >
                       {f}
                     </button>
                   ))}
                 </div>
-              </div>
-              <div className="space-y-3">
-                {serviceBookings
-                  .filter((s) => srvFilter === "All" || s.status === srvFilter)
-                  .map((sb) => (
-                    <div
-                      key={sb.id}
-                      className="p-4 rounded-2xl bg-[#111c21] border border-white/[0.08] flex flex-wrap items-center justify-between gap-4"
-                    >
-                      <div className="flex items-center gap-4">
-                        <span className="px-3 py-1.5 rounded-xl bg-teal-500/15 text-teal-300 font-mono-code font-bold text-sm">
-                          {sb.time}
-                        </span>
-                        <div>
-                          <div className="font-bold">{sb.service}</div>
-                          <div className="text-xs text-slate-300">
-                            {sb.guest} ({sb.room}) · Staff: {sb.staff} ·{" "}
-                            {sb.payment}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <StatusBadge status={sb.status} />
-                        {sb.status !== "Completed" && (
-                          <button
-                            onClick={() => {
-                              setServiceBookings((p) =>
-                                p.map((x) =>
-                                  x.id === sb.id
-                                    ? { ...x, status: "Completed" }
-                                    : x,
-                                ),
-                              );
-                              onToast("Service marked Completed.");
-                            }}
-                            className="h-9 px-3.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                          >
-                            Mark Done
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
-
-          {tab === "requests" && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-bold">Live Guest Requests</h1>
                 <button
                   onClick={() => setReqModal(true)}
-                  className="h-10 px-4 rounded-xl bg-teal-600 text-white text-xs font-bold cursor-pointer"
+                  className={`h-9 px-3.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer ${t.primaryBtn}`}
                 >
-                  + Log Guest Request
+                  <Plus className="w-3.5 h-3.5" />
+                  New Request
                 </button>
               </div>
-              <div className="flex gap-2">
-                {["All", "Open", "In Progress", "Resolved"].map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => setReqFilter(f)}
-                    className={`h-9 px-4 rounded-xl text-xs font-bold border cursor-pointer ${reqFilter === f ? "bg-teal-600 text-white border-teal-600" : "bg-[#111c21] border-white/10 text-slate-300"}`}
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
-              <div className="space-y-3">
-                {requests
-                  .filter((q) => reqFilter === "All" || q.status === reqFilter)
-                  .map((q) => (
-                    <div
-                      key={q.id}
-                      className="p-4 rounded-2xl bg-[#111c21] border border-white/[0.08] flex flex-wrap items-center justify-between gap-4"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono-code font-bold text-[#E5C17B]">
-                            {q.room}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/10">
-                            {q.dept}
-                          </span>
-                          <StatusBadge status={q.priority} />
-                          <span
-                            className={`text-xs font-mono-code ${q.overdue ? "text-rose-400 font-bold" : "text-slate-400"}`}
-                          >
-                            {q.elapsed}
-                          </span>
-                        </div>
-                        <div className="text-sm font-semibold">{q.note}</div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <StatusBadge status={q.status} />
-                        {q.status === "Open" && (
-                          <button
-                            onClick={() =>
-                              setRequests((p) =>
-                                p.map((x) =>
-                                  x.id === q.id
-                                    ? { ...x, status: "In Progress" }
-                                    : x,
-                                ),
-                              )
-                            }
-                            className="h-9 px-3 rounded-xl bg-violet-600 text-white text-xs font-bold cursor-pointer"
-                          >
-                            Start
-                          </button>
-                        )}
-                        {q.status !== "Resolved" && (
-                          <button
-                            onClick={() => {
-                              setRequests((p) =>
-                                p.map((x) =>
-                                  x.id === q.id
-                                    ? { ...x, status: "Resolved" }
-                                    : x,
-                                ),
-                              );
-                              onToast("Guest request resolved.");
-                            }}
-                            className="h-9 px-3.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                          >
-                            Resolve
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
 
-          {tab === "schedules" &&
-            (!permissions.schedules ? (
-              <div className="p-12 rounded-3xl bg-[#111c21] border border-rose-500/30 text-center space-y-3">
-                <ShieldAlert className="w-12 h-12 text-rose-400 mx-auto" />
-                <h2 className="text-xl font-bold">
-                  403 — Access Restricted by Owner
-                </h2>
-                <p className="text-sm text-slate-400">
-                  The Managing Owner has restricted Staff Schedules for your
-                  account.
-                </p>
-                <button
-                  onClick={() => setTab("daily")}
-                  className="h-10 px-5 rounded-xl bg-teal-600 text-white text-xs font-bold cursor-pointer"
-                >
-                  Return to Daily Operations
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <h1 className="text-2xl font-bold">
-                  Today&apos;s Staff Shift Roster
-                </h1>
-                <div className="rounded-2xl bg-[#111c21] border border-white/[0.08] overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-[#0b1215] text-xs text-slate-400 uppercase">
-                      <tr>
-                        <th className="text-left px-5 py-3">Staff</th>
-                        <th className="text-left px-5 py-3">Dept</th>
-                        <th className="text-left px-5 py-3">Shift</th>
-                        <th className="text-left px-5 py-3">Attendance</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
-                      {staff.map((s) => (
-                        <tr key={s.id}>
-                          <td className="px-5 py-3.5 font-semibold">
-                            {s.name}
+              <div className={`rounded-xl border overflow-x-auto ${t.card}`}>
+                <table className="w-full text-sm text-left">
+                  <thead
+                    className={`text-xs uppercase border-b ${t.tableHead}`}
+                  >
+                    <tr>
+                      <th className="px-5 py-3 font-medium">Room / Dept</th>
+                      <th className="px-5 py-3 font-medium">Request</th>
+                      <th className="px-5 py-3 font-medium">Status</th>
+                      <th className="px-5 py-3 font-medium text-right">
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className={`divide-y ${t.divider}`}>
+                    {requests
+                      .filter(
+                        (q) =>
+                          (reqFilter === "All" || q.status === reqFilter) &&
+                          (!search.trim() ||
+                            q.room
+                              .toLowerCase()
+                              .includes(search.toLowerCase()) ||
+                            q.note
+                              .toLowerCase()
+                              .includes(search.toLowerCase())),
+                      )
+                      .map((q) => (
+                        <tr key={q.id} className={t.rowHover}>
+                          <td className="px-5 py-4 whitespace-nowrap">
+                            <div
+                              className={`font-mono-code font-semibold ${t.textMain}`}
+                            >
+                              {q.room}
+                            </div>
+                            <div className={`text-xs ${t.textSub}`}>
+                              {q.dept} · {q.elapsed}
+                            </div>
                           </td>
-                          <td className="px-5 py-3.5 text-slate-300">
-                            {s.dept}
+                          <td className={`px-5 py-4 text-xs ${t.textMain}`}>
+                            {q.note}
                           </td>
-                          <td className="px-5 py-3.5 text-sky-300">
-                            {s.shift} · {s.hours}
-                          </td>
-                          <td className="px-5 py-3.5">
-                            <StatusBadge status={s.status} />
+                          <td className="px-5 py-4">{badgeStyle(q.status)}</td>
+                          <td className="px-5 py-4 text-right">
+                            <div className="inline-flex gap-2">
+                              {q.status === "Open" && (
+                                <button
+                                  onClick={() =>
+                                    setRequests((p) =>
+                                      p.map((x) =>
+                                        x.id === q.id
+                                          ? { ...x, status: "In Progress" }
+                                          : x,
+                                      ),
+                                    )
+                                  }
+                                  className={`h-8 px-3 rounded-lg border text-xs cursor-pointer ${t.outlineBtn}`}
+                                >
+                                  Start
+                                </button>
+                              )}
+                              {q.status !== "Resolved" && (
+                                <button
+                                  onClick={() => {
+                                    setRequests((p) =>
+                                      p.map((x) =>
+                                        x.id === q.id
+                                          ? { ...x, status: "Resolved" }
+                                          : x,
+                                      ),
+                                    );
+                                    onToast("Request resolved.");
+                                  }}
+                                  className={`h-8 px-3 rounded-lg text-xs cursor-pointer ${t.primaryBtn}`}
+                                >
+                                  Resolve
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
+                  </tbody>
+                </table>
               </div>
-            ))}
-
-          {tab === "inventory" &&
-            (!permissions.inventory ? (
-              <div className="p-12 rounded-3xl bg-[#111c21] border border-rose-500/30 text-center space-y-3">
-                <ShieldAlert className="w-12 h-12 text-rose-400 mx-auto" />
-                <h2 className="text-xl font-bold">
-                  403 — Access Restricted by Owner
-                </h2>
-                <p className="text-sm text-slate-400">
-                  Supply Log access is currently disabled in Owner Staff
-                  Permissions.
-                </p>
-                <button
-                  onClick={() => setTab("daily")}
-                  className="h-10 px-5 rounded-xl bg-teal-600 text-white text-xs font-bold cursor-pointer"
-                >
-                  Return to Daily Operations
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-5">
-                <h1 className="text-2xl font-bold">
-                  Front-Desk Supply Usage Log
-                </h1>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {inventory.map((inv) => (
-                    <div
-                      key={inv.id}
-                      className="p-4 rounded-2xl bg-[#111c21] border border-white/[0.08] flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <div className="text-xs font-mono-code text-slate-400">
-                          {inv.code} · {inv.category}
-                        </div>
-                        <div className="font-bold">{inv.name}</div>
-                        <div
-                          className={`text-sm font-mono-code font-bold mt-1 ${inv.qty <= inv.threshold ? "text-rose-400" : "text-emerald-400"}`}
-                        >
-                          {inv.qty} {inv.unit}{" "}
-                          {inv.qty <= inv.threshold && "(Low Stock)"}
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => {
-                          setInventory((p) =>
-                            p.map((x) =>
-                              x.id === inv.id
-                                ? { ...x, qty: Math.max(0, x.qty - 1) }
-                                : x,
-                            ),
-                          );
-                          setUsageLogs((u) => [
-                            {
-                              id: `U-${Date.now()}`,
-                              time: "Just now",
-                              item: inv.name,
-                              delta: `-1 ${inv.unit}`,
-                              note: "Front Desk Usage",
-                            },
-                            ...u,
-                          ]);
-                        }}
-                        className="h-9 px-3.5 rounded-xl bg-amber-500/15 text-amber-300 text-xs font-bold cursor-pointer"
-                      >
-                        Log Usage (-1)
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                <div className="p-4 rounded-2xl bg-[#111c21] border border-white/[0.08] space-y-2">
-                  <div className="text-xs font-bold uppercase text-slate-400">
-                    Recent Usage History
-                  </div>
-                  {usageLogs.map((u) => (
-                    <div
-                      key={u.id}
-                      className="text-xs flex justify-between text-slate-300"
-                    >
-                      <span>
-                        {u.item} ({u.note})
-                      </span>
-                      <span className="font-mono-code text-amber-300">
-                        {u.delta} · {u.time}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
+            </div>
+          )}
         </main>
       </div>
 
+      {/* Create / Edit Booking Modal */}
+      {bookingModalOpen && (
+        <div
+          onClick={() => setBookingModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={saveBooking}
+            onClick={(e) => e.stopPropagation()}
+            className={`max-w-md w-full p-6 rounded-xl border space-y-4 shadow-xl ${t.card}`}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className={`text-base font-semibold ${t.textMain}`}>
+                {editingBookingId
+                  ? `Update Booking #${editingBookingId}`
+                  : "Create Walk-In Booking"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setBookingModalOpen(false)}
+                className={`p-1 rounded-lg cursor-pointer ${t.navIdle}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className={`text-xs font-medium ${t.textSub}`}>
+                  Guest Name
+                </label>
+                <input
+                  required
+                  value={bookingForm.guestName}
+                  onChange={(e) =>
+                    setBookingForm({ ...bookingForm, guestName: e.target.value })
+                  }
+                  placeholder="e.g., Sokha Meas"
+                  className={`mt-1 w-full h-10 px-3 rounded-lg border text-sm focus:outline-none ${t.input}`}
+                />
+              </div>
+
+              <div>
+                <label className={`text-xs font-medium ${t.textSub}`}>
+                  Room
+                </label>
+                <div className="mt-1">
+                  <StyledSelect
+                    value={bookingForm.roomId}
+                    onChange={(e) =>
+                      setBookingForm({ ...bookingForm, roomId: e.target.value })
+                    }
+                    isDark={isDark}
+                  >
+                    {rooms.map((rm) => (
+                      <option key={rm.id} value={rm.id}>
+                        {rm.number} — {rm.name} ({rm.status})
+                      </option>
+                    ))}
+                  </StyledSelect>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className={`text-xs font-medium ${t.textSub}`}>
+                    Check-In
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={bookingForm.checkIn}
+                    onChange={(e) =>
+                      setBookingForm({ ...bookingForm, checkIn: e.target.value })
+                    }
+                    className={`mt-1 w-full h-10 px-2.5 rounded-lg border text-xs font-mono-code focus:outline-none ${t.input}`}
+                  />
+                </div>
+                <div>
+                  <label className={`text-xs font-medium ${t.textSub}`}>
+                    Nights
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={30}
+                    value={bookingForm.nights}
+                    onChange={(e) =>
+                      setBookingForm({ ...bookingForm, nights: e.target.value })
+                    }
+                    className={`mt-1 w-full h-10 px-3 rounded-lg border text-sm font-mono-code focus:outline-none ${t.input}`}
+                  />
+                </div>
+                <div>
+                  <label className={`text-xs font-medium ${t.textSub}`}>
+                    Guests
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={bookingForm.guests}
+                    onChange={(e) =>
+                      setBookingForm({ ...bookingForm, guests: e.target.value })
+                    }
+                    className={`mt-1 w-full h-10 px-3 rounded-lg border text-sm font-mono-code focus:outline-none ${t.input}`}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={`text-xs font-medium ${t.textSub}`}>
+                    Booking Status
+                  </label>
+                  <div className="mt-1">
+                    <StyledSelect
+                      value={bookingForm.status}
+                      onChange={(e) =>
+                        setBookingForm({
+                          ...bookingForm,
+                          status: e.target.value,
+                        })
+                      }
+                      isDark={isDark}
+                    >
+                      <option>Pending</option>
+                      <option>Confirmed</option>
+                      <option>Checked-In</option>
+                      <option>Checked-Out</option>
+                      <option>Cancelled</option>
+                    </StyledSelect>
+                  </div>
+                </div>
+                <div>
+                  <label className={`text-xs font-medium ${t.textSub}`}>
+                    Payment Status
+                  </label>
+                  <div className="mt-1">
+                    <StyledSelect
+                      value={bookingForm.paymentStatus}
+                      onChange={(e) =>
+                        setBookingForm({
+                          ...bookingForm,
+                          paymentStatus: e.target.value,
+                        })
+                      }
+                      isDark={isDark}
+                    >
+                      <option>Unpaid</option>
+                      <option>Paid</option>
+                    </StyledSelect>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setBookingModalOpen(false)}
+                className={`h-9 px-4 rounded-lg border text-xs font-medium cursor-pointer ${t.outlineBtn}`}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={`h-9 px-4 rounded-lg text-xs cursor-pointer ${t.primaryBtn}`}
+              >
+                {editingBookingId ? "Save Changes" : "Create Booking"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* New Guest Request Modal */}
       {reqModal && (
         <div
           onClick={() => setReqModal(false)}
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <form
             onSubmit={(e) => {
@@ -1087,20 +1379,22 @@ export function AdminDesk({
               onToast("Guest request logged.");
             }}
             onClick={(e) => e.stopPropagation()}
-            className="max-w-md w-full p-6 rounded-2xl bg-[#111c21] border border-white/15 space-y-4"
+            className={`max-w-md w-full p-6 rounded-xl border space-y-4 shadow-xl ${t.card}`}
           >
-            <h3 className="text-lg font-bold">Log New Guest Request</h3>
+            <h3 className={`text-base font-semibold ${t.textMain}`}>
+              Log Guest Request
+            </h3>
             <input
               required
               value={newReq.room}
               onChange={(e) => setNewReq({ ...newReq, room: e.target.value })}
               placeholder="Room (e.g., V-101)"
-              className="w-full h-11 px-4 rounded-xl bg-[#0b1215] border border-white/15 text-sm"
+              className={`w-full h-10 px-3 rounded-lg border text-sm focus:outline-none ${t.input}`}
             />
             <StyledSelect
               value={newReq.dept}
               onChange={(e) => setNewReq({ ...newReq, dept: e.target.value })}
-              isDark={true}
+              isDark={isDark}
             >
               <option>Housekeeping</option>
               <option>Front Desk</option>
@@ -1111,20 +1405,20 @@ export function AdminDesk({
               rows={3}
               value={newReq.note}
               onChange={(e) => setNewReq({ ...newReq, note: e.target.value })}
-              placeholder="Guest request details..."
-              className="w-full p-3 rounded-xl bg-[#0b1215] border border-white/15 text-sm"
+              placeholder="Request details..."
+              className={`w-full p-3 rounded-lg border text-sm focus:outline-none ${t.input}`}
             />
-            <div className="flex gap-2">
+            <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setReqModal(false)}
-                className="flex-1 h-10 rounded-xl border border-white/15 text-xs font-bold cursor-pointer"
+                className={`h-9 px-4 rounded-lg border text-xs font-medium cursor-pointer ${t.outlineBtn}`}
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="flex-1 h-10 rounded-xl bg-teal-600 text-white text-xs font-bold cursor-pointer"
+                className={`h-9 px-4 rounded-lg text-xs cursor-pointer ${t.primaryBtn}`}
               >
                 Submit
               </button>
