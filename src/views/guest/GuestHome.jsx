@@ -1,11 +1,11 @@
 'use client';
 
 /**
- * Editorial Home page overview for Sea Breeze Resort.
- * Sections: Hero carousel with typewriter headline, resort metrics,
- * 01-04 editorial highlights, Our Story with 2-photo overlap & live Kep clock,
- * responsive suite, restaurant & activity showcases, architecture highlight,
- * verified guest reviews modal, and Kep location card.
+ * Editorial Home page component for Sea Breeze Resort (Next.js App Router).
+ * Quiet-luxury typography (light serif headings), 3 distinct suite layouts
+ * (VIP split showcase, Signature 3-column gallery, Deluxe horizontal rows),
+ * contained rounded banners for Savour (Dining) & Reset (Spa/Activities),
+ * verified guest reviews modal, and Kep Bay location card.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -26,9 +26,11 @@ import {
 import { HERO_SLIDES, TERRACE_IMG, TERRACE_IMG_2 } from '../../data/media';
 import { GUEST_REVIEWS } from '../../data/reviews';
 import { TRANSLATIONS } from '../../data/translations';
+import { formatMoney } from '../../utils/helpers';
 import {
   KhmerPkaChanBackdrop,
   KhmerDivider,
+  LuxuryTierBadge,
   RevealOnScroll,
   Tooltip,
 } from '../../components/common/UIPrimitives';
@@ -38,9 +40,19 @@ import {
   EditorialExperienceShowcaseCard,
 } from '../../components/cards/ShowcaseCards';
 
-export function GuestHome({ t, isDark, currency, rooms, services, onDetails, navigate, onAvailabilitySearch }) {
+export function GuestHome({
+  t,
+  isDark,
+  currency,
+  rooms,
+  services,
+  onDetails,
+  onAvailabilitySearch,
+  navigate,
+}) {
   // --- 1. Component State ---
   const [heroIdx, setHeroIdx] = useState(0);
+  const [activeVipIdx, setActiveVipIdx] = useState(0);
   const [reviewPage, setReviewPage] = useState(0);
   const [reviewsModalOpen, setReviewsModalOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState('All');
@@ -52,14 +64,12 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
   const heroCopy = t.hero?.slides?.[heroIdx] || slide;
   const fullTitle = heroCopy.title || '';
 
-  // --- 3. Effects (Hero Auto-Play, Typewriter, Live Kep Clock, Modal Escape) ---
-  // Auto-advance hero carousel every 7 seconds
+  // --- 3. Effects ---
   useEffect(() => {
     const id = setInterval(() => setHeroIdx((i) => (i + 1) % HERO_SLIDES.length), 7000);
     return () => clearInterval(id);
   }, []);
 
-  // Re-type the active hero headline whenever slide or language changes
   useEffect(() => {
     setTypedTitle('');
     let charIndex = 0;
@@ -70,12 +80,11 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
       if (charIndex >= fullTitle.length) {
         clearInterval(timer);
       }
-    }, 28); // Typing speed in ms
+    }, 28);
 
     return () => clearInterval(timer);
   }, [fullTitle]);
 
-  // Update live local time in Kep, Cambodia (ICT / UTC+7)
   useEffect(() => {
     const updateClock = () => {
       const formatted = new Intl.DateTimeFormat('en-US', {
@@ -90,7 +99,6 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
     return () => clearInterval(clockTimer);
   }, []);
 
-  // Close reviews modal on Escape key
   useEffect(() => {
     if (!reviewsModalOpen) return;
     const onKey = (e) => {
@@ -109,12 +117,10 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // Rooms grouped by collection tier (3 per row on Home)
   const vipRooms = rooms.filter((r) => r.tier === 'vip').slice(0, 3);
   const suiteRooms = rooms.filter((r) => r.tier === 'suite').slice(0, 3);
   const bestRooms = rooms.filter((r) => r.tier === 'best').slice(0, 3);
 
-  // Active services split into Dining vs. Spa & Excursions
   const visibleServices = services.filter((s) => s.active);
   const diningServices = visibleServices.filter((s) => s.category === 'Dining').slice(0, 3);
   const spaAndActivities = [
@@ -124,7 +130,6 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
       .sort((a, b) => (b.name.includes('Yacht') ? 1 : 0) - (a.name.includes('Yacht') ? 1 : 0)),
   ].slice(0, 3);
 
-  // Guest reviews pagination & modal category filter
   const totalReviewPages = Math.ceil(GUEST_REVIEWS.length / 2);
   const visibleReviews = GUEST_REVIEWS.slice(reviewPage * 2, reviewPage * 2 + 2);
   const filteredModalReviews =
@@ -132,13 +137,11 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
       ? GUEST_REVIEWS
       : GUEST_REVIEWS.filter((r) => r.categories.includes(reviewFilter));
 
-  // Translation fallbacks
   const heroT = t.hero || TRANSLATIONS.EN.hero;
   const statsT = t.stats || TRANSLATIONS.EN.stats;
   const storyT = t.story || TRANSLATIONS.EN.story;
   const secT = t.sections || TRANSLATIONS.EN.sections;
 
-  // 01-04 Editorial highlight cards (scrolls to matching Home section)
   const storyHighlights = [
     {
       num: '01',
@@ -170,7 +173,6 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
     },
   ];
 
-  // Key resort metrics strip
   const statsItems = [
     { v: '12', l: statsT[0], tip: '4 Pool Villas · 4 Signature Suites · 4 Deluxe Rooms' },
     { v: '140m', l: statsT[1], tip: 'Direct uncrowded Kep Bay beachfront & sunset deck' },
@@ -195,7 +197,6 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
         ))}
         <div className="absolute inset-0 bg-gradient-to-b from-[#0b1215]/55 via-[#0b1215]/45 to-[#0b1215]/75 pointer-events-none" />
 
-        {/* Slide navigation arrows */}
         <button
           type="button"
           onClick={prevSlide}
@@ -213,17 +214,16 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
           <ChevronRight className="w-5 h-5" />
         </button>
 
-        {/* Centered hero copy & CTAs */}
         <div className="relative z-10 max-w-3xl w-full mx-auto px-14 sm:px-16 pt-28 md:pt-32 pb-28 text-white text-center flex flex-col items-center space-y-6">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-semibold">
             <Sun className="w-3.5 h-3.5 text-[#E5C17B]" /> {heroT.weather}
           </div>
 
           <div className="space-y-4">
-            <div className="text-xs font-bold uppercase tracking-[0.24em] text-[#E5C17B]">
+            <div className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#E5C17B]">
               {heroCopy.eyebrow}
             </div>
-            <h1 className="font-luxury text-4xl sm:text-6xl lg:text-7xl font-semibold leading-[1.05] drop-shadow-sm min-h-[2.1em]">
+            <h1 className="font-luxury text-4xl sm:text-6xl lg:text-7xl font-normal tracking-tight leading-[1.06] drop-shadow-sm min-h-[2.1em]">
               {typedTitle}
               <span aria-hidden="true" className="typewriter-cursor">|</span>
             </h1>
@@ -249,7 +249,6 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
             </button>
           </div>
 
-          {/* Slide indicators */}
           <div className="flex items-center justify-center gap-2 pt-3">
             {HERO_SLIDES.map((_, i) => (
               <button
@@ -269,9 +268,8 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
         </div>
       </section>
 
-      {/* === BLOCK 2: METRICS, 01-04 HIGHLIGHTS, OUR STORY & SUITE GRIDS === */}
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-30 space-y-12">
-        {/* Modern two-month Check-In / Check-Out bar */}
+      {/* === MAIN CONTAINED CONTENT (MAX-W-1280PX) === */}
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-30 space-y-16">
         <LuxuryDateRangePicker
           isDark={isDark}
           onSearch={(criteria) => {
@@ -279,7 +277,7 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
             else navigate('suites');
           }}
         />
-        {/* Resort metrics floating bar */}
+
         <RevealOnScroll className="overflow-visible">
           <div
             className={`grid grid-cols-2 md:grid-cols-4 gap-4 p-6 rounded-3xl border overflow-visible ${
@@ -296,7 +294,7 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
                   align={idx === 0 ? 'left' : idx === statsItems.length - 1 ? 'right' : 'center'}
                 >
                   <div className="group cursor-default transition-transform duration-300 hover:-translate-y-0.5 text-center px-2 py-1">
-                    <div className="font-luxury text-3xl sm:text-4xl font-semibold text-[#C89B4B] font-mono-code group-hover:text-[#d4b475] transition-colors">
+                    <div className="font-luxury text-3xl sm:text-4xl font-normal text-[#C89B4B] font-mono-code group-hover:text-[#d4b475] transition-colors">
                       {m.v}
                     </div>
                     <div className="text-xs font-medium opacity-75 group-hover:opacity-100 mt-1 transition-opacity">
@@ -309,9 +307,7 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
           </div>
         </RevealOnScroll>
 
-        {/* 01-04 Editorial Highlights & Our Story */}
         <section id="home-story" className="space-y-12 scroll-mt-24">
-          {/* 4-card numbered highlights */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {storyHighlights.map((item, idx) => (
               <RevealOnScroll key={item.num} delay={idx * 65}>
@@ -331,7 +327,7 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
                     <span className="font-mono-code text-xs font-bold text-[#9a7836] dark:text-[#E5C17B]">
                       {item.num}
                     </span>
-                    <h3 className="font-luxury text-xl font-semibold mt-1 text-[#182026] dark:text-white group-hover:text-[#C89B4B] transition-colors">
+                    <h3 className="font-luxury text-xl font-normal mt-1 text-[#182026] dark:text-white group-hover:text-[#C89B4B] transition-colors">
                       {item.label}
                     </h3>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
@@ -343,7 +339,6 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
             ))}
           </div>
 
-          {/* Our Story card with 2-photo overlap & live Kep clock */}
           <RevealOnScroll delay={100}>
             <div
               className={`relative overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center p-6 sm:p-10 rounded-3xl border ${
@@ -354,10 +349,10 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
             >
               <KhmerPkaChanBackdrop tone={isDark ? 'gold' : 'sandstone'} />
               <div className="relative z-10 lg:col-span-6 space-y-5">
-                <span className="inline-block text-xs font-bold uppercase tracking-[0.22em] text-[#C89B4B]">
+                <span className="inline-block text-[11px] font-medium uppercase tracking-[0.24em] text-[#C89B4B]">
                   {storyT.eyebrow}
                 </span>
-                <h2 className="font-luxury text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold leading-[1.12]">
+                <h2 className="font-luxury text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-tight leading-[1.12]">
                   {storyT.title}
                 </h2>
                 <p className={`text-sm sm:text-base leading-relaxed ${isDark ? 'text-slate-300' : 'text-[#4A5560]'}`}>
@@ -374,7 +369,6 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
                 </div>
               </div>
 
-              {/* Asymmetric 2-photo pair + live Kep local time badge */}
               <div className="relative z-10 lg:col-span-6 pb-6 sm:pb-10">
                 <div className="photo-light-sweep relative rounded-2xl overflow-hidden aspect-[4/3] shadow-xl border border-stone-200/70 dark:border-white/10">
                   <img src={TERRACE_IMG_2} alt="Sunlit Kep Bay Sanctuary" className="w-full h-full object-cover" />
@@ -385,12 +379,10 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
                   </div>
                 </div>
 
-                {/* Secondary overlapping architectural photo */}
                 <div className="hidden sm:block absolute bottom-0 -left-5 w-44 lg:w-52 aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl border-4 border-white dark:border-[#111c21]">
                   <img src={TERRACE_IMG} alt="Kampot limestone terrace" className="w-full h-full object-cover" />
                 </div>
 
-                {/* Live Kep local time pill */}
                 {kepTime && (
                   <div className="absolute top-4 right-4 z-20 px-3.5 py-1.5 rounded-full bg-[#091217]/80 backdrop-blur-md border border-white/15 text-[11px] font-mono-code text-white flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -404,78 +396,152 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
 
         <KhmerDivider />
 
-        {/* === BLOCK 3: ASYMMETRIC EDITORIAL SUITE SHOWCASES (VIP, SIGNATURE, DELUXE) === */}
-        {vipRooms.length > 0 && (
-          <RevealOnScroll delay={60}>
-            <section id="home-vip" className="space-y-6 scroll-mt-24">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C89B4B]">
-                    {secT.vipEyebrow}
-                  </span>
-                  <h2 className="font-luxury text-3xl sm:text-4xl font-semibold mt-0.5">
-                    {secT.vipTitle}
-                  </h2>
+        {/* === BLOCK 3: 3 DISTINCT LUXURY LAYOUTS === */}
+
+        {/* 3A. VIP & Private Pool Villas — Interactive Split Showcase */}
+        {vipRooms.length > 0 && (() => {
+          const activeVip = vipRooms[activeVipIdx] || vipRooms[0];
+          return (
+            <RevealOnScroll delay={60}>
+              <section id="home-vip" className="space-y-6 scroll-mt-24">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <span className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#C89B4B]">
+                      {secT.vipEyebrow}
+                    </span>
+                    <h2 className="font-luxury text-3xl sm:text-4xl font-normal tracking-tight mt-0.5">
+                      {secT.vipTitle}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('suites')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F4EFE6] hover:bg-[#102A34] text-[#102A34] hover:text-white dark:bg-[#C89B4B]/15 dark:text-[#F1D399] dark:hover:bg-[#C89B4B] dark:hover:text-[#091217] text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <span>View All Suites</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('suites')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F4EFE6] hover:bg-[#102A34] text-[#102A34] hover:text-white dark:bg-[#C89B4B]/15 dark:text-[#F1D399] dark:hover:bg-[#C89B4B] dark:hover:text-[#091217] text-xs font-bold transition-colors cursor-pointer"
+
+                <div
+                  className={`grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden border ${
+                    isDark
+                      ? 'bg-[#111c21] border-white/[0.08]'
+                      : 'bg-white border-stone-200/80 shadow-[0_12px_40px_rgb(15,23,42,0.06)]'
+                  }`}
                 >
-                  <span>View All Suites</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+                  <div
+                    onClick={() => onDetails(activeVip)}
+                    className="relative lg:col-span-7 min-h-[340px] sm:min-h-[460px] overflow-hidden cursor-pointer group"
+                  >
+                    <img
+                      key={activeVip.id}
+                      src={activeVip.gallery[0].url}
+                      alt={activeVip.name}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20 pointer-events-none" />
+                    <div className="absolute top-5 left-5 z-10">
+                      <LuxuryTierBadge tier={activeVip.tier} label={activeVip.badge} />
+                    </div>
+                    <div className="absolute bottom-5 left-5 right-5 z-10 text-white">
+                      <div className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#F1D399]">
+                        {activeVip.size} m² · {activeVip.view}
+                      </div>
+                      <h3 className="font-luxury text-3xl sm:text-4xl font-normal tracking-tight mt-0.5">
+                        {activeVip.name}
+                      </h3>
+                    </div>
+                  </div>
 
-              {/* Asymmetric Spotlight Layout: 1 Panoramic Flagship + 2 Wide Villas */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-6">
-                {vipRooms.map((r, idx) => (
-                  <EditorialSuiteShowcaseCard
-                    key={r.id}
-                    room={r}
-                    t={t}
-                    currency={currency}
-                    featured={idx === 0}
-                    className={
-                      idx === 0
-                        ? 'sm:col-span-2 lg:col-span-12 h-[440px] lg:h-[500px]'
-                        : 'sm:col-span-1 lg:col-span-6 h-[460px] lg:h-[490px]'
-                    }
-                    onClick={() => onDetails(r)}
-                  />
-                ))}
-              </div>
-            </section>
-          </RevealOnScroll>
-        )}
+                  <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
+                    <div className="space-y-4">
+                      <p className={`text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-[#4A5560]'}`}>
+                        {activeVip.description}
+                      </p>
+                      <div className="flex items-center justify-between pt-2">
+                        <div>
+                          <span className="font-mono-code text-2xl font-bold text-[#9a7836] dark:text-[#F1D399]">
+                            {formatMoney(activeVip.price, currency)}
+                          </span>
+                          <span className="text-xs opacity-65"> / night</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onDetails(activeVip)}
+                          className="h-10 px-5 rounded-full bg-[#102A34] hover:bg-[#19404F] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] text-white dark:text-[#091217] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <span>Explore Villa</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
 
+                    <div className="border-t border-stone-200/70 dark:border-white/10 pt-4 space-y-2">
+                      <div className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-55">
+                        Select VIP Residence
+                      </div>
+                      {vipRooms.map((r, idx) => {
+                        const isSelected = idx === activeVipIdx;
+                        return (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => setActiveVipIdx(idx)}
+                            className={`w-full px-3.5 py-3 rounded-2xl text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                              isSelected
+                                ? isDark
+                                  ? 'bg-[#C89B4B]/15 border border-[#C89B4B]/50'
+                                  : 'bg-[#F8F3EA] border border-[#C89B4B]/50'
+                                : 'border border-transparent hover:bg-black/5 dark:hover:bg-white/5'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span className="font-mono-code text-xs font-bold text-[#C89B4B]">
+                                0{idx + 1}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="text-sm font-bold truncate">{r.name}</div>
+                                <div className="text-[11px] opacity-65 truncate">
+                                  {r.size} m² · {r.view}
+                                </div>
+                              </div>
+                            </div>
+                            <span className="font-mono-code text-xs font-bold shrink-0">
+                              {formatMoney(r.price, currency)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </RevealOnScroll>
+          );
+        })()}
+
+        {/* 3B. Signature Coastal Suites — Clean 3-Column Editorial Gallery */}
         {suiteRooms.length > 0 && (
           <RevealOnScroll delay={60}>
             <section id="home-signature" className="space-y-6 scroll-mt-24">
               <div>
-                <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C89B4B]">
+                <span className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#C89B4B]">
                   {secT.suiteEyebrow}
                 </span>
-                <h2 className="font-luxury text-3xl sm:text-4xl font-semibold mt-0.5">
+                <h2 className="font-luxury text-3xl sm:text-4xl font-normal tracking-tight mt-0.5">
                   {secT.suiteTitle}
                 </h2>
               </div>
 
-              {/* Staggered Lookbook Cascade */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
-                {suiteRooms.map((r, idx) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {suiteRooms.map((r) => (
                   <EditorialSuiteShowcaseCard
                     key={r.id}
                     room={r}
                     t={t}
                     currency={currency}
-                    className={
-                      idx === 0
-                        ? 'sm:col-span-2 lg:col-span-1 h-[470px] lg:h-[510px]'
-                        : idx === 1
-                        ? 'lg:mt-10 h-[470px] lg:h-[490px]'
-                        : 'lg:mt-4 h-[470px] lg:h-[500px]'
-                    }
+                    className="h-[440px]"
                     onClick={() => onDetails(r)}
                   />
                 ))}
@@ -484,137 +550,156 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
           </RevealOnScroll>
         )}
 
+        {/* 3C. Best Price & Coastal Deluxe — Horizontal Architectural Rows */}
         {bestRooms.length > 0 && (
           <RevealOnScroll delay={60}>
             <section id="home-deluxe" className="space-y-6 scroll-mt-24">
               <div>
-                <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C89B4B]">
+                <span className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#C89B4B]">
                   {secT.bestEyebrow}
                 </span>
-                <h2 className="font-luxury text-3xl sm:text-4xl font-semibold mt-0.5">
+                <h2 className="font-luxury text-3xl sm:text-4xl font-normal tracking-tight mt-0.5">
                   {secT.bestTitle}
                 </h2>
               </div>
 
-              {/* Elevated Centerpiece Gallery */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-center">
-                {bestRooms.map((r, idx) => (
-                  <EditorialSuiteShowcaseCard
+              <div
+                className={`rounded-3xl border divide-y overflow-hidden ${
+                  isDark
+                    ? 'bg-[#111c21] border-white/[0.08] divide-white/[0.08]'
+                    : 'bg-white border-stone-200/80 divide-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)]'
+                }`}
+              >
+                {bestRooms.map((r) => (
+                  <div
                     key={r.id}
-                    room={r}
-                    t={t}
-                    currency={currency}
-                    featured={idx === 1}
-                    className={
-                      idx === 0
-                        ? 'sm:col-span-2 lg:col-span-1 h-[450px]'
-                        : idx === 1
-                        ? 'h-[470px] lg:h-[520px]'
-                        : 'h-[450px]'
-                    }
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onDetails(r)}
-                  />
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onDetails(r)}
+                    className="group p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-5 cursor-pointer hover:bg-[#FAF8F5] dark:hover:bg-white/[0.03] transition-colors"
+                  >
+                    <div className="relative w-full sm:w-52 h-44 sm:h-32 rounded-2xl overflow-hidden shrink-0">
+                      <img
+                        src={r.gallery[0].url}
+                        alt={r.name}
+                        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                      />
+                    </div>
+
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <LuxuryTierBadge tier={r.tier} label={r.badge} />
+                        <span className="text-[11px] font-medium uppercase tracking-[0.18em] opacity-60">
+                          {r.size} m² · {r.view}
+                        </span>
+                      </div>
+                      <h3 className="font-luxury text-2xl sm:text-[26px] font-normal group-hover:text-[#C89B4B] transition-colors truncate">
+                        {r.name}
+                      </h3>
+                      <p className={`text-xs sm:text-sm line-clamp-2 leading-relaxed ${isDark ? 'text-slate-300' : 'text-[#4A5560]'}`}>
+                        {r.description}
+                      </p>
+                    </div>
+
+                    <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 sm:pl-4">
+                      <div>
+                        <span className="font-mono-code text-lg sm:text-xl font-bold text-[#9a7836] dark:text-[#F1D399]">
+                          {formatMoney(r.price, currency)}
+                        </span>
+                        <span className="text-xs opacity-60"> / night</span>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F4EFE6] text-[#102A34] group-hover:bg-[#102A34] group-hover:text-white dark:bg-[#C89B4B]/20 dark:text-[#F1D399] dark:group-hover:bg-[#C89B4B] dark:group-hover:text-[#091217] text-[11px] font-bold uppercase tracking-wider transition-colors">
+                        Explore
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                  </div>
                 ))}
               </div>
             </section>
           </RevealOnScroll>
         )}
-      </div>
 
-      {/* === BLOCK 4: COASTAL DINING BANNER & ASYMMETRIC EDITORIAL GRID === */}
-      <RevealOnScroll delay={60}>
-        <section
-          id="home-dining"
-          className="relative w-full min-h-[300px] md:min-h-[360px] flex items-center justify-center overflow-hidden scroll-mt-24"
-        >
-          <img
-            src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1800&q=85"
-            alt="Coastal Dining & Drinks at Kep Bay"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0b1215]/70 via-[#0b1215]/55 to-[#0b1215]/75 pointer-events-none" />
-          <div className="relative z-10 max-w-3xl mx-auto px-6 py-16 text-center text-white space-y-4">
-            <span className="inline-block text-xs font-bold uppercase tracking-[0.26em] text-[#E5C17B]">
-              CULINARY JOURNEY · KEP BAY
-            </span>
-            <h2 className="font-luxury text-4xl sm:text-5xl md:text-6xl font-semibold leading-tight">
-              Coastal Dining &amp; Drinks
-            </h2>
-            <p className="text-sm sm:text-base text-slate-200 max-w-2xl mx-auto leading-relaxed">
-              Savor freshly landed Kep blue crab, organic Kampot peppercorn tasting menus, and handcrafted botanical sunset cocktails steps from the tide.
-            </p>
-          </div>
-        </section>
-      </RevealOnScroll>
-
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-        <RevealOnScroll delay={60}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-6">
-            {diningServices.map((srv, idx) => (
-              <EditorialExperienceShowcaseCard
-                key={srv.id}
-                srv={srv}
-                t={t}
-                currency={currency}
-                className={
-                  idx === 2
-                    ? 'sm:col-span-2 lg:col-span-12 h-[430px] lg:h-[460px]'
-                    : 'sm:col-span-1 lg:col-span-6 h-[460px]'
-                }
-                onClick={() => navigate('restaurant')}
+        {/* === BLOCK 4: SAVOUR — CONTAINED COASTAL DINING BANNER & 3-COL GRID === */}
+        <section id="home-dining" className="space-y-6 scroll-mt-24">
+          <RevealOnScroll delay={60}>
+            <div className="relative rounded-3xl min-h-[260px] md:min-h-[300px] flex items-center justify-center overflow-hidden shadow-lg border border-stone-200/70 dark:border-white/[0.08]">
+              <img
+                src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1800&q=85"
+                alt="Coastal Dining & Drinks at Kep Bay"
+                className="absolute inset-0 w-full h-full object-cover"
               />
-            ))}
-          </div>
-        </RevealOnScroll>
-      </div>
+              <div className="absolute inset-0 bg-gradient-to-b from-[#0b1215]/70 via-[#0b1215]/55 to-[#0b1215]/75 pointer-events-none" />
+              <div className="relative z-10 max-w-2xl mx-auto px-6 py-12 text-center text-white space-y-3">
+                <span className="inline-block text-[11px] font-medium uppercase tracking-[0.28em] text-[#E5C17B]">
+                  SAVOUR · KEP BAY
+                </span>
+                <h2 className="font-luxury text-4xl sm:text-5xl font-normal tracking-tight leading-tight">
+                  Coastal Dining &amp; Drinks
+                </h2>
+                <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                  Freshly landed Kep blue crab, organic Kampot peppercorn tasting menus, and handcrafted botanical sunset cocktails steps from the tide.
+                </p>
+              </div>
+            </div>
+          </RevealOnScroll>
 
-      {/* === BLOCK 5: SPA & ACTIVITIES BANNER & STAGGERED GALLERY === */}
-      <RevealOnScroll delay={60}>
-        <section
-          id="home-activities"
-          className="relative w-full min-h-[300px] md:min-h-[360px] flex items-center justify-center overflow-hidden scroll-mt-24"
-        >
-          <img
-            src="https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1800&q=85"
-            alt="Spa Rituals & Coastal Activities at Kep Bay"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0b1215]/70 via-[#0b1215]/55 to-[#0b1215]/75 pointer-events-none" />
-          <div className="relative z-10 max-w-3xl mx-auto px-6 py-16 text-center text-white space-y-4">
-            <span className="inline-block text-xs font-bold uppercase tracking-[0.26em] text-[#E5C17B]">
-              WELLNESS &amp; ISLAND ADVENTURE
-            </span>
-            <h2 className="font-luxury text-4xl sm:text-5xl md:text-6xl font-semibold leading-tight">
-              Spa Rituals &amp; Coastal Activities
-            </h2>
-            <p className="text-sm sm:text-base text-slate-200 max-w-2xl mx-auto leading-relaxed">
-              Restore balance with traditional Kru Khmer botanical spa rituals, cliffside sunrise yoga, and private Koh Tonsay island yacht charters.
-            </p>
-          </div>
+          <RevealOnScroll delay={80}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {diningServices.map((srv) => (
+                <EditorialExperienceShowcaseCard
+                  key={srv.id}
+                  srv={srv}
+                  t={t}
+                  currency={currency}
+                  className="h-[420px]"
+                  onClick={() => navigate('restaurant')}
+                />
+              ))}
+            </div>
+          </RevealOnScroll>
         </section>
-      </RevealOnScroll>
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
-        <RevealOnScroll delay={60}>
-          <div id="home-experiences" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start scroll-mt-24">
-            {spaAndActivities.map((srv, idx) => (
-              <EditorialExperienceShowcaseCard
-                key={srv.id}
-                srv={srv}
-                t={t}
-                currency={currency}
-                className={
-                  idx === 0
-                    ? 'sm:col-span-2 lg:col-span-1 lg:mt-8 h-[460px]'
-                    : idx === 1
-                    ? 'h-[470px] lg:h-[505px]'
-                    : 'lg:mt-12 h-[460px]'
-                }
-                onClick={() => navigate('activities')}
+        {/* === BLOCK 5: RESET — CONTAINED SPA & ACTIVITIES BANNER & 3-COL GRID === */}
+        <section id="home-activities" className="space-y-6 scroll-mt-24">
+          <RevealOnScroll delay={60}>
+            <div className="relative rounded-3xl min-h-[260px] md:min-h-[300px] flex items-center justify-center overflow-hidden shadow-lg border border-stone-200/70 dark:border-white/[0.08]">
+              <img
+                src="https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1800&q=85"
+                alt="Spa Rituals & Coastal Activities at Kep Bay"
+                className="absolute inset-0 w-full h-full object-cover"
               />
-            ))}
-          </div>
-        </RevealOnScroll>
+              <div className="absolute inset-0 bg-gradient-to-b from-[#0b1215]/70 via-[#0b1215]/55 to-[#0b1215]/75 pointer-events-none" />
+              <div className="relative z-10 max-w-2xl mx-auto px-6 py-12 text-center text-white space-y-3">
+                <span className="inline-block text-[11px] font-medium uppercase tracking-[0.28em] text-[#E5C17B]">
+                  RESET · WELLNESS &amp; SEA
+                </span>
+                <h2 className="font-luxury text-4xl sm:text-5xl font-normal tracking-tight leading-tight">
+                  Spa Rituals &amp; Coastal Activities
+                </h2>
+                <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                  Traditional Kru Khmer botanical spa rituals, cliffside sunrise yoga, and private Koh Tonsay island yacht charters.
+                </p>
+              </div>
+            </div>
+          </RevealOnScroll>
+
+          <RevealOnScroll delay={80}>
+            <div id="home-experiences" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 scroll-mt-24">
+              {spaAndActivities.map((srv) => (
+                <EditorialExperienceShowcaseCard
+                  key={srv.id}
+                  srv={srv}
+                  t={t}
+                  currency={currency}
+                  className="h-[420px]"
+                  onClick={() => navigate('activities')}
+                />
+              ))}
+            </div>
+          </RevealOnScroll>
+        </section>
 
         <KhmerDivider />
 
@@ -623,8 +708,8 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
           <section id="home-architecture" className="relative rounded-3xl overflow-hidden bg-[#102A34] text-white grid grid-cols-1 lg:grid-cols-12 scroll-mt-24">
             <KhmerPkaChanBackdrop tone="sandstone" />
             <div className="relative z-10 lg:col-span-6 p-8 sm:p-12 flex flex-col justify-center space-y-4">
-              <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#E5C17B]">{secT.archEyebrow}</span>
-              <h2 className="font-luxury text-4xl font-semibold leading-tight">{secT.archTitle}</h2>
+              <span className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#E5C17B]">{secT.archEyebrow}</span>
+              <h2 className="font-luxury text-4xl font-normal tracking-tight leading-tight">{secT.archTitle}</h2>
               <p className="text-sm text-slate-300 leading-relaxed">{secT.archBody}</p>
               <div>
                 <button
@@ -646,13 +731,12 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
 
         {/* === BLOCK 6: GUEST IMPRESSIONS & KEP LOCATION === */}
         <section id="home-reviews" className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 scroll-mt-24">
-          {/* Verified guest reviews slider */}
           <RevealOnScroll delay={60} className="lg:col-span-7">
             <div className={`h-full p-6 sm:p-7 rounded-3xl border flex flex-col justify-between gap-5 ${isDark ? 'bg-[#111c21] border-white/[0.08]' : 'bg-white border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)]'}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C89B4B]">Verified Guest Reflections</span>
-                  <h3 className="font-luxury text-3xl font-semibold mt-0.5">Guest Impressions</h3>
+                  <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#C89B4B]">Verified Guest Reflections</span>
+                  <h3 className="font-luxury text-3xl font-normal mt-0.5">Guest Impressions</h3>
                 </div>
                 <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold ${isDark ? 'bg-[#0b1215] border-white/10 text-slate-200' : 'bg-[#FAF8F5] border-[#E5DFD5] text-[#102A34]'}`}>
                   <Star className="w-3.5 h-3.5 fill-[#C89B4B] text-[#C89B4B]" />
@@ -738,13 +822,12 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
             </div>
           </RevealOnScroll>
 
-          {/* Kep coastal location & transfers card */}
           <RevealOnScroll delay={160} className="lg:col-span-5">
             <div className={`h-full p-6 sm:p-7 rounded-3xl border flex flex-col justify-between gap-5 ${isDark ? 'bg-[#111c21] border-white/[0.08]' : 'bg-white border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)]'}`}>
               <div className="space-y-4">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C89B4B]">Coastal Location</span>
-                  <h3 className="font-luxury text-3xl font-semibold mt-0.5">Krabey Coastal Road, Kep</h3>
+                  <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#C89B4B]">Coastal Location</span>
+                  <h3 className="font-luxury text-3xl font-normal mt-0.5">Krabey Coastal Road, Kep</h3>
                   <p className={`text-sm mt-1.5 leading-relaxed ${isDark ? 'text-slate-300' : 'text-[#4A5560]'}`}>
                     Set along a secluded 140-meter limestone headland overlooking Koh Tonsay and the calm Gulf of Thailand.
                   </p>
@@ -806,8 +889,8 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
             >
               <div className={`px-6 py-5 border-b flex items-start justify-between gap-4 shrink-0 ${isDark ? 'border-white/10' : 'border-stone-200/80'}`}>
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C89B4B]">Verified Guest Feedback</span>
-                  <h3 className="font-luxury text-3xl font-semibold mt-0.5">Guest Impressions · Sea Breeze Resort</h3>
+                  <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#C89B4B]">Verified Guest Feedback</span>
+                  <h3 className="font-luxury text-3xl font-normal mt-0.5">Guest Impressions · Sea Breeze Resort</h3>
                 </div>
                 <button
                   type="button"
@@ -822,7 +905,7 @@ export function GuestHome({ t, isDark, currency, rooms, services, onDetails, nav
               <div className={`px-6 py-5 border-b grid grid-cols-1 sm:grid-cols-12 gap-5 items-center shrink-0 ${isDark ? 'bg-[#0b1215]/70 border-white/10' : 'bg-[#FAF8F5] border-stone-200/80'}`}>
                 <div className="sm:col-span-4 text-center sm:text-left">
                   <div className="inline-flex items-baseline gap-2">
-                    <span className="font-luxury text-5xl font-semibold text-[#C89B4B] font-mono-code">4.96</span>
+                    <span className="font-luxury text-5xl font-normal text-[#C89B4B] font-mono-code">4.96</span>
                     <Star className="w-6 h-6 fill-[#C89B4B] text-[#C89B4B]" />
                   </div>
                   <div className="text-xs font-semibold opacity-75 mt-1">Based on 128 verified guest stays</div>

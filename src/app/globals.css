@@ -84,3 +84,7 @@
   color: #E5C17B;
   animation: cursorBlink 0.9s infinite;
 }
+html[data-route-transition="instant"],
+html[data-route-transition="instant"] * {
+  scroll-behavior: auto !important;
+}

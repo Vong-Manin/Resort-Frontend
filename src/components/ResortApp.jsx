@@ -62,6 +62,24 @@ function resolvePageFromSlug(slug) {
   return VALID_PAGES.has(normalized) ? normalized : 'home';
 }
 
+function jumpToTopInstant() {
+  if (typeof window === 'undefined') return;
+  const html = document.documentElement;
+  const prevBehavior = html.style.scrollBehavior;
+
+  html.setAttribute('data-route-transition', 'instant');
+  html.style.scrollBehavior = 'auto';
+  window.scrollTo(0, 0);
+
+  requestAnimationFrame(() => {
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      html.style.scrollBehavior = prevBehavior || '';
+      html.removeAttribute('data-route-transition');
+    });
+  });
+}
+
 export function ResortApp({ initialSlug = [] }) {
   // --- Global UI preferences & navigation state ---
   const [lang, setLang] = useState('EN');
@@ -139,6 +157,7 @@ export function ResortApp({ initialSlug = [] }) {
   useEffect(() => {
     const onPopState = () => {
       const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
+      jumpToTopInstant();
       setPage(resolvePageFromSlug(path));
     };
     window.addEventListener('popstate', onPopState);
@@ -248,18 +267,16 @@ export function ResortApp({ initialSlug = [] }) {
     ]);
   };
 
-  // --- Navigation with clean URL synchronization ---
+  // --- Navigation with clean URL synchronization & instant scroll reset ---
   const navigate = (p) => {
+    jumpToTopInstant();
     setPage(p);
     setMobileMenu(false);
-    if (typeof window !== 'undefined') {
-      if (VALID_PAGES.has(p)) {
-        const nextUrl = p === 'home' ? '/' : `/${p}`;
-        if (window.location.pathname !== nextUrl) {
-          window.history.pushState({}, '', nextUrl);
-        }
+    if (typeof window !== 'undefined' && VALID_PAGES.has(p)) {
+      const nextUrl = p === 'home' ? '/' : `/${p}`;
+      if (window.location.pathname !== nextUrl) {
+        window.history.pushState({}, '', nextUrl);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -543,7 +560,7 @@ export function ResortApp({ initialSlug = [] }) {
       />
 
       {/* --- Main guest page content --- */}
-      <main className="flex-1">
+      <main key={page} className="flex-1">
         {page === 'home' && (
           <GuestHome
             t={t}
