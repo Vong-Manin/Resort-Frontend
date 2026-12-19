@@ -4,8 +4,8 @@
  * Room and experience card variants for Sea Breeze Resort:
  *   - SuiteCard / ExperienceCard: full booking cards used on listing pages
  *   - EditorialSuiteShowcaseCard / EditorialExperienceShowcaseCard:
- *     Home page editorial cards with visible tier/category badges,
- *     full-height photo by default, and smooth non-snapping hover reveal
+ *     Home page editorial cards with minimal single badge, quiet-luxury
+ *     typography, and silky-smooth GPU slide-up hover reveal
  */
 
 import React from 'react';
@@ -35,7 +35,7 @@ export function SuiteCard({
 
   return (
     <div
-      className={`group relative h-full flex flex-col rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
+      className={`group relative h-full flex flex-col rounded-3xl overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.25,0.8,0.25,1)] hover:-translate-y-1 ${
         isDark
           ? 'bg-[#111c21] border border-white/[0.08] hover:border-[#C89B4B]/60 hover:shadow-[0_14px_40px_rgba(0,0,0,0.45)]'
           : 'bg-white border border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)] hover:shadow-[0_14px_40px_rgb(15,23,42,0.09)] hover:border-[#c9a96e]/60'
@@ -43,14 +43,14 @@ export function SuiteCard({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-20 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-none -translate-x-full opacity-0 group-hover:opacity-100 group-hover:transition-transform group-hover:duration-700 group-hover:translate-x-full"
+        className="pointer-events-none absolute inset-0 z-20 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-none -translate-x-full opacity-0 group-hover:opacity-100 group-hover:transition-transform group-hover:duration-1000 group-hover:translate-x-full"
       />
 
       <div onClick={onDetails} className="relative aspect-[16/10] overflow-hidden cursor-pointer">
         <img
           src={room.gallery[0].url}
           alt={room.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,0.8,0.25,1)]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
         <div className="absolute top-3.5 left-3.5 z-20">
@@ -102,7 +102,7 @@ export function SuiteCard({
 
         <h3
           onClick={onDetails}
-          className="font-luxury text-2xl font-semibold mt-1.5 line-clamp-1 cursor-pointer hover:text-[#C89B4B] transition-colors"
+          className="font-luxury text-2xl font-normal mt-1.5 line-clamp-1 cursor-pointer hover:text-[#C89B4B] transition-colors"
         >
           {room.name}
         </h3>
@@ -154,7 +154,7 @@ export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
 
   return (
     <div
-      className={`group relative h-full flex flex-col rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
+      className={`group relative h-full flex flex-col rounded-3xl overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.25,0.8,0.25,1)] hover:-translate-y-1 ${
         isDark
           ? 'bg-[#111c21] border border-white/[0.08] hover:border-[#C89B4B]/60 hover:shadow-[0_14px_40px_rgba(0,0,0,0.45)]'
           : 'bg-white border border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)] hover:shadow-[0_14px_40px_rgb(15,23,42,0.09)] hover:border-[#c9a96e]/60'
@@ -162,14 +162,14 @@ export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-20 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-none -translate-x-full opacity-0 group-hover:opacity-100 group-hover:transition-transform group-hover:duration-700 group-hover:translate-x-full"
+        className="pointer-events-none absolute inset-0 z-20 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-none -translate-x-full opacity-0 group-hover:opacity-100 group-hover:transition-transform group-hover:duration-1000 group-hover:translate-x-full"
       />
 
       <div onClick={onOpen} className="relative aspect-[16/10] overflow-hidden cursor-pointer">
         <img
           src={srv.image}
           alt={srv.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,0.8,0.25,1)]"
         />
         <span className={`absolute top-3.5 left-3.5 z-20 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider backdrop-blur-md ${catStyle}`}>
           {srv.category}
@@ -180,7 +180,7 @@ export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
         <div className="text-xs opacity-65 font-medium">
           {srv.duration} · {cardLabels.availableDaily}
         </div>
-        <h3 className="font-luxury text-2xl font-semibold mt-1 line-clamp-1">{srv.name}</h3>
+        <h3 className="font-luxury text-2xl font-normal mt-1 line-clamp-1">{srv.name}</h3>
         <p className={`text-sm mt-1.5 line-clamp-3 min-h-[3.9rem] leading-relaxed ${isDark ? 'text-slate-300' : 'text-[#4A5560]'}`}>
           {srv.description}
         </p>
@@ -207,14 +207,13 @@ export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
 }
 
 /* ==========================================================================
- * 3. EDITORIAL SUITE SHOWCASE CARD (Home Page — badge overlay + fluid hover)
+ * 3. EDITORIAL SUITE SHOWCASE CARD (Home Page — unhurried silky GPU slide-up)
  * ========================================================================== */
 export function EditorialSuiteShowcaseCard({
   room,
   t,
   currency,
   onClick,
-  featured = false,
   className = '',
 }) {
   const cardLabels = t?.cards || TRANSLATIONS.EN.cards;
@@ -225,60 +224,50 @@ export function EditorialSuiteShowcaseCard({
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onClick?.()}
-      className={`group relative h-[480px] rounded-3xl overflow-hidden cursor-pointer border border-stone-200/80 dark:border-white/[0.08] bg-white dark:bg-[#111c21] shadow-[0_8px_28px_rgb(15,23,42,0.06)] hover:shadow-[0_22px_48px_rgb(15,23,42,0.16)] transition-shadow duration-500 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e] ${className}`}
+      className={`group relative h-[440px] rounded-2xl overflow-hidden cursor-pointer border border-stone-200/80 dark:border-white/[0.08] bg-white dark:bg-[#111c21] shadow-[0_8px_28px_rgb(15,23,42,0.05)] hover:shadow-[0_24px_52px_rgb(15,23,42,0.14)] transition-shadow duration-700 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e] ${className}`}
     >
-      {/* Full-bleed image: GPU scale only, zero height reflow */}
+      {/* Full-bleed image: slow, graceful GPU drift */}
       <img
         src={room.gallery[0].url}
         alt={room.name}
-        className="absolute inset-0 w-full h-full object-cover will-change-transform transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 group-hover:-translate-y-6"
+        className="absolute inset-0 w-full h-full object-cover will-change-transform transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,0.8,0.25,1)] group-hover:scale-[1.04] group-hover:-translate-y-4"
       />
 
-      {/* Subtle top gradient for badge contrast */}
-      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 via-black/10 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/30 to-transparent pointer-events-none" />
 
-      {/* Always-visible tier badge */}
-      <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
+      {/* Single clean tier badge */}
+      <div className="absolute top-4 left-4 z-20">
         <LuxuryTierBadge tier={room.tier} label={room.badge} />
-        {featured && (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/55 backdrop-blur-md text-white border border-white/20">
-            Featured
-          </span>
-        )}
       </div>
 
-      {/* Rating badge */}
-      <div className="absolute top-4 right-4 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white text-[11px] font-mono-code font-bold">
-        <Star className="w-3 h-3 fill-[#E5C17B] text-[#E5C17B]" />
-        <span>{room.rating}</span>
-      </div>
+      {/* Unhurried GPU slide-up panel + soft content bloom */}
+      <div className="absolute inset-x-0 bottom-0 z-20 bg-white dark:bg-[#111c21] px-5 py-5 sm:px-6 sm:py-5 border-t border-stone-200/60 dark:border-white/10 will-change-transform translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-[850ms] ease-[cubic-bezier(0.25,0.8,0.25,1)]">
+        <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-700 delay-75 ease-out">
+          <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#9a7836] dark:text-[#E5C17B] truncate">
+            {room.size} m² · {room.view}
+          </div>
+          <h3 className="font-luxury text-[24px] font-normal leading-snug mt-1 text-[#182026] dark:text-white truncate">
+            {room.name}
+          </h3>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-1.5 line-clamp-2">
+            {room.description}
+          </p>
 
-      {/* Smooth GPU slide-up panel: never clips price or Explore */}
-      <div className="absolute inset-x-0 bottom-0 z-20 bg-white dark:bg-[#111c21] px-5 py-5 sm:px-6 sm:py-5 border-t border-stone-200/60 dark:border-white/10 will-change-transform translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
-        <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9a7836] dark:text-[#E5C17B] truncate">
-          {room.size} m² · {room.view}
-        </div>
-        <h3 className="font-luxury text-[22px] sm:text-2xl font-semibold leading-snug mt-1 text-[#182026] dark:text-white truncate">
-          {room.name}
-        </h3>
-        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-1.5 line-clamp-2">
-          {room.description}
-        </p>
+          <div className="mt-4 pt-3.5 border-t border-stone-200/70 dark:border-white/10 flex items-center justify-between gap-2">
+            <div className="text-sm font-mono-code font-semibold text-[#182026] dark:text-white whitespace-nowrap">
+              <span className="text-[#9a7836] dark:text-[#F1D399] font-bold">
+                {formatMoney(room.price, currency)}
+              </span>{' '}
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
+                {cardLabels.perNight}
+              </span>
+            </div>
 
-        <div className="mt-4 pt-3.5 border-t border-stone-200/70 dark:border-white/10 flex items-center justify-between gap-2">
-          <div className="text-sm font-mono-code font-semibold text-[#182026] dark:text-white whitespace-nowrap">
-            <span className="text-[#9a7836] dark:text-[#F1D399] font-bold">
-              {formatMoney(room.price, currency)}
-            </span>{' '}
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
-              {cardLabels.perNight}
+            <span className="group/btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F4EFE6] text-[#102A34] hover:bg-[#102A34] hover:text-white dark:bg-[#C89B4B]/20 dark:text-[#F1D399] dark:hover:bg-[#C89B4B] dark:hover:text-[#091217] text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors duration-300">
+              Explore
+              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-0.5" />
             </span>
           </div>
-
-          <span className="group/btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F4EFE6] text-[#102A34] hover:bg-[#102A34] hover:text-white dark:bg-[#C89B4B]/20 dark:text-[#F1D399] dark:hover:bg-[#C89B4B] dark:hover:text-[#091217] text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors duration-300">
-            Explore
-            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-0.5" />
-          </span>
         </div>
       </div>
     </div>
@@ -286,7 +275,7 @@ export function EditorialSuiteShowcaseCard({
 }
 
 /* ==========================================================================
- * 4. EDITORIAL EXPERIENCE SHOWCASE CARD (Home Page — category badge + hover)
+ * 4. EDITORIAL EXPERIENCE SHOWCASE CARD (Home Page — unhurried silky slide)
  * ========================================================================== */
 export function EditorialExperienceShowcaseCard({
   srv,
@@ -309,51 +298,49 @@ export function EditorialExperienceShowcaseCard({
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onClick?.()}
-      className={`group relative h-[470px] rounded-3xl overflow-hidden cursor-pointer border border-stone-200/80 dark:border-white/[0.08] bg-white dark:bg-[#111c21] shadow-[0_8px_28px_rgb(15,23,42,0.06)] hover:shadow-[0_22px_48px_rgb(15,23,42,0.16)] transition-shadow duration-500 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e] ${className}`}
+      className={`group relative h-[420px] rounded-2xl overflow-hidden cursor-pointer border border-stone-200/80 dark:border-white/[0.08] bg-white dark:bg-[#111c21] shadow-[0_8px_28px_rgb(15,23,42,0.05)] hover:shadow-[0_24px_52px_rgb(15,23,42,0.14)] transition-shadow duration-700 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e] ${className}`}
     >
-      {/* Full-bleed image: GPU scale only, zero height reflow */}
       <img
         src={srv.image}
         alt={srv.name}
-        className="absolute inset-0 w-full h-full object-cover will-change-transform transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 group-hover:-translate-y-6"
+        className="absolute inset-0 w-full h-full object-cover will-change-transform transition-transform duration-[1100ms] ease-[cubic-bezier(0.25,0.8,0.25,1)] group-hover:scale-[1.04] group-hover:-translate-y-4"
       />
 
-      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 via-black/10 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/30 to-transparent pointer-events-none" />
 
-      <span className={`absolute top-4 left-4 z-20 px-3 py-1 rounded-full border text-[11px] font-bold uppercase tracking-wider backdrop-blur-md shadow-md ${badgeTone}`}>
+      {/* Single clean category badge */}
+      <span className={`absolute top-4 left-4 z-20 px-3 py-1 rounded-full border text-[11px] font-bold uppercase tracking-wider backdrop-blur-md shadow-sm ${badgeTone}`}>
         {srv.category}
       </span>
 
-      <span className="absolute top-4 right-4 z-20 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white text-[11px] font-mono-code font-semibold">
-        {srv.duration}
-      </span>
+      {/* Unhurried GPU slide-up panel + soft content bloom */}
+      <div className="absolute inset-x-0 bottom-0 z-20 bg-white dark:bg-[#111c21] px-5 py-5 sm:px-6 sm:py-5 border-t border-stone-200/60 dark:border-white/10 will-change-transform translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-[850ms] ease-[cubic-bezier(0.25,0.8,0.25,1)]">
+        <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-700 delay-75 ease-out">
+          <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#9a7836] dark:text-[#E5C17B] truncate">
+            {srv.category} · {srv.duration}
+          </div>
+          <h3 className="font-luxury text-[24px] font-normal leading-snug mt-1 text-[#182026] dark:text-white truncate">
+            {srv.name}
+          </h3>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-1.5 line-clamp-2">
+            {srv.description}
+          </p>
 
-      {/* Smooth GPU slide-up panel: never clips price or Explore */}
-      <div className="absolute inset-x-0 bottom-0 z-20 bg-white dark:bg-[#111c21] px-5 py-5 sm:px-6 sm:py-5 border-t border-stone-200/60 dark:border-white/10 will-change-transform translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
-        <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9a7836] dark:text-[#E5C17B] truncate">
-          {srv.category} · {srv.duration}
-        </div>
-        <h3 className="font-luxury text-[22px] sm:text-2xl font-semibold leading-snug mt-1 text-[#182026] dark:text-white truncate">
-          {srv.name}
-        </h3>
-        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-1.5 line-clamp-2">
-          {srv.description}
-        </p>
+          <div className="mt-4 pt-3.5 border-t border-stone-200/70 dark:border-white/10 flex items-center justify-between gap-2">
+            <div className="text-sm font-mono-code font-semibold text-[#182026] dark:text-white whitespace-nowrap">
+              <span className="text-[#9a7836] dark:text-[#F1D399] font-bold">
+                {formatMoney(srv.price, currency)}
+              </span>{' '}
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
+                {cardLabels.perExp || '/ exp'}
+              </span>
+            </div>
 
-        <div className="mt-4 pt-3.5 border-t border-stone-200/70 dark:border-white/10 flex items-center justify-between gap-2">
-          <div className="text-sm font-mono-code font-semibold text-[#182026] dark:text-white whitespace-nowrap">
-            <span className="text-[#9a7836] dark:text-[#F1D399] font-bold">
-              {formatMoney(srv.price, currency)}
-            </span>{' '}
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
-              {cardLabels.perExp || '/ exp'}
+            <span className="group/btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F4EFE6] text-[#102A34] hover:bg-[#102A34] hover:text-white dark:bg-[#C89B4B]/20 dark:text-[#F1D399] dark:hover:bg-[#C89B4B] dark:hover:text-[#091217] text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors duration-300">
+              Explore
+              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-0.5" />
             </span>
           </div>
-
-          <span className="group/btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F4EFE6] text-[#102A34] hover:bg-[#102A34] hover:text-white dark:bg-[#C89B4B]/20 dark:text-[#F1D399] dark:hover:bg-[#C89B4B] dark:hover:text-[#091217] text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors duration-300">
-            Explore
-            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-0.5" />
-          </span>
         </div>
       </div>
     </div>
