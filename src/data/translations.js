@@ -4,6 +4,7 @@
  * the strings keyed by language code.
  */
 
+// === SECTION 1: LANGUAGE SWITCHER LIST ===
 export const LANGUAGES = [
   { code: 'EN', label: 'English', short: 'EN' },
   { code: 'KH', label: 'ខ្មែរ', short: 'KH' },
@@ -13,7 +14,9 @@ export const LANGUAGES = [
   { code: 'FR', label: 'Français', short: 'FR' },
 ];
 
+// === SECTION 2: TRANSLATION DICTIONARIES ===
 export const TRANSLATIONS = {
+  // --- 2A. ENGLISH (EN) ---
   EN: {
     brand: 'Sea Breeze',
     tagline: 'COASTAL SANCTUARY',
@@ -86,6 +89,8 @@ export const TRANSLATIONS = {
       cookies: 'Cookie Preferences',
     },
   },
+
+  // --- 2B. KHMER (KH) ---
   KH: {
     brand: 'ស៊ីប្រ៊ីស',
     tagline: 'រីសតមាត់សមុទ្រប្រណីត',
@@ -119,7 +124,7 @@ export const TRANSLATIONS = {
     sections: {
       bedEyebrow: 'ជ្រើសរើសតាមចំនួនគ្រែ',
       bedTitle: 'ស័ក្តិសមសម្រាប់គូស្នេហ៍ គ្រួសារ និងក្រុមមិត្តភក្តិ',
-      allSuites: 'បន្ទប់ទាំងអស់ (12)',
+      allSuites: 'បន្ទប់ទាំងអស់ (១២)',
       bed1: 'គ្រែ ១ · អតិបរមា ២',
       bed2: 'គ្រែ ២ · អតិបរមា ៤',
       bed3: 'គ្រែ ៣ · អតិបរមា ៦',
@@ -151,6 +156,8 @@ export const TRANSLATIONS = {
       cookies: 'ការកំណត់ខូឃី',
     },
   },
+
+  // --- 2C. CHINESE (ZH) ---
   ZH: {
     brand: 'Sea Breeze',
     tagline: '海岸秘境度假村',
@@ -216,6 +223,8 @@ export const TRANSLATIONS = {
       cookies: 'Cookie 偏好',
     },
   },
+
+  // --- 2D. JAPANESE (JA) ---
   JA: {
     brand: 'Sea Breeze',
     tagline: '海辺の隠れ家リゾート',
@@ -281,6 +290,8 @@ export const TRANSLATIONS = {
       cookies: 'Cookie設定',
     },
   },
+
+  // --- 2E. KOREAN (KO) ---
   KO: {
     brand: 'Sea Breeze',
     tagline: '프라이빗 해안 생추어리',
@@ -346,6 +357,8 @@ export const TRANSLATIONS = {
       cookies: '쿠키 설정',
     },
   },
+
+  // --- 2F. FRENCH (FR) ---
   FR: {
     brand: 'Sea Breeze',
     tagline: 'SANCTUAIRE CÔTIER',
@@ -412,4 +425,3 @@ export const TRANSLATIONS = {
     },
   },
 };
-

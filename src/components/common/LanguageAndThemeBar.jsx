@@ -3,6 +3,10 @@
 /**
  * Compact control cluster for switching currency (USD/KHR),
  * language (EN/KH/ZH/JA/KO/FR), and light/dark theme.
+ *
+ * Key Fixes Applied:
+ *  1. Switched outside-click listener from `mousedown` to `pointerdown` for reliable mobile touch closing.
+ *  2. Added `whitespace-nowrap` to prevent currency/language button text wrapping on narrow screens.
  */
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -18,8 +22,8 @@ export function LanguageAndThemeBar({ lang, setLang, isDark, setIsDark, currency
     const onOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setLangOpen(false);
     };
-    document.addEventListener('mousedown', onOutside);
-    return () => document.removeEventListener('mousedown', onOutside);
+    document.addEventListener('pointerdown', onOutside);
+    return () => document.removeEventListener('pointerdown', onOutside);
   }, []);
 
   const currentLang = LANGUAGES.find((l) => l.code === lang) || LANGUAGES[0];
@@ -34,7 +38,7 @@ export function LanguageAndThemeBar({ lang, setLang, isDark, setIsDark, currency
           type="button"
           onClick={() => setCurrency(currency === 'USD' ? 'KHR' : 'USD')}
           aria-label="Change Currency"
-          className={`${btnH} px-3 ${radius} border text-xs font-mono-code font-bold cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
+          className={`${btnH} px-3 ${radius} border text-xs font-mono-code font-bold whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
             isDark ? 'bg-[#111c21]/90 border-white/15 text-slate-200 hover:border-[#C89B4B]' : 'bg-white/90 border-[#DCD5C9] text-[#182026] hover:border-[#C89B4B]'
           }`}
         >
@@ -48,7 +52,7 @@ export function LanguageAndThemeBar({ lang, setLang, isDark, setIsDark, currency
             type="button"
             onClick={() => setLangOpen((o) => !o)}
             aria-label="Change Language"
-            className={`${btnH} px-3 ${radius} border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
+            className={`${btnH} px-3 ${radius} border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
               isDark ? 'bg-[#111c21]/90 border-white/15 text-slate-200 hover:border-[#C89B4B]' : 'bg-white/90 border-[#DCD5C9] text-[#182026] hover:border-[#C89B4B]'
             }`}
           >
@@ -111,4 +115,3 @@ export function LanguageAndThemeBar({ lang, setLang, isDark, setIsDark, currency
     </div>
   );
 }
-

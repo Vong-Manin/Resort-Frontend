@@ -2,12 +2,13 @@
 
 /**
  * Coastal Restaurant & Drinks showcase page.
- * - High-contrast Left Filter Sidebar (Category, Price Tier, Sort)
- * - 3-column desktop card grid (xl:grid-cols-3) with balanced item counts so rows stay full
- * - Safe image fallbacks so no card ever displays a broken image
+ * - Fetches live Dining & Drinks data from Laravel API (/api/services -> MySQL)
+ * - Clean UX: removed intrusive HoverHint tooltips from self-explanatory filter controls
+ * - Responsive filter sidebar (scrollable mobile pills + compact 4-col tablet price grid)
  */
 
-import React, { useState, useMemo, useRef } from 'react';
+// === SECTION 1: IMPORTS ===
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   ChevronDown,
   Clock,
@@ -19,7 +20,73 @@ import {
 } from 'lucide-react';
 import { HERO_SLIDES } from '../../data/media';
 import { formatMoney } from '../../utils/helpers';
+import { resortApi } from '../../lib/api';
 
+// === SECTION 2: LOCAL REVEAL PRIMITIVE ===
+function Reveal({
+  children,
+  className = '',
+  delay = 0,
+  direction = 'up',
+  duration = 800,
+}) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.unobserve(el);
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const hiddenTransform = {
+    up: 'translate3d(0, 30px, 0)',
+    left: 'translate3d(-28px, 0, 0)',
+    right: 'translate3d(28px, 0, 0)',
+    scale: 'scale(0.96)',
+    none: 'none',
+  }[direction];
+
+  return (
+    <div
+      ref={ref}
+      className={className}
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: visible ? 'none' : hiddenTransform,
+        transitionProperty: 'opacity, transform',
+        transitionDuration: `${duration}ms`,
+        transitionDelay: `${delay}ms`,
+        transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        willChange: visible ? 'auto' : 'opacity, transform',
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// === SECTION 3: FILTER OPTIONS & HELPERS ===
 const FALLBACK_IMG = HERO_SLIDES[1]?.url || HERO_SLIDES[0]?.url;
 
 const CATEGORY_OPTIONS = [
@@ -41,184 +108,95 @@ const SORT_OPTIONS = [
   { id: 'price-desc', label: 'Price: High to Low' },
 ];
 
-const EXTRA_OFFERINGS = [
-  // Dining & Tasting extras (fills rows cleanly)
-  {
-    id: 'extra-rest-1',
-    category: 'Dining',
-    name: 'Kep Blue Crab Claypot Feast',
-    duration: '120 min',
-    price: 74,
-    description:
-      'Whole steamed Kep blue crab simmered with green Kampot peppercorns, lemongrass broth, and jasmine rice.',
-    image:
-      'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    id: 'extra-rest-2',
-    category: 'Dining',
-    name: 'Charcoal Gulf Catch Platter',
-    duration: '105 min',
-    price: 62,
-    description:
-      'Wood-grilled snapper, prawns, and squid glazed with calamansi butter and coastal herb chimichurri.',
-    image:
-      'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    id: 'extra-rest-3',
-    category: 'Dining',
-    name: 'Khmer Heritage Degustation',
-    duration: '150 min',
-    price: 88,
-    description:
-      'Seven-course royal-inspired coastal menu celebrating heirloom rice, smoked fish, and palm-sugar desserts.',
-    image:
-      'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    id: 'extra-rest-4',
-    category: 'Dining',
-    name: 'Sunlit Garden Brunch Table',
-    duration: '90 min',
-    price: 32,
-    description:
-      'Avocado sourdough, poached farm eggs, cold-pressed tropical juices, and warm cardamom pastries.',
-    image:
-      'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    id: 'extra-rest-5',
-    category: 'Dining',
-    name: 'Wood-Fired Reef Lobster Table',
-    duration: '120 min',
-    price: 96,
-    description:
-      'Butter-poached spiny lobster with roasted garlic, Kampot lime leaf oil, and charred baby bok choy.',
-    image:
-      'https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    id: 'extra-rest-6',
-    category: 'Dining',
-    name: 'Beachfront Lantern Chef Counter',
-    duration: '135 min',
-    price: 82,
-    description:
-      'Front-row tasting counter directly on the sand with live hearth searing and herbal coastal broths.',
-    image:
-      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=85',
-  },
-
-  // Cocktails & Cellar Bar extras (fills 2x3 rows cleanly)
-  {
-    id: 'extra-bar-1',
-    category: 'Drinks',
-    name: 'Kampot Pepper Negroni Flight',
-    duration: '60 min',
-    price: 28,
-    description:
-      'Three botanical twists on the classic negroni infused with aged Kampot red pepper and blood orange.',
-    image:
-      'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    id: 'extra-bar-2',
-    category: 'Drinks',
-    name: 'Tidewater Cellar Pairing',
-    duration: '90 min',
-    price: 78,
-    description:
-      'Sommelier-led tasting of biodynamic coastal wines and artisanal cheeses overlooking the bay.',
-    image:
-      'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    id: 'extra-bar-3',
-    category: 'Drinks',
-    name: 'Coconut & Pandan Spritz Bar',
-    duration: '60 min',
-    price: 22,
-    description:
-      'Refreshing zero-proof and low-ABV coastal spritzes chilled with young coconut water and pandan leaf.',
-    image: FALLBACK_IMG,
-  },
-  {
-    id: 'extra-bar-4',
-    category: 'Drinks',
-    name: 'Smoked Tamarind Sunset Sour',
-    duration: '60 min',
-    price: 24,
-    description:
-      'Silky coastal sour shaken with caramelized tamarind, charred lime peel, and botanical bitters.',
-    image:
-      'https://images.unsplash.com/photo-1536935338788-846bb9981813?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    id: 'extra-bar-5',
-    category: 'Drinks',
-    name: 'Artisanal Mezcal & Pomelo Bar',
-    duration: '75 min',
-    price: 34,
-    description:
-      'Agave pours balanced with pink pomelo reduction, sea-salt rim, and fresh Thai basil.',
-    image:
-      'https://images.unsplash.com/photo-1551024709-8f23befd6f87?auto=format&fit=crop&w=1400&q=85',
-  },
-  {
-    id: 'extra-bar-6',
-    category: 'Drinks',
-    name: 'Private Sunset Champagne Lounge',
-    duration: '90 min',
-    price: 110,
-    description:
-      'Reserved daybed service with grower champagne, oysters on ice, and chilled tropical digestifs.',
-    image:
-      'https://images.unsplash.com/photo-1578662996442-48f60103fc96?auto=format&fit=crop&w=1400&q=85',
-  },
-];
-
-function HoverHint({ text, children, align = 'left' }) {
-  const posCls = align === 'right' ? 'right-0' : 'left-0';
-  return (
-    <span className="relative group/tip inline-flex">
-      {children}
-      <span
-        role="tooltip"
-        className={`pointer-events-none opacity-0 group-hover/tip:opacity-100 transition-opacity duration-150 absolute bottom-full ${posCls} mb-2 z-50 w-max max-w-[230px] px-2.5 py-1.5 rounded-lg bg-[#102A34] text-white text-[11px] font-medium leading-snug shadow-xl border border-[#C89B4B]/40`}
-      >
-        {text}
-      </span>
-    </span>
-  );
-}
-
 function isDrinkCategory(cat) {
   return ['drinks', 'bar', 'cocktails'].includes(String(cat || '').toLowerCase());
 }
 
+// === SECTION 4: GUEST RESTAURANT COMPONENT ===
 export function GuestRestaurant({
   t,
-  services = [],
+  services: initialServices = [],
   isDark,
   currency,
   onOpenService,
 }) {
+  const [services, setServices] = useState(initialServices);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
   const [category, setCategory] = useState('all');
   const [budget, setBudget] = useState('any');
   const [sort, setSort] = useState('featured');
+  const [heroReady, setHeroReady] = useState(false);
+
   const resultsRef = useRef(null);
+  const heroBgRef = useRef(null);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setHeroReady(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    let ticking = false;
+    const updateParallax = () => {
+      ticking = false;
+      if (!heroBgRef.current) return;
+      const y = Math.min(window.scrollY, 500);
+      heroBgRef.current.style.transform = `translate3d(0, ${y * 0.18}px, 0) scale(${
+        1.04 + y * 0.00012
+      })`;
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateParallax);
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+
+    resortApi
+      .getServices()
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        setServices(rows);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || 'Failed to load restaurant menu from API.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const allItems = useMemo(() => {
-    const base = services.filter((s) =>
+    return services.filter((s) =>
       ['dining', 'drinks', 'bar', 'restaurant', 'cocktails'].includes(
         String(s.category || '').toLowerCase()
       )
     );
-    const merged = base.length > 0 ? base : services;
-    const existingIds = new Set(merged.map((i) => i.id));
-    const extras = EXTRA_OFFERINGS.filter((i) => !existingIds.has(i.id));
-    return [...merged, ...extras];
   }, [services]);
 
   const filteredItems = useMemo(() => {
@@ -233,12 +211,13 @@ export function GuestRestaurant({
       return true;
     });
 
-    if (sort === 'price-asc') return [...matched].sort((a, b) => a.price - b.price);
-    if (sort === 'price-desc') return [...matched].sort((a, b) => b.price - a.price);
+    if (sort === 'price-asc') return [...matched].sort((a, b) => Number(a.price) - Number(b.price));
+    if (sort === 'price-desc') return [...matched].sort((a, b) => Number(b.price) - Number(a.price));
     return matched;
   }, [allItems, category, budget, sort]);
 
   const hasActiveFilter = category !== 'all' || budget !== 'any' || sort !== 'featured';
+  const filterKey = `${category}-${budget}-${sort}`;
 
   const scrollToResults = () => {
     requestAnimationFrame(() => {
@@ -267,95 +246,133 @@ export function GuestRestaurant({
   const diningGroup = filteredItems.filter((i) => !isDrinkCategory(i.category));
   const barGroup = filteredItems.filter((i) => isDrinkCategory(i.category));
 
-  const renderCard = (item) => (
-    <article
-      key={item.id}
-      onClick={() => onOpenService?.(item)}
-      className={`group cursor-pointer rounded-3xl border overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 ${
-        isDark
-          ? 'bg-[#111c21] border-white/[0.09] hover:border-[#C89B4B]/60'
-          : 'bg-white border-stone-200/85 shadow-[0_10px_30px_rgb(15,23,42,0.05)] hover:shadow-[0_18px_42px_rgb(15,23,42,0.11)] hover:border-[#102A34]/35'
-      }`}
+  const renderCard = (item, idx, keyPrefix = 'menu') => (
+    <Reveal
+      key={`${keyPrefix}-${item.id}`}
+      delay={(idx % 3) * 100}
+      className="h-full"
     >
-      <div className="relative h-48 overflow-hidden bg-stone-100 dark:bg-[#0b1215]">
-        <img
-          src={item.image || FALLBACK_IMG}
-          alt={item.name}
-          onError={(e) => {
-            if (e.currentTarget.dataset.fallbackApplied) return;
-            e.currentTarget.dataset.fallbackApplied = '1';
-            e.currentTarget.src = FALLBACK_IMG;
-          }}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
-        <span className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-[#C89B4B] text-[#091217] text-[10px] font-bold uppercase tracking-wider shadow">
-          {item.category || 'DINING'}
-        </span>
-      </div>
-
-      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-xs opacity-70">
-            <Clock className="w-3.5 h-3.5 text-[#C89B4B]" />
-            <span>{item.duration || '90 min'} · Available Daily</span>
-          </div>
-          <h3 className="font-luxury text-2xl font-normal tracking-tight leading-snug group-hover:text-[#9a6f1d] dark:group-hover:text-[#E5C17B] transition-colors">
-            {item.name}
-          </h3>
-          <p className="text-sm opacity-75 leading-relaxed line-clamp-3">
-            {item.description}
-          </p>
-        </div>
-
-        <div className="pt-3.5 border-t border-stone-200/75 dark:border-white/10 flex items-center justify-between gap-2">
-          <span className="font-mono-code text-base font-bold text-[#9a6f1d] dark:text-[#E5C17B]">
-            {formatMoney(item.price, currency)}
-          </span>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenService?.(item);
+      <article
+        onClick={() => onOpenService?.(item)}
+        className={`group h-full cursor-pointer rounded-3xl border overflow-hidden flex flex-col transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 ${
+          isDark
+            ? 'bg-[#111c21] border-white/[0.09] hover:border-[#C89B4B]/60 hover:shadow-[0_20px_48px_rgba(0,0,0,0.45)]'
+            : 'bg-white border-stone-200/85 shadow-[0_10px_30px_rgb(15,23,42,0.05)] hover:shadow-[0_20px_44px_rgb(15,23,42,0.11)] hover:border-[#102A34]/35'
+        }`}
+      >
+        <div className="relative h-44 sm:h-48 overflow-hidden bg-stone-100 dark:bg-[#0b1215]">
+          <img
+            src={item.image || FALLBACK_IMG}
+            alt={item.name}
+            onError={(e) => {
+              if (e.currentTarget.dataset.fallbackApplied) return;
+              e.currentTarget.dataset.fallbackApplied = '1';
+              e.currentTarget.src = FALLBACK_IMG;
             }}
-            className="h-9 px-3.5 rounded-xl bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] dark:text-[#091217] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-          >
-            <span>Reserve</span>
-            <span aria-hidden="true">→</span>
-          </button>
+            className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
+          <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#C89B4B] text-[#091217] text-[10px] font-bold uppercase tracking-wider shadow">
+            {item.category || 'DINING'}
+          </span>
         </div>
-      </div>
-    </article>
+
+        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-xs opacity-70">
+              <Clock className="w-3.5 h-3.5 text-[#C89B4B] shrink-0" />
+              <span>{item.duration || '90 min'} · Available Daily</span>
+            </div>
+            <h3 className="font-luxury text-xl sm:text-2xl font-normal tracking-tight leading-snug group-hover:text-[#9a6f1d] dark:group-hover:text-[#E5C17B] transition-colors">
+              {item.name}
+            </h3>
+            <p className="text-xs sm:text-sm opacity-75 leading-relaxed line-clamp-3">
+              {item.description}
+            </p>
+          </div>
+
+          <div className="pt-3.5 border-t border-stone-200/75 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono-code text-base font-bold text-[#9a6f1d] dark:text-[#E5C17B]">
+              {formatMoney(item.price, currency)}
+            </span>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenService?.(item);
+              }}
+              className="group/btn h-9 px-3.5 rounded-xl bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] dark:text-[#091217] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <span>Reserve</span>
+              <span
+                aria-hidden="true"
+                className="transition-transform duration-300 group-hover/btn:translate-x-0.5"
+              >
+                →
+              </span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </Reveal>
   );
 
   return (
     <div className="pb-16 sm:pb-20 space-y-8 sm:space-y-10">
-      {/* Page Hero Banner */}
-      <section className="relative h-[260px] sm:h-[320px] lg:h-[340px] flex items-end overflow-hidden">
+      {/* --- 4A. Hero Banner --- */}
+      <section className="relative h-[240px] sm:h-[310px] lg:h-[340px] flex items-end overflow-hidden bg-[#0b1215]">
         <img
+          ref={heroBgRef}
           src={heroImg}
           alt="Coastal Restaurant & Drinks"
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover will-change-transform"
+          style={{
+            transform: heroReady ? 'translate3d(0, 0, 0) scale(1.04)' : 'scale(1.12)',
+            transition: 'transform 1600ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0b1215]/85 via-[#0b1215]/45 to-[#0b1215]/30 pointer-events-none" />
-        <div className="relative z-10 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8 sm:pb-10 text-white space-y-2">
-          <div className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#E5C17B]">
+        <div className="relative z-10 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 pb-7 sm:pb-10 text-white space-y-2">
+          <div
+            className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#E5C17B]"
+            style={{
+              opacity: heroReady ? 1 : 0,
+              transform: heroReady ? 'translateY(0)' : 'translateY(14px)',
+              transition: 'opacity 750ms ease, transform 850ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          >
             CULINARY JOURNEY · KEP BAY
           </div>
-          <h1 className="font-luxury text-3xl sm:text-5xl font-normal tracking-tight">
+          <h1
+            className="font-luxury text-3xl sm:text-5xl font-normal tracking-tight"
+            style={{
+              opacity: heroReady ? 1 : 0,
+              transform: heroReady ? 'translateY(0)' : 'translateY(22px)',
+              transition:
+                'opacity 850ms ease 110ms, transform 950ms cubic-bezier(0.22, 1, 0.36, 1) 110ms',
+            }}
+          >
             {t?.nav?.restaurant || 'Coastal Restaurant & Drinks'}
           </h1>
-          <p className="text-xs sm:text-base text-slate-200 max-w-2xl">
+          <p
+            className="text-xs sm:text-base text-slate-200 max-w-2xl"
+            style={{
+              opacity: heroReady ? 1 : 0,
+              transform: heroReady ? 'translateY(0)' : 'translateY(18px)',
+              transition:
+                'opacity 850ms ease 220ms, transform 950ms cubic-bezier(0.22, 1, 0.36, 1) 220ms',
+            }}
+          >
             Freshly landed Kep blue crab, organic Kampot peppercorn menus, and handcrafted sunset cocktails.
           </p>
         </div>
       </section>
 
-      {/* Main Content: Left Filter Sidebar + Full 3-Column Desktop Grid */}
+      {/* --- 4B. Main Content: Left Filter Sidebar + 3-Col Grid --- */}
       <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row items-start gap-6 lg:gap-8">
-          {/* Left Filter Sidebar */}
+          {/* Sticky Filter Sidebar */}
           <aside className="w-full lg:w-72 shrink-0 min-w-0 lg:sticky lg:top-24 self-start z-10">
             <div
               className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border space-y-5 ${
@@ -372,16 +389,14 @@ export function GuestRestaurant({
                   </div>
 
                   {hasActiveFilter && (
-                    <HoverHint text="Clear dining filters" align="right">
-                      <button
-                        type="button"
-                        onClick={resetAll}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[#8f671c] dark:text-[#E5C17B] hover:underline cursor-pointer"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        Reset
-                      </button>
-                    </HoverHint>
+                    <button
+                      type="button"
+                      onClick={resetAll}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#8f671c] dark:text-[#E5C17B] hover:underline cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Reset
+                    </button>
                   )}
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -389,7 +404,7 @@ export function GuestRestaurant({
                 </p>
               </div>
 
-              {/* 1. Category */}
+              {/* 1. Category (auto-width scrollable chips on Mobile/Tablet) */}
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-700 dark:text-slate-300">
                   <Sparkles className="w-3.5 h-3.5 text-[#9a6f1d] dark:text-[#E5C17B]" />
@@ -412,7 +427,7 @@ export function GuestRestaurant({
                           setCategory(opt.id);
                           scrollToResults();
                         }}
-                        className={`w-full h-9 px-3 rounded-xl text-xs font-bold flex items-center justify-between gap-2 border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        className={`w-auto lg:w-full h-9 px-3 rounded-xl text-xs font-bold flex items-center justify-between gap-2 border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                           active ? activePill : idlePill
                         }`}
                       >
@@ -440,7 +455,7 @@ export function GuestRestaurant({
                   <Wallet className="w-3.5 h-3.5 text-[#9a6f1d] dark:text-[#E5C17B]" />
                   <span>Price Tier</span>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5">
                   {BUDGET_OPTIONS.map((opt) => (
                     <button
                       key={opt.id}
@@ -459,17 +474,13 @@ export function GuestRestaurant({
                 </div>
               </div>
 
-              {/* 3. Sort */}
+              {/* 3. Sort & Count */}
               <div className="space-y-2 pt-2 border-t border-stone-200 dark:border-white/10">
                 <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.16em] text-slate-700 dark:text-slate-300">
-                  <HoverHint text="Order menu items">
-                    <span className="cursor-help">Sort By</span>
-                  </HoverHint>
-                  <HoverHint text="Matching offerings out of total menu" align="right">
-                    <span className="font-mono-code text-[#102A34] dark:text-[#E5C17B] cursor-help">
-                      {filteredItems.length}/{allItems.length}
-                    </span>
-                  </HoverHint>
+                  <span>Sort By</span>
+                  <span className="font-mono-code text-[#102A34] dark:text-[#E5C17B]">
+                    {filteredItems.length} of {allItems.length}
+                  </span>
                 </div>
                 <div className="relative flex items-center">
                   <select
@@ -494,83 +505,110 @@ export function GuestRestaurant({
           </aside>
 
           {/* Right Offerings */}
-          <div ref={resultsRef} className="flex-1 min-w-0 w-full scroll-mt-24 space-y-12">
-            {!hasActiveFilter ? (
+          <div ref={resultsRef} className="flex-1 min-w-0 w-full scroll-mt-24 space-y-10 sm:space-y-12">
+            {loading ? (
+              <div
+                className={`p-10 sm:p-12 rounded-3xl border text-center text-sm opacity-75 ${
+                  isDark
+                    ? 'bg-[#111c21] border-white/[0.08]'
+                    : 'bg-white border-stone-200/80'
+                }`}
+              >
+                Loading menu from MySQL...
+              </div>
+            ) : error ? (
+              <div
+                className={`p-10 sm:p-12 rounded-3xl border text-center space-y-2 ${
+                  isDark
+                    ? 'bg-[#111c21] border-red-500/40 text-red-300'
+                    : 'bg-red-50 border-red-200 text-red-700'
+                }`}
+              >
+                <h3 className="font-bold text-base">Failed to load menu from API</h3>
+                <p className="text-xs font-mono-code">{error}</p>
+              </div>
+            ) : !hasActiveFilter ? (
               <>
                 {diningGroup.length > 0 && (
                   <div className="space-y-5">
-                    <div className="flex flex-wrap items-end justify-between gap-2 pb-3 border-b border-stone-200/80 dark:border-white/10">
-                      <div>
-                        <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#9a6f1d] dark:text-[#E5C17B]">
-                          CHEF TABLES
+                    <Reveal>
+                      <div className="flex flex-wrap items-end justify-between gap-2 pb-3 border-b border-stone-200/80 dark:border-white/10">
+                        <div>
+                          <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#9a6f1d] dark:text-[#E5C17B]">
+                            CHEF TABLES
+                          </span>
+                          <h2 className="font-luxury text-2xl sm:text-4xl font-normal tracking-tight mt-0.5">
+                            Coastal Dining &amp; Tasting
+                          </h2>
+                          <p className="text-xs sm:text-sm opacity-75 mt-1">
+                            Morning breakfasts, Kep blue crab feasts, and Khmer degustation menus.
+                          </p>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-mono-code font-bold opacity-75">
+                          <UtensilsCrossed className="w-3.5 h-3.5 text-[#C89B4B]" />
+                          {diningGroup.length} experiences
                         </span>
-                        <h2 className="font-luxury text-3xl sm:text-4xl font-normal tracking-tight mt-0.5">
-                          Coastal Dining &amp; Tasting
-                        </h2>
-                        <p className="text-xs sm:text-sm opacity-75 mt-1">
-                          Morning breakfasts, Kep blue crab feasts, and Khmer degustation menus.
-                        </p>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-mono-code font-bold opacity-75">
-                        <UtensilsCrossed className="w-3.5 h-3.5 text-[#C89B4B]" />
-                        {diningGroup.length} experiences
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                      {diningGroup.map(renderCard)}
+                    </Reveal>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6">
+                      {diningGroup.map((item, idx) => renderCard(item, idx, 'dining'))}
                     </div>
                   </div>
                 )}
 
                 {barGroup.length > 0 && (
                   <div className="space-y-5">
-                    <div className="flex flex-wrap items-end justify-between gap-2 pb-3 border-b border-stone-200/80 dark:border-white/10">
-                      <div>
-                        <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#9a6f1d] dark:text-[#E5C17B]">
-                          GOLDEN HOUR
+                    <Reveal>
+                      <div className="flex flex-wrap items-end justify-between gap-2 pb-3 border-b border-stone-200/80 dark:border-white/10">
+                        <div>
+                          <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#9a6f1d] dark:text-[#E5C17B]">
+                            GOLDEN HOUR
+                          </span>
+                          <h2 className="font-luxury text-2xl sm:text-4xl font-normal tracking-tight mt-0.5">
+                            Cocktails &amp; Cellar Bar
+                          </h2>
+                          <p className="text-xs sm:text-sm opacity-75 mt-1">
+                            Kampot pepper infusions, cellar pairings, and coastal spritzes.
+                          </p>
+                        </div>
+                        <span className="text-xs font-mono-code font-bold opacity-75">
+                          {barGroup.length} experiences
                         </span>
-                        <h2 className="font-luxury text-3xl sm:text-4xl font-normal tracking-tight mt-0.5">
-                          Cocktails &amp; Cellar Bar
-                        </h2>
-                        <p className="text-xs sm:text-sm opacity-75 mt-1">
-                          Kampot pepper infusions, cellar pairings, and coastal spritzes.
-                        </p>
                       </div>
-                      <span className="text-xs font-mono-code font-bold opacity-75">
-                        {barGroup.length} experiences
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                      {barGroup.map(renderCard)}
+                    </Reveal>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6">
+                      {barGroup.map((item, idx) => renderCard(item, idx, 'bar'))}
                     </div>
                   </div>
                 )}
               </>
             ) : filteredItems.length === 0 ? (
-              <div
-                className={`p-12 rounded-3xl border text-center space-y-3 ${
-                  isDark
-                    ? 'bg-[#111c21] border-white/[0.08]'
-                    : 'bg-white border-stone-200/80'
-                }`}
-              >
-                <h3 className="font-luxury text-2xl font-normal">
-                  No dining experiences match your selection
-                </h3>
-                <p className="text-sm opacity-75">
-                  Try another category or price tier.
-                </p>
-                <button
-                  type="button"
-                  onClick={resetAll}
-                  className="h-10 px-5 rounded-xl bg-[#102A34] text-[#F1D399] dark:bg-[#C89B4B] dark:text-[#091217] text-xs font-bold cursor-pointer transition-colors"
+              <Reveal direction="scale">
+                <div
+                  className={`p-10 sm:p-12 rounded-3xl border text-center space-y-3 ${
+                    isDark
+                      ? 'bg-[#111c21] border-white/[0.08]'
+                      : 'bg-white border-stone-200/80'
+                  }`}
                 >
-                  Show All Offerings
-                </button>
-              </div>
+                  <h3 className="font-luxury text-2xl font-normal">
+                    No dining experiences match your selection
+                  </h3>
+                  <p className="text-sm opacity-75">
+                    Try another category or price tier.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={resetAll}
+                    className="h-10 px-5 rounded-xl bg-[#102A34] text-[#F1D399] dark:bg-[#C89B4B] dark:text-[#091217] text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    Show All Offerings
+                  </button>
+                </div>
+              </Reveal>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                {filteredItems.map(renderCard)}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6">
+                {filteredItems.map((item, idx) => renderCard(item, idx, filterKey))}
               </div>
             )}
           </div>
