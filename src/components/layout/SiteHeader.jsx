@@ -2,25 +2,29 @@
 
 /**
  * Shared modern top navigation header for Sea Breeze Resort.
- * Preserves the floating glass pill-on-scroll design, animated sliding gold
- * indicator, Home Quick-Jump menu, 6-language switcher, notification bell,
- * user profile dropdown, and adds the primary Book Now CTA.
+ * - Responsive across Mobile (<640px), Tablet (640px–1279px), and Desktop (1280px+)
+ * - Zero right-edge clipping on small phones (compact logo, sm: tagline, tighter mobile controls)
+ * - Constant h-20 sticky container (zero scroll-threshold layout shift / flicker)
+ * - Sliding gold active pill indicator + Home Quick-Jump menu
  */
 
-import React from 'react';
+// === SECTION 1: IMPORTS ===
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
+  Globe,
   Heart,
   LayoutDashboard,
   LogOut,
   Menu,
+  Settings,
   User,
-  Waves,
   X,
 } from 'lucide-react';
 import { LanguageAndThemeBar } from '../common/LanguageAndThemeBar';
 import { NotificationBellMenu } from '../common/NotificationBellMenu';
 
+// === SECTION 2: SITE HEADER COMPONENT ===
 export function SiteHeader({
   t,
   isDark,
@@ -41,67 +45,123 @@ export function SiteHeader({
   onMarkNotificationsRead,
   onClickNotification,
   currentUser,
-  favs,
+  favs = [],
   profileOpen,
   setProfileOpen,
   profileRef,
   mobileMenu,
   setMobileMenu,
   navigate,
+  onOpenAccountSection,
   jumpToHomeSection,
   onOpenAuth,
   onSwitchPortal,
   onSignOut,
 }) {
+  // --- 2A. Local State & Outside-Click Handler (Preferences Popover) ---
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const prefsRef = useRef(null);
+
+  useEffect(() => {
+    if (!prefsOpen) return;
+    const onOutside = (e) => {
+      if (prefsRef.current && !prefsRef.current.contains(e.target)) {
+        setPrefsOpen(false);
+      }
+    };
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setPrefsOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [prefsOpen]);
+
+  const goToAccountSection = (section) => {
+    setProfileOpen(false);
+    if (onOpenAccountSection) {
+      onOpenAccountSection(section);
+    } else {
+      navigate('account');
+    }
+  };
+
+  // --- 2B. Theme Surface Tokens ---
+  const islandScrolledCls = isDark
+    ? 'bg-[#111c21] border-white/20 shadow-[0_8px_28px_rgba(0,0,0,0.45)]'
+    : 'bg-white border-stone-200 shadow-[0_8px_28px_rgba(15,23,42,0.10)]';
+
+  const islandIdleCls = 'bg-transparent border-transparent shadow-none';
+
+  const navBarCls = isScrolled
+    ? islandScrolledCls
+    : isDark
+    ? 'bg-[#132026] border-white/10 shadow-sm'
+    : 'bg-white border-stone-200/80 shadow-sm';
+
+  const dropdownSurfaceCls = isDark
+    ? 'bg-[#0f1c22] border-[#d4b475]/30 text-slate-100'
+    : 'bg-[#faf7f0] border-[#c9a96e]/40 text-[#182026]';
+
+  const controlBtnCls = isDark
+    ? 'bg-[#111c21] border-white/20 text-slate-100 hover:border-[#C89B4B]'
+    : 'bg-white border-[#DCD5C9] text-[#102A34] hover:border-[#C89B4B]';
+
+  // === SECTION 3: HEADER RENDER ===
   return (
     <header
-      className={`sticky top-0 z-40 overflow-visible transition-all duration-300 ${
+      className={`sticky top-0 z-40 h-16 sm:h-20 overflow-visible transition-[background-color,border-color] duration-300 ${
         isScrolled
-          ? 'h-16 bg-transparent border-b border-transparent shadow-none pointer-events-none'
+          ? 'bg-transparent border-b border-transparent pointer-events-none'
           : isDark
-          ? 'h-20 bg-[#0b1215] border-b border-white/10'
-          : 'h-20 bg-[#FAF8F5] border-b border-[#E5DFD5]'
+          ? 'bg-[#0b1215] border-b border-white/10'
+          : 'bg-[#FAF8F5] border-b border-[#E5DFD5]'
       }`}
     >
-      <div className="max-w-[1380px] h-full mx-auto px-6 lg:px-10 flex items-center justify-between gap-4">
-        {/* Brand mark */}
+      <div className="max-w-[1400px] h-full mx-auto px-2.5 sm:px-5 lg:px-6 xl:px-10 flex items-center justify-between gap-1.5 sm:gap-2 xl:gap-4">
+        {/* --- 3A. Brand Pill (Compact on Mobile to prevent right-edge clipping) --- */}
         <div
-          className={`pointer-events-auto transition-all duration-300 ${
-            isScrolled
-              ? 'rounded-full px-3.5 py-1.5 bg-white/75 dark:bg-[#0b1215]/75 backdrop-blur-md border border-white/70 dark:border-white/15 shadow-[0_8px_30px_rgba(15,23,42,0.08)]'
-              : ''
+          className={`pointer-events-auto min-w-0 shrink rounded-full px-1.5 sm:px-3 xl:px-3.5 py-1 sm:py-1.5 border transition-[background-color,border-color,box-shadow] duration-300 ${
+            isScrolled ? islandScrolledCls : islandIdleCls
           }`}
         >
           <button
             type="button"
             onClick={() => navigate('home')}
-            className="flex items-center gap-3 cursor-pointer text-left shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60"
+            className="flex items-center gap-2 sm:gap-2.5 xl:gap-3 min-w-0 cursor-pointer text-left rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60"
           >
-            <div className={`${isScrolled ? 'w-9 h-9' : 'w-11 h-11'} rounded-full bg-[#102A34] flex items-center justify-center shadow-sm transition-all duration-300`}>
-              <Waves className="w-5 h-5 text-[#E5C17B]" />
+            <div className="w-9 h-9 sm:w-11 sm:h-11 xl:w-14 xl:h-14 rounded-full overflow-hidden shrink-0 ring-1 ring-[#C89B4B]/50 bg-[#FAF8F5] shadow-sm">
+              <img
+                src="/logo.svg"
+                alt={t.brand}
+                className="w-full h-full object-cover"
+              />
             </div>
-            <div>
-              <div className={`font-luxury ${isScrolled ? 'text-xl' : 'text-2xl'} font-semibold leading-none transition-all duration-300`}>
+            <div className="min-w-0">
+              <div
+                className={`font-luxury text-base sm:text-xl xl:text-2xl font-semibold leading-none truncate ${
+                  isDark ? 'text-white' : 'text-[#102A34]'
+                }`}
+              >
                 {t.brand}
               </div>
-              <div className="text-[10px] font-bold tracking-[0.22em] text-[#C89B4B] uppercase mt-0.5">
+              <div className="hidden sm:block text-[9px] xl:text-[10px] font-bold tracking-[0.14em] xl:tracking-[0.22em] text-[#C89B4B] uppercase mt-1 truncate">
                 {t.tagline}
               </div>
             </div>
           </button>
         </div>
 
-        {/* Center sliding-pill navigation */}
+        {/* --- 3B. Center Sliding-Pill Navigation (lg+ Desktop & Large Tablets) --- */}
         <nav
           ref={navContainerRef}
-          className={`pointer-events-auto relative hidden lg:flex items-center gap-1 rounded-full px-2 py-1.5 backdrop-blur-md border overflow-visible transition-all duration-300 ${
-            isScrolled
-              ? 'bg-white/75 dark:bg-[#0b1215]/75 border-white/70 dark:border-white/15 shadow-[0_8px_30px_rgba(15,23,42,0.08)]'
-              : isDark
-              ? 'bg-[#132026]/90 border-white/15 shadow-sm'
-              : 'bg-white/90 border-stone-200/80 shadow-sm'
-          }`}
+          aria-label="Primary Navigation"
+          className={`pointer-events-auto shrink-0 relative hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-full px-1.5 xl:px-2 py-1.5 border overflow-visible transition-[background-color,border-color,box-shadow] duration-300 ${navBarCls}`}
         >
+          {/* Animated active pill indicator */}
           <div
             aria-hidden="true"
             className="absolute top-1.5 bottom-1.5 rounded-full bg-[#d4b475] shadow-sm pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
@@ -122,14 +182,14 @@ export function SiteHeader({
 
             if (lk.id === 'home') {
               return (
-                <div key={lk.id} className="relative group/home">
+                <div key={lk.id} className="relative group/home shrink-0">
                   <button
                     ref={(el) => {
                       navBtnRefs.current[lk.id] = el;
                     }}
                     type="button"
                     onClick={() => navigate('home')}
-                    className={`relative z-10 px-4 py-2 rounded-full text-[14px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${linkTextClass}`}
+                    className={`relative z-10 px-2.5 xl:px-4 py-2 rounded-full text-[12px] xl:text-[14px] font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${linkTextClass}`}
                   >
                     <span>{lk.label}</span>
                     {active && (
@@ -138,20 +198,15 @@ export function SiteHeader({
                     {!active && (
                       <span
                         aria-hidden="true"
-                        className="absolute bottom-1 left-4 right-4 h-[2px] rounded-full bg-[#c9a96e] origin-center scale-x-0 group-hover/home:scale-x-100 transition-transform duration-300 ease-out"
+                        className="absolute bottom-1 left-2.5 right-2.5 xl:left-4 xl:right-4 h-[2px] rounded-full bg-[#c9a96e] origin-center scale-x-0 group-hover/home:scale-x-100 transition-transform duration-300 ease-out"
                       />
                     )}
                   </button>
 
+                  {/* Home Quick-Jump Dropdown */}
                   {active && (
-                    <div className="absolute left-0 top-full pt-2 w-64 opacity-0 invisible translate-y-1 group-hover/home:opacity-100 group-hover/home:visible group-hover/home:translate-y-0 transition-all duration-200 z-50">
-                      <div
-                        className={`rounded-2xl p-3 border shadow-2xl z-50 ${
-                          isDark
-                            ? 'bg-[#0f1c22] border-[#d4b475]/35 text-slate-100'
-                            : 'bg-[#faf7f0] border-[#c9a96e]/35 text-[#182026]'
-                        }`}
-                      >
+                    <div className="absolute left-0 top-full pt-2.5 w-64 opacity-0 invisible translate-y-1 group-hover/home:opacity-100 group-hover/home:visible group-hover/home:translate-y-0 transition-all duration-200 z-50">
+                      <div className={`rounded-2xl p-3 border shadow-2xl ${dropdownSurfaceCls}`}>
                         <div className="px-3.5 pb-2.5 mb-2 border-b border-[#c9a96e]/20 text-[10px] font-bold uppercase tracking-[0.2em] text-[#C89B4B]">
                           Quick Jump · Home
                         </div>
@@ -163,8 +218,8 @@ export function SiteHeader({
                               onClick={() => jumpToHomeSection(sec.id)}
                               className={`group/item w-full px-3.5 py-2.5 rounded-xl text-left text-xs font-semibold flex items-center gap-2.5 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
                                 isDark
-                                  ? 'text-slate-200 hover:bg-[#c9a96e]/15 hover:text-[#d4b475]'
-                                  : 'text-[#182026] hover:bg-[#c9a96e]/12 hover:text-[#9a7836]'
+                                  ? 'text-slate-200 hover:bg-[#c9a96e]/20 hover:text-[#d4b475]'
+                                  : 'text-[#182026] hover:bg-[#c9a96e]/10 hover:text-[#9a7836]'
                               }`}
                             >
                               <span
@@ -190,13 +245,13 @@ export function SiteHeader({
                 }}
                 type="button"
                 onClick={() => navigate(lk.id)}
-                className={`group/nav relative z-10 px-3.5 py-2 rounded-full text-[14px] font-semibold cursor-pointer transition-colors duration-300 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${linkTextClass}`}
+                className={`group/nav relative z-10 shrink-0 px-2 xl:px-3.5 py-2 rounded-full text-[12px] xl:text-[14px] font-semibold cursor-pointer transition-colors duration-300 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${linkTextClass}`}
               >
                 <span>{lk.label}</span>
                 {!active && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-1 left-3.5 right-3.5 h-[2px] rounded-full bg-[#c9a96e] origin-center scale-x-0 group-hover/nav:scale-x-100 transition-transform duration-300 ease-out"
+                    className="absolute bottom-1 left-2 right-2 xl:left-3.5 xl:right-3.5 h-[2px] rounded-full bg-[#c9a96e] origin-center scale-x-0 group-hover/nav:scale-x-100 transition-transform duration-300 ease-out"
                   />
                 )}
               </button>
@@ -204,15 +259,14 @@ export function SiteHeader({
           })}
         </nav>
 
-        {/* Right utilities + Book Now + Auth/Profile */}
+        {/* --- 3C. Right Utilities + Book Now + Auth/Profile --- */}
         <div
-          className={`pointer-events-auto flex items-center gap-2 sm:gap-2.5 transition-all duration-300 ${
-            isScrolled
-              ? 'rounded-full px-2.5 py-1.5 bg-white/75 dark:bg-[#0b1215]/75 backdrop-blur-md border border-white/70 dark:border-white/15 shadow-[0_8px_30px_rgba(15,23,42,0.08)]'
-              : ''
+          className={`pointer-events-auto shrink-0 flex items-center gap-1 sm:gap-2 xl:gap-2.5 rounded-full px-1 sm:px-2 xl:px-2.5 py-1 sm:py-1.5 border transition-[background-color,border-color,box-shadow] duration-300 ${
+            isScrolled ? islandScrolledCls : islandIdleCls
           }`}
         >
-          <div className="hidden xl:flex items-center gap-2">
+          {/* Full inline Preferences bar on xl+ */}
+          <div className="hidden xl:flex items-center gap-2 shrink-0">
             <LanguageAndThemeBar
               lang={lang}
               setLang={setLang}
@@ -224,19 +278,50 @@ export function SiteHeader({
             />
           </div>
 
+          {/* Compact Preferences popover for lg (1024px–1279px) */}
+          <div ref={prefsRef} className="relative hidden lg:flex xl:hidden shrink-0">
+            <button
+              type="button"
+              onClick={() => setPrefsOpen((o) => !o)}
+              aria-label="Language, currency and theme"
+              aria-expanded={prefsOpen}
+              className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${controlBtnCls}`}
+            >
+              <Globe className="w-4 h-4 text-[#C89B4B]" />
+            </button>
+
+            {prefsOpen && (
+              <div
+                className={`absolute right-0 top-full mt-2.5 p-3 rounded-2xl border shadow-2xl z-50 whitespace-nowrap ${dropdownSurfaceCls}`}
+              >
+                <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C89B4B] mb-2 px-1">
+                  Preferences
+                </div>
+                <LanguageAndThemeBar
+                  lang={lang}
+                  setLang={setLang}
+                  isDark={isDark}
+                  setIsDark={setIsDark}
+                  currency={currency}
+                  setCurrency={setCurrency}
+                />
+              </div>
+            )}
+          </div>
+
           <NotificationBellMenu
             notifications={notifications}
             onMarkRead={onMarkNotificationsRead}
             onClickItem={onClickNotification}
             isDark={isDark}
-            large={true}
+            large={false}
           />
 
-          {/* Primary Book Now CTA */}
+          {/* Primary Book Now CTA (shown from md+ so sm tablets & phones stay uncluttered) */}
           <button
             type="button"
             onClick={() => navigate('suites')}
-            className="hidden sm:inline-flex items-center gap-1.5 h-10 px-4 sm:px-5 rounded-full bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold tracking-wide shadow-sm cursor-pointer transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60"
+            className="hidden md:inline-flex items-center justify-center h-9 sm:h-10 px-3.5 xl:px-5 rounded-full bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold tracking-wide shadow-sm cursor-pointer transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60"
           >
             {t.nav.bookNow || 'Book Now'}
           </button>
@@ -245,44 +330,48 @@ export function SiteHeader({
             <button
               type="button"
               onClick={() => onSwitchPortal('owner')}
-              className="h-10 px-3.5 rounded-full bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] border border-[#C89B4B]/40 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              title="Owner Console"
+              className="h-9 sm:h-10 px-2.5 sm:px-3 xl:px-3.5 rounded-full bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] border border-[#C89B4B]/40 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
             >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Owner</span>
+              <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline">Owner</span>
             </button>
           )}
 
           {currentUser ? (
-            <div ref={profileRef} className="relative">
+            <div ref={profileRef} className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setProfileOpen((o) => !o)}
                 aria-expanded={profileOpen}
-                className={`h-10 pl-1.5 pr-3 rounded-full border text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
-                  isDark
-                    ? 'bg-[#111c21]/90 border-white/15 text-slate-100 hover:border-[#C89B4B]'
-                    : 'bg-white/90 border-[#DCD5C9] text-[#102A34] hover:border-[#C89B4B]'
-                }`}
+                className={`h-9 sm:h-10 pl-1 sm:pl-1.5 pr-2 sm:pr-2.5 xl:pr-3 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 xl:gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${controlBtnCls}`}
               >
-                <span className="w-7 h-7 rounded-full bg-[#102A34] dark:bg-[#C89B4B] text-[#F1D399] dark:text-[#091217] font-mono-code text-[11px] font-bold flex items-center justify-center uppercase">
+                <span className="w-7 h-7 rounded-full bg-[#102A34] text-[#F1D399] font-mono-code text-[11px] font-bold flex items-center justify-center uppercase shrink-0">
                   {(currentUser.name || 'G').slice(0, 2)}
                 </span>
-                <span className="hidden sm:inline max-w-[100px] truncate">{currentUser.name}</span>
-                <ChevronDown className={`w-3.5 h-3.5 opacity-65 transition-transform duration-200 ${profileOpen ? 'rotate-180' : ''}`} />
+                <span className="hidden sm:inline max-w-[68px] xl:max-w-[100px] truncate">
+                  {currentUser.name}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 opacity-70 shrink-0 transition-transform duration-200 ${
+                    profileOpen ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
 
               {profileOpen && (
                 <div
-                  className={`absolute right-0 top-full mt-2.5 w-64 rounded-2xl border shadow-2xl z-50 overflow-hidden ${
-                    isDark
-                      ? 'bg-[#0f1c22] border-[#d4b475]/30 text-slate-100'
-                      : 'bg-[#faf7f0] border-[#c9a96e]/35 text-[#182026]'
-                  }`}
+                  role="menu"
+                  className={`absolute right-0 top-full mt-2.5 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border shadow-2xl z-50 overflow-hidden ${dropdownSurfaceCls}`}
                 >
                   <div className="px-4 py-3.5 border-b border-[#c9a96e]/20">
                     <div className="text-sm font-bold truncate">{currentUser.name}</div>
-                    <div className="text-[11px] opacity-65 truncate">{currentUser.email}</div>
-                    <span className="inline-block mt-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#c9a96e]/20 text-[#9a7836] dark:text-[#d4b475]">
+                    <div className="text-[11px] opacity-70 truncate">{currentUser.email}</div>
+                    <span
+                      className={`inline-block mt-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#c9a96e]/20 ${
+                        isDark ? 'text-[#d4b475]' : 'text-[#9a7836]'
+                      }`}
+                    >
                       {currentUser.role === 'owner'
                         ? 'Managing Owner'
                         : currentUser.role === 'admin'
@@ -294,11 +383,10 @@ export function SiteHeader({
                   <div className="p-2 space-y-0.5 text-xs font-semibold">
                     <button
                       type="button"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        navigate('account');
-                      }}
-                      className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/12'}`}
+                      onClick={() => goToAccountSection('stays')}
+                      className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${
+                        isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/10'
+                      }`}
                     >
                       <User className="w-4 h-4 text-[#C89B4B]" />
                       <span>{t.nav.myStays} &amp; QR Vouchers</span>
@@ -306,19 +394,29 @@ export function SiteHeader({
 
                     <button
                       type="button"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        navigate('suites');
-                      }}
-                      className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between cursor-pointer transition-colors ${isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/12'}`}
+                      onClick={() => goToAccountSection('wishlist')}
+                      className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
+                        isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/10'
+                      }`}
                     >
                       <span className="flex items-center gap-2.5">
                         <Heart className="w-4 h-4 text-[#C89B4B]" />
                         <span>Saved Wishlist</span>
                       </span>
-                      <span className="font-mono-code text-[11px] px-1.5 py-0.5 rounded-full bg-[#c9a96e]/15 text-[#C89B4B]">
+                      <span className="font-mono-code text-[11px] px-1.5 py-0.5 rounded-full bg-[#c9a96e]/20 text-[#C89B4B]">
                         {favs.length}
                       </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => goToAccountSection('profile')}
+                      className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${
+                        isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/10'
+                      }`}
+                    >
+                      <Settings className="w-4 h-4 text-[#C89B4B]" />
+                      <span>My Profile &amp; Settings</span>
                     </button>
 
                     {currentUser.role === 'owner' && (
@@ -328,7 +426,9 @@ export function SiteHeader({
                           setProfileOpen(false);
                           onSwitchPortal('owner');
                         }}
-                        className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/12'}`}
+                        className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${
+                          isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/10'
+                        }`}
                       >
                         <LayoutDashboard className="w-4 h-4 text-[#C89B4B]" />
                         <span>Owner Console</span>
@@ -342,7 +442,9 @@ export function SiteHeader({
                           setProfileOpen(false);
                           onSwitchPortal('admin');
                         }}
-                        className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/12'}`}
+                        className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${
+                          isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/10'
+                        }`}
                       >
                         <LayoutDashboard className="w-4 h-4 text-teal-400" />
                         <span>Front Desk Portal</span>
@@ -358,7 +460,9 @@ export function SiteHeader({
                         onSignOut();
                       }}
                       className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-bold cursor-pointer transition-colors ${
-                        isDark ? 'text-rose-400 hover:bg-rose-500/15' : 'text-rose-600 hover:bg-rose-50'
+                        isDark
+                          ? 'text-rose-400 hover:bg-rose-500/10'
+                          : 'text-rose-600 hover:bg-rose-50'
                       }`}
                     >
                       <LogOut className="w-4 h-4" />
@@ -372,37 +476,36 @@ export function SiteHeader({
             <button
               type="button"
               onClick={onOpenAuth}
-              className={`h-10 px-4 sm:px-5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
-                isDark
-                  ? 'bg-[#111c21]/90 border-white/15 text-white hover:border-[#C89B4B]'
-                  : 'bg-white/90 border-[#DCD5C9] text-[#102A34] hover:border-[#C89B4B]'
-              }`}
+              className={`h-9 sm:h-10 px-2.5 sm:px-3.5 xl:px-5 rounded-full border text-[11px] sm:text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${controlBtnCls}`}
             >
-              <User className="w-3.5 h-3.5 text-[#C89B4B]" /> {t.nav.signIn}
+              <User className="w-3.5 h-3.5 text-[#C89B4B] shrink-0" />
+              <span>{t.nav.signIn}</span>
             </button>
           )}
 
+          {/* Mobile & Tablet menu toggle */}
           <button
             type="button"
             onClick={() => setMobileMenu(!mobileMenu)}
             aria-label="Toggle Menu"
-            className={`lg:hidden w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
-              isDark ? 'bg-[#111c21]/90 border-white/15' : 'bg-white/90 border-[#DCD5C9]'
-            }`}
+            aria-expanded={mobileMenu}
+            className={`lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${controlBtnCls}`}
           >
             {mobileMenu ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile navigation drawer */}
+      {/* === SECTION 4: MOBILE & TABLET NAVIGATION DRAWER === */}
       {mobileMenu && (
         <div
-          className={`pointer-events-auto lg:hidden border-b px-5 py-5 space-y-5 max-h-[calc(100vh-5rem)] overflow-y-auto backdrop-blur-xl shadow-2xl ${
-            isDark ? 'bg-[#0b1215]/95 border-white/10' : 'bg-[#faf8f4]/95 border-stone-200/80'
+          className={`pointer-events-auto lg:hidden border-b px-4 sm:px-6 py-5 space-y-5 max-h-[calc(100vh-4rem)] sm:max-h-[calc(100vh-5rem)] overflow-y-auto shadow-2xl ${
+            isDark
+              ? 'bg-[#0b1215] border-white/10 text-slate-100'
+              : 'bg-[#FAF8F5] border-stone-200/80 text-[#182026]'
           }`}
         >
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {navLinks.map((lk) => {
               const active = page === lk.id;
               return (
@@ -437,7 +540,7 @@ export function SiteHeader({
             {t.nav.bookNow || 'Book Now'}
           </button>
 
-          <div className="pt-3 border-t border-slate-500/15 space-y-2.5">
+          <div className="pt-3 border-t border-slate-500/20 space-y-2.5">
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C89B4B]">
               Quick Jump · Home Sections
             </div>
@@ -459,7 +562,7 @@ export function SiteHeader({
             </div>
           </div>
 
-          <div className="xl:hidden pt-3 border-t border-slate-500/15 flex items-center justify-between">
+          <div className="pt-3 border-t border-slate-500/20 flex flex-wrap items-center justify-between gap-2">
             <LanguageAndThemeBar
               lang={lang}
               setLang={setLang}

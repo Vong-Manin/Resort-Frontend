@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <clipPath id="sb-inner">
+      <circle cx="100" cy="100" r="87.5" />
+    </clipPath>
+  </defs>
+
+  
+  <circle cx="100" cy="100" r="96" fill="#FAF8F5" stroke="#C89B4B" stroke-width="3.5" />
+  <circle cx="100" cy="100" r="89.5" fill="none" stroke="#102A34" stroke-width="3.5" />
+
+  <g clip-path="url(#sb-inner)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    
+    <g stroke="#C89B4B">
+      <path d="M 68 44 C 92 43, 112 58, 130 55 C 144 53, 147 38, 136 33 C 128 29, 121 35, 122 41" stroke-width="4" />
+      <path d="M 35 64 C 58 48, 86 52, 112 64 C 134 74, 152 68, 166 56" stroke-width="4.2" />
+      <path d="M 48 68 C 66 61, 80 65, 81 74 C 82 81, 72 84, 67 78" stroke-width="3.8" />
+    </g>
+
+    
+    <g stroke="#102A34" stroke-width="4.2">
+      <path d="M 100 74 Q 78 106, 51 119 Q 44 121, 39 117 C 42 124, 46 128, 52 126 Q 78 114, 100 86 Q 122 114, 148 126 C 154 128, 158 124, 161 117 Q 156 121, 149 119 Q 122 106, 100 74 Z" />
+      <line x1="58" y1="123" x2="58" y2="140.5" />
+      <line x1="142" y1="123" x2="142" y2="153.5" />
+    </g>
+
+    
+    <g stroke="#102A34" stroke-width="4.8">
+      <path d="M 32 148 C 56 136, 78 139, 102 149 C 126 159, 148 156, 168 144" />
+      <path d="M 34 162 C 58 150, 80 153, 104 163 C 128 173, 150 170, 170 158" />
+    </g>
+  </g>
+</svg>

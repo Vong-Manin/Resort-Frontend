@@ -3,8 +3,13 @@
 /**
  * Modern two-month Check-In / Check-Out availability bar with live hover
  * range preview, quick stay presets, night counter, and guest selector.
+ * Responsive layout:
+ *   - Mobile (<640px): single column stack
+ *   - Tablet (640px–1023px): balanced 2x2 grid (prevents CTA squishing)
+ *   - Desktop (1024px+): 4 equal 3-col blocks inside 12-col bar
  */
 
+// === SECTION 1: IMPORTS & DATE HELPERS ===
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   CalendarDays,
@@ -22,10 +27,18 @@ import {
   parseIsoDate,
   toIsoDate,
   addDaysIso,
-  diffNights,
 } from '../../utils/helpers';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+function diffNights(checkIn, checkOut) {
+  if (!checkIn || !checkOut) return 0;
+  const start = parseIsoDate(checkIn);
+  const end = parseIsoDate(checkOut);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 0;
+  const msPerDay = 1000 * 60 * 60 * 24;
+  return Math.max(0, Math.round((end - start) / msPerDay));
+}
 
 function formatDisplayDate(iso) {
   if (!iso) return 'Select date';
@@ -47,7 +60,9 @@ function buildMonthGrid(year, month) {
   return cells;
 }
 
+// === SECTION 2: DATE RANGE PICKER COMPONENT ===
 export function LuxuryDateRangePicker({ isDark, onSearch }) {
+  // --- 2A. State & Refs ---
   const [checkIn, setCheckIn] = useState(RESORT_TODAY_ISO);
   const [checkOut, setCheckOut] = useState(() => addDaysIso(RESORT_TODAY_ISO, 2));
   const [adults, setAdults] = useState(2);
@@ -65,6 +80,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
 
   const barRef = useRef(null);
 
+  // --- 2B. Close Popover on Outside Click / Touch / Escape ---
   useEffect(() => {
     if (!activePanel) return;
     const onPointerDown = (e) => {
@@ -85,6 +101,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
     };
   }, [activePanel]);
 
+  // --- 2C. Derived Calendar Months & Selection Handlers ---
   const months = useMemo(() => {
     const first = { year: baseMonth.year, month: baseMonth.month };
     const nextDate = new Date(baseMonth.year, baseMonth.month + 1, 1);
@@ -147,8 +164,10 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
     });
   };
 
+  // === SECTION 3: RENDER BAR & POPOVERS ===
   return (
     <div ref={barRef} className="relative z-40">
+      {/* --- 3A. Responsive Availability Bar (1-col Mobile | 2x2 Tablet | 4-col Desktop) --- */}
       <div
         className={`rounded-3xl border p-2.5 sm:p-3 transition-all duration-300 ${
           isDark
@@ -156,7 +175,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
             : 'bg-white/95 backdrop-blur-xl border-stone-200/90 shadow-[0_20px_50px_rgba(15,23,42,0.10)]'
         }`}
       >
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-center">
           {/* Check-In trigger */}
           <button
             type="button"
@@ -164,7 +183,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
               setActivePanel(activePanel === 'dates' ? null : 'dates');
               setSelectingEnd(false);
             }}
-            className={`md:col-span-3 flex items-center gap-3 px-4 py-3 rounded-2xl text-left transition-colors cursor-pointer ${
+            className={`lg:col-span-3 flex items-center gap-3 px-3.5 sm:px-4 py-3 rounded-2xl text-left transition-colors cursor-pointer ${
               activePanel === 'dates' && !selectingEnd
                 ? isDark
                   ? 'bg-[#C89B4B]/15 ring-1 ring-[#C89B4B]/60'
@@ -194,7 +213,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
               setActivePanel('dates');
               setSelectingEnd(true);
             }}
-            className={`md:col-span-4 flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-left transition-colors cursor-pointer ${
+            className={`lg:col-span-3 flex items-center justify-between gap-2 px-3.5 sm:px-4 py-3 rounded-2xl text-left transition-colors cursor-pointer ${
               activePanel === 'dates' && selectingEnd
                 ? isDark
                   ? 'bg-[#C89B4B]/15 ring-1 ring-[#C89B4B]/60'
@@ -219,8 +238,8 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
             </div>
 
             {nights > 0 && (
-              <span className="px-2.5 py-1 rounded-full bg-[#102A34] dark:bg-[#C89B4B]/20 text-[#F1D399] text-[11px] font-mono-code font-bold whitespace-nowrap shrink-0">
-                {nights} {nights === 1 ? 'Night' : 'Nights'}
+              <span className="px-2 py-1 rounded-full bg-[#102A34] dark:bg-[#C89B4B]/20 text-[#F1D399] text-[10px] sm:text-[11px] font-mono-code font-bold whitespace-nowrap shrink-0">
+                {nights}N
               </span>
             )}
           </button>
@@ -229,7 +248,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
           <button
             type="button"
             onClick={() => setActivePanel(activePanel === 'guests' ? null : 'guests')}
-            className={`md:col-span-3 flex items-center gap-3 px-4 py-3 rounded-2xl text-left transition-colors cursor-pointer ${
+            className={`lg:col-span-3 flex items-center gap-3 px-3.5 sm:px-4 py-3 rounded-2xl text-left transition-colors cursor-pointer ${
               activePanel === 'guests'
                 ? isDark
                   ? 'bg-[#C89B4B]/15 ring-1 ring-[#C89B4B]/60'
@@ -253,31 +272,31 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
             </div>
           </button>
 
-          {/* Search CTA */}
-          <div className="md:col-span-2">
+          {/* Search CTA (full width on Mobile, half on Tablet, 3-col on Desktop) */}
+          <div className="lg:col-span-3">
             <button
               type="button"
               onClick={handleSubmit}
-              className="w-full h-14 px-5 rounded-2xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all cursor-pointer"
+              className="w-full h-12 sm:h-14 px-4 rounded-2xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 whitespace-nowrap shadow-md hover:shadow-lg transition-all cursor-pointer"
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-4 h-4 shrink-0" />
               <span>Check Availability</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Modern Two-Month Calendar Popover */}
+      {/* --- 3B. Two-Month Calendar Popover (Scroll-safe on small screens) --- */}
       {activePanel === 'dates' && (
         <div
-          className={`absolute left-0 right-0 mt-3 rounded-3xl border p-5 sm:p-6 shadow-2xl z-50 ${
+          className={`absolute left-0 right-0 mt-3 rounded-3xl border p-3.5 sm:p-6 shadow-2xl z-50 max-h-[80vh] overflow-y-auto ${
             isDark
               ? 'bg-[#0f1a20] border-white/15 text-slate-100'
               : 'bg-white border-stone-200 text-[#182026]'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-500/15">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 sm:mb-5 border-b border-slate-500/15">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#C89B4B] mr-1">
                 <Sparkles className="w-3.5 h-3.5" /> Quick Stay
               </span>
@@ -291,7 +310,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
                   key={p.label}
                   type="button"
                   onClick={() => applyPreset(p.offset, p.span)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold border transition-colors cursor-pointer ${
                     isDark
                       ? 'bg-[#16242c] border-white/10 hover:border-[#C89B4B] text-slate-200'
                       : 'bg-[#FAF8F5] border-stone-200 hover:border-[#C89B4B] text-[#102A34]'
@@ -302,12 +321,12 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
               ))}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 ml-auto">
               <button
                 type="button"
                 aria-label="Previous month"
                 onClick={() => shiftMonth(-1)}
-                className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors ${
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors ${
                   isDark ? 'border-white/15 hover:border-[#C89B4B]' : 'border-stone-200 hover:border-[#C89B4B]'
                 }`}
               >
@@ -317,7 +336,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
                 type="button"
                 aria-label="Next month"
                 onClick={() => shiftMonth(1)}
-                className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors ${
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors ${
                   isDark ? 'border-white/15 hover:border-[#C89B4B]' : 'border-stone-200 hover:border-[#C89B4B]'
                 }`}
               >
@@ -327,7 +346,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
                 type="button"
                 aria-label="Close calendar"
                 onClick={() => setActivePanel(null)}
-                className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer ml-1 ${
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center cursor-pointer ml-0.5 ${
                   isDark ? 'hover:bg-white/10' : 'hover:bg-stone-100'
                 }`}
               >
@@ -336,10 +355,10 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
             {months.map((m, mIdx) => (
               <div key={m.label} className={mIdx === 1 ? 'hidden md:block' : ''}>
-                <div className="font-luxury text-xl font-semibold text-center mb-3">
+                <div className="font-luxury text-lg sm:text-xl font-semibold text-center mb-3">
                   {m.label}
                 </div>
                 <div className="grid grid-cols-7 gap-1 text-center mb-2">
@@ -351,7 +370,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
                 </div>
                 <div className="grid grid-cols-7 gap-y-1">
                   {m.cells.map((iso, idx) => {
-                    if (!iso) return <div key={`empty-${idx}`} className="h-10" />;
+                    if (!iso) return <div key={`empty-${idx}`} className="h-9 sm:h-10" />;
 
                     const disabled = iso < RESORT_TODAY_ISO;
                     const isStart = iso === checkIn;
@@ -362,7 +381,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
                     return (
                       <div
                         key={iso}
-                        className={`relative h-10 flex items-center justify-center ${
+                        className={`relative h-9 sm:h-10 flex items-center justify-center ${
                           inRange ? (isDark ? 'bg-[#C89B4B]/20' : 'bg-[#F4EFE6]') : ''
                         } ${isStart && effectiveEnd ? 'rounded-l-full' : ''} ${
                           isEnd ? 'rounded-r-full' : ''
@@ -374,7 +393,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
                           onClick={() => handleDayClick(iso)}
                           onMouseEnter={() => selectingEnd && !disabled && setHoverIso(iso)}
                           onMouseLeave={() => selectingEnd && setHoverIso(null)}
-                          className={`w-9 h-9 rounded-full text-xs font-mono-code font-semibold transition-all ${
+                          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full text-xs font-mono-code font-semibold transition-all ${
                             disabled
                               ? 'opacity-25 cursor-not-allowed'
                               : isStart || isEnd
@@ -394,7 +413,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
             ))}
           </div>
 
-          <div className="mt-5 pt-4 border-t border-slate-500/15 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-5 pt-4 border-t border-slate-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs opacity-80">
               {selectingEnd ? (
                 <span>Select your check-out date to complete your stay range.</span>
@@ -408,7 +427,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => applyPreset(0, 2)}
@@ -428,10 +447,10 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
         </div>
       )}
 
-      {/* Guests Selector Popover */}
+      {/* --- 3C. Guests Selector Popover --- */}
       {activePanel === 'guests' && (
         <div
-          className={`absolute right-0 mt-3 w-full sm:w-80 rounded-3xl border p-5 shadow-2xl z-50 space-y-4 ${
+          className={`absolute left-0 right-0 sm:left-auto sm:right-0 mt-3 w-full sm:w-80 rounded-3xl border p-5 shadow-2xl z-50 space-y-4 ${
             isDark
               ? 'bg-[#0f1a20] border-white/15 text-slate-100'
               : 'bg-white border-stone-200 text-[#182026]'

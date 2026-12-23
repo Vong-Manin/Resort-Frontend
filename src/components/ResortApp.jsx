@@ -2,13 +2,17 @@
 
 /**
  * Root client application orchestrator for Sea Breeze Resort (Next.js App Router).
- * Manages top-level navigation with clean URL sync, theme/language/currency preferences,
- * shared resort state (rooms, reservations, services, ops), authentication,
- * and switches between the Guest Website, Front Desk Portal, and Owner Dashboard.
+ * - Manages top-level navigation with clean URL sync & instant scroll reset
+ * - Manages theme, language (EN/KH/ZH/JA/KO/FR), currency, and role-based portal switching
+ * - Syncs shared rooms & services data from the Laravel API (MySQL)
+ * - Hysteresis scroll tracking for stable sticky header & sticky Back-to-Top button
+ * - Mobile-safe floating controls, Compare Suites modal (swipeable on mobile), Service modal & Concierge drawer
  */
 
+// === SECTION 1: IMPORTS & SAFE COMPONENT RESOLUTION ===
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  ArrowUp,
   CheckCircle2,
   Lock,
   MessageCircle,
@@ -28,9 +32,12 @@ import {
 } from '../data/mockOperations';
 import { TRANSLATIONS } from '../data/translations';
 import { formatMoney } from '../utils/helpers';
+import { resortApi } from '../lib/api';
+
 import { SiteHeader } from './layout/SiteHeader';
 import { SiteFooter } from './layout/SiteFooter';
 import { AuthSplitModal } from './modals/AuthSplitModal';
+
 import { GuestHome } from '../views/guest/GuestHome';
 import { GuestSuites } from '../views/guest/GuestSuites';
 import { GuestRoomDetail } from '../views/guest/GuestRoomDetail';
@@ -40,10 +47,14 @@ import { GuestActivities } from '../views/guest/GuestActivities';
 import { GuestGallery } from '../views/guest/GuestGallery';
 import { GuestAbout } from '../views/guest/GuestAbout';
 import { GuestContact } from '../views/guest/GuestContact';
-import { GuestAccount } from '../views/guest/GuestAccount';
+// Safe import: supports both named (`export function GuestAccount`) and default (`export default`) exports
+import * as GuestAccountModule from '../views/guest/GuestAccount';
 import { OwnerSuite } from '../views/owner/OwnerSuite';
 import { AdminDesk } from '../views/admin/AdminDesk';
 
+const GuestAccount = GuestAccountModule.GuestAccount || GuestAccountModule.default;
+
+// === SECTION 2: ROUTE CONSTANTS & SCROLL HELPERS ===
 const VALID_PAGES = new Set([
   'home',
   'suites',
@@ -66,11 +77,9 @@ function jumpToTopInstant() {
   if (typeof window === 'undefined') return;
   const html = document.documentElement;
   const prevBehavior = html.style.scrollBehavior;
-
   html.setAttribute('data-route-transition', 'instant');
   html.style.scrollBehavior = 'auto';
   window.scrollTo(0, 0);
-
   requestAnimationFrame(() => {
     window.scrollTo(0, 0);
     requestAnimationFrame(() => {
@@ -80,18 +89,22 @@ function jumpToTopInstant() {
   });
 }
 
+// === SECTION 3: MAIN RESORT APP COMPONENT ===
 export function ResortApp({ initialSlug = [] }) {
-  // --- Global UI preferences & navigation state ---
+  // --- 3A. Global UI Preferences & Navigation State ---
   const [lang, setLang] = useState('EN');
   const [isDark, setIsDark] = useState(false);
   const [currency, setCurrency] = useState('USD');
   const [portalMode, setPortalMode] = useState('guest');
   const [page, setPage] = useState(() => resolvePageFromSlug(initialSlug));
+  const [accountSection, setAccountSection] = useState('stays');
+
+  // --- 3B. Selection, Comparison & Drawer States ---
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [selectedService, setSelectedService] = useState(null);
   const [bookingRoom, setBookingRoom] = useState(null);
   const [searchCriteria, setSearchCriteria] = useState(null);
-  const [favs, setFavs] = useState(['RM-1']);
+  const [favs, setFavs] = useState([]);
   const [compareIds, setCompareIds] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [conciergeOpen, setConciergeOpen] = useState(false);
@@ -101,17 +114,19 @@ export function ResortApp({ initialSlug = [] }) {
   const [screenLocked, setScreenLocked] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [pendingAnchor, setPendingAnchor] = useState(null);
+
+  // --- 3C. Animated Header Navigation Pill Refs ---
   const navContainerRef = useRef(null);
   const navBtnRefs = useRef({});
   const [pillStyle, setPillStyle] = useState({ left: 0, width: 0, opacity: 0 });
 
-  // --- Authentication state ---
+  // --- 3D. Authentication State ---
   const [currentUser, setCurrentUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState('');
   const [pendingAction, setPendingAction] = useState(null);
 
-  // --- Shared resort & operations data (replace with Laravel API calls later) ---
+  // --- 3E. Shared Resort & Operations Data ---
   const [rooms, setRooms] = useState(INITIAL_ROOMS);
   const [services, setServices] = useState(INITIAL_SERVICES);
   const [reservations, setReservations] = useState(INITIAL_RESERVATIONS);
@@ -142,18 +157,61 @@ export function ResortApp({ initialSlug = [] }) {
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.EN;
 
+  // === SECTION 4: SIDE EFFECTS ===
+
+  // --- 4A. Fetch live rooms & services from Laravel API (MySQL) ---
+  useEffect(() => {
+    let active = true;
+
+    Promise.allSettled([resortApi.getRooms(), resortApi.getServices()]).then(
+      ([roomsRes, servicesRes]) => {
+        if (!active) return;
+
+        if (
+          roomsRes.status === 'fulfilled' &&
+          Array.isArray(roomsRes.value?.data) &&
+          roomsRes.value.data.length > 0
+        ) {
+          setRooms(roomsRes.value.data);
+        }
+
+        if (
+          servicesRes.status === 'fulfilled' &&
+          Array.isArray(servicesRes.value?.data) &&
+          servicesRes.value.data.length > 0
+        ) {
+          setServices(servicesRes.value.data);
+        }
+      }
+    );
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // --- 4B. Sync dark mode class on <html> ---
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
   }, [isDark]);
 
+  // --- 4C. Sync language attribute on <html> (enables Khmer CSS rules in globals.css) ---
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 24);
+    document.documentElement.lang = lang === 'KH' ? 'km' : lang.toLowerCase();
+  }, [lang]);
+
+  // --- 4D. Track scroll position with hysteresis (drives sticky header & Back-to-Top button) ---
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setIsScrolled((prev) => (prev ? y > 16 : y > 40));
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Support browser back/forward navigation across clean URLs
+  // --- 4E. Support browser back/forward navigation across clean URLs ---
   useEffect(() => {
     const onPopState = () => {
       const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
@@ -164,7 +222,7 @@ export function ResortApp({ initialSlug = [] }) {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Close profile dropdown on outside click or Escape key
+  // --- 4F. Close profile dropdown on outside click or Escape key ---
   useEffect(() => {
     if (!profileOpen) return;
     const onOutside = (e) => {
@@ -183,6 +241,21 @@ export function ResortApp({ initialSlug = [] }) {
     };
   }, [profileOpen]);
 
+  // --- 4G. Close Compare / Service / Concierge modals on Escape key ---
+  useEffect(() => {
+    if (!compareOpen && !selectedService && !conciergeOpen) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape') {
+        setCompareOpen(false);
+        setSelectedService(null);
+        setConciergeOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [compareOpen, selectedService, conciergeOpen]);
+
+  // --- 4H. Update sliding nav pill position ---
   const activeNavId = page === 'room-detail' ? 'suites' : page;
 
   useEffect(() => {
@@ -209,6 +282,7 @@ export function ResortApp({ initialSlug = [] }) {
     };
   }, [activeNavId, lang, isScrolled, portalMode]);
 
+  // --- 4I. Smooth scroll to home section anchors after navigating to Home ---
   useEffect(() => {
     if (page !== 'home' || !pendingAnchor) return;
     const timer = setTimeout(() => {
@@ -220,6 +294,8 @@ export function ResortApp({ initialSlug = [] }) {
     }, 90);
     return () => clearTimeout(timer);
   }, [page, pendingAnchor]);
+
+  // === SECTION 5: NAVIGATION, TOAST & LOGGING HANDLERS ===
 
   const jumpToHomeSection = (anchorId) => {
     setMobileMenu(false);
@@ -245,7 +321,6 @@ export function ResortApp({ initialSlug = [] }) {
     { id: 'home-reviews', label: 'Guest Impressions & Map' },
   ];
 
-  // --- Toast notification & activity logging helpers ---
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 3200);
@@ -255,10 +330,14 @@ export function ResortApp({ initialSlug = [] }) {
     setLogs((prev) => [
       {
         id: `LOG-${Date.now()}`,
-        dateGroup: 'Today — Dec 18, 2026',
+        dateGroup: 'Today — Dec 21, 2026',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         actor,
-        role: actor.includes('Sovannarith') ? 'Owner' : actor.includes('Rathana') ? 'Front Desk' : 'Guest',
+        role: actor.includes('Sovannarith')
+          ? 'Owner'
+          : actor.includes('Rathana')
+          ? 'Front Desk'
+          : 'Guest',
         action,
         device: 'Web · Sea Breeze Next.js',
         type,
@@ -267,7 +346,33 @@ export function ResortApp({ initialSlug = [] }) {
     ]);
   };
 
-  // --- Navigation with clean URL synchronization & instant scroll reset ---
+  const handleContactInquiry = ({ name, email, message }) => {
+    setRequests((prev) => [
+      {
+        id: `REQ-${Date.now()}`,
+        room: 'Website',
+        guest: `${name} (${email})`,
+        request: message,
+        priority: 'Normal',
+        time: 'Just now',
+        status: 'Open',
+      },
+      ...prev,
+    ]);
+    setNotifications((prev) => [
+      {
+        id: `N-${Date.now()}`,
+        title: `Inquiry Received from ${name}`,
+        body: message,
+        time: 'Just now',
+        read: false,
+        target: 'contact',
+      },
+      ...prev,
+    ]);
+    logActivity(name, 'Submitted contact inquiry via website', 'ops');
+  };
+
   const navigate = (p) => {
     jumpToTopInstant();
     setPage(p);
@@ -279,6 +384,13 @@ export function ResortApp({ initialSlug = [] }) {
       }
     }
   };
+
+  const openAccountSection = (section = 'stays') => {
+    setAccountSection(section);
+    navigate('account');
+  };
+
+  // === SECTION 6: AUTH, FAVORITES, COMPARE & BOOKING HANDLERS ===
 
   const requestReserve = (rm) => {
     if (!currentUser) {
@@ -296,6 +408,7 @@ export function ResortApp({ initialSlug = [] }) {
     setAuthOpen(false);
     setAuthNotice('');
     logActivity(user.name, `Signed in (${user.role})`, 'security');
+
     if (user.role === 'owner') {
       setIsDark(true);
       setPortalMode('owner');
@@ -308,7 +421,9 @@ export function ResortApp({ initialSlug = [] }) {
       showToast('Welcome back, Front Desk Team.');
       return;
     }
+
     showToast(`Welcome to Sea Breeze, ${user.name}!`);
+
     if (pendingAction?.type === 'room') {
       setBookingRoom(pendingAction.room);
       setPendingAction(null);
@@ -371,7 +486,9 @@ export function ResortApp({ initialSlug = [] }) {
   };
 
   const handleCancelReservation = (resId) => {
-    setReservations((prev) => prev.map((r) => (r.id === resId ? { ...r, status: 'Cancelled' } : r)));
+    setReservations((prev) =>
+      prev.map((r) => (r.id === resId ? { ...r, status: 'Cancelled' } : r))
+    );
     setNotifications((prev) => [
       {
         id: `N-${Date.now()}`,
@@ -386,10 +503,11 @@ export function ResortApp({ initialSlug = [] }) {
     showToast(`Reservation #${resId} cancelled.`);
   };
 
-  // --- Reusable screen lock overlay & toast banner ---
+  // === SECTION 7: REUSABLE OVERLAYS (LOCK SCREEN & TOAST) ===
+
   const lockOverlay = screenLocked && (
     <div className="fixed inset-0 z-[100] bg-[#080e11]/95 backdrop-blur-xl flex items-center justify-center p-4 text-white">
-      <div className="max-w-sm w-full p-7 rounded-3xl bg-[#111c21] border border-white/15 text-center space-y-5 shadow-2xl">
+      <div className="max-w-sm w-full p-6 sm:p-7 rounded-3xl bg-[#111c21] border border-white/15 text-center space-y-5 shadow-2xl">
         <div className="w-14 h-14 rounded-2xl bg-[#C89B4B]/15 text-[#C89B4B] mx-auto flex items-center justify-center">
           <Lock className="w-7 h-7" />
         </div>
@@ -420,13 +538,14 @@ export function ResortApp({ initialSlug = [] }) {
   );
 
   const toastBanner = toast && (
-    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] px-5 py-3 rounded-2xl bg-[#102A34] text-white border border-[#C89B4B]/40 shadow-2xl text-xs font-semibold flex items-center gap-2">
+    <div className="fixed bottom-20 sm:bottom-5 left-1/2 -translate-x-1/2 z-[90] max-w-[calc(100vw-2rem)] px-4 sm:px-5 py-3 rounded-2xl bg-[#102A34] text-white border border-[#C89B4B]/40 shadow-2xl text-xs font-semibold flex items-center gap-2">
       <CheckCircle2 className="w-4 h-4 text-[#E5C17B] shrink-0" />
-      <span>{toast}</span>
+      <span className="truncate">{toast}</span>
     </div>
   );
 
-  // --- Role-based portal routing (Owner & Front Desk) ---
+  // === SECTION 8: ROLE-BASED PORTAL ROUTING (OWNER & ADMIN) ===
+
   if (portalMode === 'owner' && currentUser?.role === 'owner') {
     return (
       <>
@@ -499,6 +618,8 @@ export function ResortApp({ initialSlug = [] }) {
     );
   }
 
+  // === SECTION 9: GUEST PORTAL LAYOUT & RENDER ===
+
   const navLinks = [
     { id: 'home', label: t.nav.home },
     { id: 'suites', label: t.nav.suites },
@@ -512,11 +633,13 @@ export function ResortApp({ initialSlug = [] }) {
 
   return (
     <div
-      className={`min-h-screen flex flex-col font-sans-resort overflow-x-clip-safe transition-colors duration-300 ${
+      className={`min-h-screen flex flex-col overflow-x-clip-safe transition-colors duration-300 ${
+        lang === 'KH' ? 'font-kh' : 'font-sans-resort'
+      } ${
         isDark ? 'bg-[#0b1215] text-slate-100' : 'bg-[#FAF8F5] text-[#182026]'
       }`}
     >
-      {/* --- Shared modern top navigation header --- */}
+      {/* --- 9A. Shared Top Navigation Header --- */}
       <SiteHeader
         t={t}
         isDark={isDark}
@@ -534,9 +657,13 @@ export function ResortApp({ initialSlug = [] }) {
         currency={currency}
         setCurrency={setCurrency}
         notifications={notifications}
-        onMarkNotificationsRead={() => setNotifications((p) => p.map((n) => ({ ...n, read: true })))}
+        onMarkNotificationsRead={() =>
+          setNotifications((p) => p.map((n) => ({ ...n, read: true })))
+        }
         onClickNotification={(n) => {
-          setNotifications((p) => p.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+          setNotifications((p) =>
+            p.map((x) => (x.id === n.id ? { ...x, read: true } : x))
+          );
           if (n.target) navigate(n.target);
         }}
         currentUser={currentUser}
@@ -547,6 +674,7 @@ export function ResortApp({ initialSlug = [] }) {
         mobileMenu={mobileMenu}
         setMobileMenu={setMobileMenu}
         navigate={navigate}
+        onOpenAccountSection={openAccountSection}
         jumpToHomeSection={jumpToHomeSection}
         onOpenAuth={() => {
           setAuthNotice('');
@@ -559,7 +687,7 @@ export function ResortApp({ initialSlug = [] }) {
         onSignOut={handleSignOut}
       />
 
-      {/* --- Main guest page content --- */}
+      {/* --- 9B. Main Guest Page Router --- */}
       <main key={page} className="flex-1">
         {page === 'home' && (
           <GuestHome
@@ -579,6 +707,7 @@ export function ResortApp({ initialSlug = [] }) {
             navigate={navigate}
           />
         )}
+
         {page === 'suites' && (
           <GuestSuites
             t={t}
@@ -598,6 +727,7 @@ export function ResortApp({ initialSlug = [] }) {
             onReserve={requestReserve}
           />
         )}
+
         {page === 'room-detail' && selectedRoom && (
           <GuestRoomDetail
             room={selectedRoom}
@@ -607,6 +737,7 @@ export function ResortApp({ initialSlug = [] }) {
             onReserve={(r) => requestReserve(r)}
           />
         )}
+
         {page === 'booking' && (
           <GuestBookingFlow
             rooms={rooms}
@@ -623,6 +754,7 @@ export function ResortApp({ initialSlug = [] }) {
             onCancel={() => navigate('home')}
           />
         )}
+
         {page === 'restaurant' && (
           <GuestRestaurant
             t={t}
@@ -632,6 +764,7 @@ export function ResortApp({ initialSlug = [] }) {
             onOpenService={handleOpenService}
           />
         )}
+
         {page === 'activities' && (
           <GuestActivities
             t={t}
@@ -641,32 +774,65 @@ export function ResortApp({ initialSlug = [] }) {
             onOpenService={handleOpenService}
           />
         )}
+
         {page === 'gallery' && <GuestGallery rooms={rooms} services={services} isDark={isDark} />}
-        {page === 'about' && <GuestAbout isDark={isDark} />}
-        {page === 'contact' && <GuestContact isDark={isDark} onToast={showToast} />}
-        {page === 'account' && (
+
+        {page === 'about' && (
+          <GuestAbout
+            rooms={rooms}
+            isDark={isDark}
+            onNavigate={navigate}
+            onBookNow={() => navigate('suites')}
+          />
+        )}
+
+        {page === 'contact' && (
+          <GuestContact
+            isDark={isDark}
+            onToast={showToast}
+            onSubmitInquiry={handleContactInquiry}
+          />
+        )}
+
+        {page === 'account' && GuestAccount && (
           <GuestAccount
+            t={t}
+            lang={lang}
             currentUser={currentUser}
             reservations={reservations}
             rooms={rooms}
+            favs={favs}
+            initialSection={accountSection}
             isDark={isDark}
             currency={currency}
+            onToggleFav={toggleFav}
+            onInspectRoom={(r) => {
+              setSelectedRoom(r);
+              navigate('room-detail');
+            }}
+            onReserveRoom={requestReserve}
+            onBrowseSuites={() => navigate('suites')}
             onCancelRes={handleCancelReservation}
+            onUpdateProfile={(updates) => {
+              setCurrentUser((prev) => (prev ? { ...prev, ...updates } : prev));
+              showToast('Profile details updated.');
+            }}
           />
         )}
       </main>
 
-      {/* --- Floating suite comparison bar --- */}
+      {/* --- 9C. Floating Suite Comparison Bar (Compact on mobile to avoid bottom-right collision) --- */}
       {compareIds.length > 0 && (
-        <div className="fixed bottom-5 left-5 z-40 px-4 py-2.5 rounded-2xl bg-[#102A34] text-white border border-[#C89B4B]/40 shadow-2xl flex items-center gap-3">
-          <Scale className="w-4 h-4 text-[#E5C17B]" />
-          <span className="text-xs font-bold">
-            {compareIds.length} Suite{compareIds.length > 1 ? 's' : ''} Selected
+        <div className="fixed bottom-4 left-3 sm:bottom-5 sm:left-5 z-40 max-w-[calc(100vw-5.25rem)] px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-[#102A34] text-white border border-[#C89B4B]/40 shadow-2xl flex items-center gap-2 sm:gap-3">
+          <Scale className="w-4 h-4 text-[#E5C17B] shrink-0" />
+          <span className="text-xs font-bold truncate">
+            {compareIds.length} <span className="hidden xs:inline">Suite{compareIds.length > 1 ? 's' : ''}</span>
+            <span className="xs:hidden">Selected</span>
           </span>
           <button
             type="button"
             onClick={() => setCompareOpen(true)}
-            className="h-8 px-3 rounded-xl bg-[#C89B4B] text-[#091217] text-xs font-bold cursor-pointer"
+            className="h-8 px-2.5 sm:px-3 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold cursor-pointer shrink-0 transition-colors"
           >
             Compare
           </button>
@@ -674,26 +840,50 @@ export function ResortApp({ initialSlug = [] }) {
             type="button"
             onClick={() => setCompareIds([])}
             aria-label="Clear comparison"
-            className="p-1 rounded-lg hover:bg-white/10 cursor-pointer"
+            className="p-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* --- Floating concierge help button --- */}
-      <button
-        type="button"
-        onClick={() => setConciergeOpen(true)}
-        className="fixed bottom-5 right-5 z-40 h-12 px-4 rounded-2xl bg-[#102A34] hover:bg-[#19404F] text-white border border-[#C89B4B]/40 shadow-2xl inline-flex items-center gap-2 text-xs font-bold cursor-pointer transition-all"
-      >
-        <MessageCircle className="w-4 h-4 text-[#E5C17B]" />
-        <span className="hidden sm:inline">Concierge Help</span>
-      </button>
+      {/* --- 9D. Floating Bottom-Right Controls (Sticky Back to Top + Concierge Help) --- */}
+      <div className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
+        {/* Sticky Back-to-Top Button (appears automatically as soon as user scrolls) */}
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Back to top"
+          title="Back to top"
+          className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border shadow-xl backdrop-blur-md flex items-center justify-center transition-all duration-300 ease-out cursor-pointer ${
+            isDark
+              ? 'bg-[#111c21]/95 border-[#C89B4B]/45 text-[#E5C17B] hover:bg-[#C89B4B] hover:text-[#091217]'
+              : 'bg-white/95 border-[#C89B4B]/50 text-[#102A34] hover:bg-[#102A34] hover:text-[#F1D399]'
+          } ${
+            isScrolled
+              ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+              : 'opacity-0 translate-y-3 scale-90 pointer-events-none'
+          }`}
+        >
+          <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5" />
+        </button>
 
-      {/* --- Shared modern site footer --- */}
+        {/* Concierge Help Button */}
+        <button
+          type="button"
+          onClick={() => setConciergeOpen(true)}
+          aria-label="Concierge Help"
+          className="pointer-events-auto h-11 sm:h-12 px-3.5 sm:px-4 rounded-2xl bg-[#102A34] hover:bg-[#19404F] text-white border border-[#C89B4B]/40 shadow-2xl inline-flex items-center gap-2 text-xs font-bold cursor-pointer transition-all"
+        >
+          <MessageCircle className="w-4 h-4 text-[#E5C17B] shrink-0" />
+          <span className="hidden sm:inline">Concierge Help</span>
+        </button>
+      </div>
+
+      {/* --- 9E. Shared Site Footer --- */}
       <SiteFooter
         t={t}
+        isDark={isDark}
         navLinks={navLinks}
         navigate={navigate}
         showToast={showToast}
@@ -703,106 +893,155 @@ export function ResortApp({ initialSlug = [] }) {
         }}
       />
 
-      {/* --- Compare Suites Modal --- */}
+      {/* --- 9F. Compare Suites Modal (Responsive: Fixed Header + Swipeable on Mobile) --- */}
       {compareOpen && comparedRooms.length > 0 && (
         <div
           onClick={() => setCompareOpen(false)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`max-w-4xl w-full rounded-3xl border overflow-hidden ${
-              isDark ? 'bg-[#111c21] border-white/15 text-white' : 'bg-white border-[#E5DFD5] text-[#182026]'
+            className={`max-w-4xl w-full max-h-[85dvh] flex flex-col rounded-3xl border overflow-hidden shadow-2xl ${
+              isDark
+                ? 'bg-[#111c21] border-white/15 text-white'
+                : 'bg-white border-[#E5DFD5] text-[#182026]'
             }`}
           >
-            <div className="px-6 py-4 border-b border-slate-500/15 flex items-center justify-between">
-              <h3 className="font-luxury text-3xl font-semibold">Compare Suites Side by Side</h3>
+            {/* Fixed Modal Header (always visible on Mobile/Tablet/Desktop) */}
+            <div className="shrink-0 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-500/15 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-luxury text-xl sm:text-3xl font-semibold leading-tight truncate">
+                  Compare Suites Side by Side
+                </h3>
+                <p className="text-[11px] opacity-65 md:hidden mt-0.5">
+                  Swipe left or right to compare ({comparedRooms.length} selected)
+                </p>
+              </div>
               <button
                 type="button"
+                aria-label="Close comparison"
                 onClick={() => setCompareOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-white/10 cursor-pointer"
+                className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                  isDark ? 'hover:bg-white/10 text-slate-200' : 'hover:bg-stone-100 text-[#182026]'
+                }`}
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-6 overflow-x-auto">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {comparedRooms.map((rm) => (
-                  <div
-                    key={rm.id}
-                    className={`p-4 rounded-2xl border space-y-3 ${
-                      isDark ? 'bg-[#0b1215] border-white/10' : 'bg-[#FAF8F5] border-[#E5DFD5]'
-                    }`}
-                  >
-                    <img src={rm.gallery[0].url} alt={rm.name} className="w-full h-32 object-cover rounded-xl" />
-                    <div className="font-luxury text-xl font-semibold">{rm.name}</div>
-                    <div className="text-xs space-y-1.5">
-                      <div className="flex justify-between">
-                        <span className="opacity-65">Nightly Rate</span>
-                        <strong className="font-mono-code text-[#C89B4B]">{formatMoney(rm.price, currency)}</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="opacity-65">Area</span>
-                        <strong>{rm.size} m²</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="opacity-65">Bedding</span>
-                        <strong>{rm.bed}</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="opacity-65">Max Guests</span>
-                        <strong>{rm.capacity} Guests</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="opacity-65">View</span>
-                        <strong>{rm.view}</strong>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCompareOpen(false);
-                        requestReserve(rm);
-                      }}
-                      className="w-full h-9 rounded-xl bg-[#C89B4B] text-[#091217] text-xs font-bold cursor-pointer"
+
+            {/* Scrollable Body (Horizontal Snap on Mobile | 3-Col Grid on Tablet/Desktop) */}
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+              <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 md:pb-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible">
+                {comparedRooms.map((rm) => {
+                  const isBooked = rm.status === 'Booked' || rm.status === 'Occupied';
+                  return (
+                    <div
+                      key={rm.id}
+                      className={`w-[82%] sm:w-[65%] md:w-auto shrink-0 snap-center p-4 rounded-2xl border flex flex-col justify-between space-y-3 ${
+                        isDark
+                          ? 'bg-[#0b1215] border-white/10'
+                          : 'bg-[#FAF8F5] border-[#E5DFD5]'
+                      }`}
                     >
-                      Reserve Suite
-                    </button>
-                  </div>
-                ))}
+                      <div className="space-y-3">
+                        <img
+                          src={rm.gallery?.[0]?.url || rm.image}
+                          alt={rm.name}
+                          className="w-full h-36 sm:h-32 object-cover rounded-xl"
+                        />
+                        <div className="font-luxury text-xl font-semibold leading-snug line-clamp-1">
+                          {rm.name}
+                        </div>
+                        <div className="text-xs space-y-2">
+                          <div className="flex justify-between gap-2">
+                            <span className="opacity-65">Nightly Rate</span>
+                            <strong className="font-mono-code text-[#C89B4B]">
+                              {formatMoney(rm.price, currency)}
+                            </strong>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <span className="opacity-65">Area</span>
+                            <strong>{rm.size} m²</strong>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <span className="opacity-65">Bedding</span>
+                            <strong className="text-right">{rm.bed}</strong>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <span className="opacity-65">Max Guests</span>
+                            <strong>{rm.capacity} Guests</strong>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <span className="opacity-65">View</span>
+                            <strong className="text-right">{rm.view}</strong>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isBooked}
+                        onClick={() => {
+                          setCompareOpen(false);
+                          requestReserve(rm);
+                        }}
+                        className={`w-full h-10 rounded-xl text-xs font-bold transition-colors ${
+                          isBooked
+                            ? 'bg-slate-400/30 text-slate-500 cursor-not-allowed'
+                            : 'bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] cursor-pointer'
+                        }`}
+                      >
+                        {isBooked ? 'Booked' : 'Reserve Suite'}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* --- Service Reservation Modal --- */}
+      {/* --- 9G. Service Reservation Modal (Scroll-safe on small screens) --- */}
       {selectedService && (
         <div
           onClick={() => setSelectedService(null)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`max-w-md w-full rounded-3xl border overflow-hidden ${
-              isDark ? 'bg-[#111c21] border-white/15 text-white' : 'bg-white border-[#E5DFD5] text-[#182026]'
+            className={`max-w-md w-full max-h-[86dvh] flex flex-col rounded-3xl border overflow-hidden shadow-2xl ${
+              isDark
+                ? 'bg-[#111c21] border-white/15 text-white'
+                : 'bg-white border-[#E5DFD5] text-[#182026]'
             }`}
           >
-            <img src={selectedService.image} alt={selectedService.name} className="w-full h-44 object-cover" />
-            <div className="p-6 space-y-4">
+            <img
+              src={selectedService.image}
+              alt={selectedService.name}
+              className="w-full h-40 sm:h-44 object-cover shrink-0"
+            />
+            <div className="p-5 sm:p-6 overflow-y-auto overscroll-contain space-y-4">
               <div className="flex items-start justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <span className="text-xs font-bold uppercase text-[#C89B4B]">
                     {selectedService.category} · {selectedService.duration}
                   </span>
-                  <h3 className="font-luxury text-2xl font-semibold mt-0.5">{selectedService.name}</h3>
+                  <h3 className="font-luxury text-2xl font-semibold mt-0.5">
+                    {selectedService.name}
+                  </h3>
                 </div>
-                <button type="button" onClick={() => setSelectedService(null)} className="p-1 cursor-pointer">
+                <button
+                  type="button"
+                  aria-label="Close service modal"
+                  onClick={() => setSelectedService(null)}
+                  className="p-1.5 rounded-full hover:bg-slate-500/15 cursor-pointer shrink-0"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <p className="text-sm opacity-80">{selectedService.description}</p>
-              <div className="flex items-center justify-between pt-2 border-t border-slate-500/15">
+              <p className="text-sm opacity-80 leading-relaxed">{selectedService.description}</p>
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-500/15">
                 <span className="font-mono-code text-lg font-bold text-[#C89B4B]">
                   {formatMoney(selectedService.price, currency)}
                 </span>
@@ -825,7 +1064,7 @@ export function ResortApp({ initialSlug = [] }) {
                     setSelectedService(null);
                     showToast(`Reserved "${selectedService.name}" for your stay!`);
                   }}
-                  className="h-10 px-5 rounded-xl bg-[#C89B4B] text-[#091217] text-xs font-bold cursor-pointer"
+                  className="h-10 px-5 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold cursor-pointer transition-colors"
                 >
                   Confirm Reservation
                 </button>
@@ -835,7 +1074,7 @@ export function ResortApp({ initialSlug = [] }) {
         </div>
       )}
 
-      {/* --- Concierge Drawer --- */}
+      {/* --- 9H. Concierge Drawer (Scroll-safe on small screens) --- */}
       {conciergeOpen && (
         <div
           onClick={() => setConciergeOpen(false)}
@@ -843,18 +1082,23 @@ export function ResortApp({ initialSlug = [] }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-sm h-full p-6 flex flex-col justify-between border-l ${
-              isDark ? 'bg-[#111c21] border-white/10 text-white' : 'bg-white border-[#E5DFD5] text-[#182026]'
+            className={`w-full max-w-sm h-full p-5 sm:p-6 flex flex-col justify-between gap-4 border-l overflow-hidden ${
+              isDark
+                ? 'bg-[#111c21] border-white/10 text-white'
+                : 'bg-white border-[#E5DFD5] text-[#182026]'
             }`}
           >
-            <div className="space-y-4">
+            <div className="flex-1 overflow-y-auto overscroll-contain space-y-4 pr-1">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-xs font-bold uppercase text-[#C89B4B]">24/7 Hospitality Desk</div>
+                  <div className="text-xs font-bold uppercase text-[#C89B4B]">
+                    24/7 Hospitality Desk
+                  </div>
                   <h3 className="font-luxury text-2xl font-semibold">Resort Concierge</h3>
                 </div>
                 <button
                   type="button"
+                  aria-label="Close concierge drawer"
                   onClick={() => setConciergeOpen(false)}
                   className="p-1.5 rounded-xl hover:bg-slate-500/15 cursor-pointer"
                 >
@@ -879,7 +1123,9 @@ export function ResortApp({ initialSlug = [] }) {
                   <div
                     key={faq.q}
                     className={`p-3.5 rounded-2xl border ${
-                      isDark ? 'bg-[#0b1215] border-white/10' : 'bg-[#FAF8F5] border-[#E5DFD5]'
+                      isDark
+                        ? 'bg-[#0b1215] border-white/10'
+                        : 'bg-[#FAF8F5] border-[#E5DFD5]'
                     }`}
                   >
                     <div className="font-bold text-[#C89B4B]">{faq.q}</div>
@@ -894,7 +1140,7 @@ export function ResortApp({ initialSlug = [] }) {
                 setConciergeOpen(false);
                 navigate('contact');
               }}
-              className="w-full h-11 rounded-xl bg-[#C89B4B] text-[#091217] text-xs font-bold cursor-pointer"
+              className="shrink-0 w-full h-11 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold cursor-pointer transition-colors"
             >
               Message Front Desk Directly →
             </button>
@@ -902,7 +1148,7 @@ export function ResortApp({ initialSlug = [] }) {
         </div>
       )}
 
-      {/* --- Auth Split Modal (Guest + Owner/Front Desk 2FA) --- */}
+      {/* --- 9I. Auth Split Modal (Guest + Owner/Front Desk 2FA) --- */}
       <AuthSplitModal
         isOpen={authOpen}
         onClose={() => setAuthOpen(false)}
