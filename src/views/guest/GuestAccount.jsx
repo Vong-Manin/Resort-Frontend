@@ -55,13 +55,11 @@ export function GuestAccount({
   onCancelRes,
   onUpdateProfile,
 }) {
-  // Top-level portal section ('stays' | 'wishlist' | 'profile')
   const [section, setSection] = useState(initialSection);
   const [stayTab, setStayTab] = useState('all');
   const [voucherRes, setVoucherRes] = useState(null);
   const [confirmCancelId, setConfirmCancelId] = useState(null);
 
-  // Editable profile form state
   const [profileForm, setProfileForm] = useState({
     name: currentUser?.name || 'Guest Member',
     email: currentUser?.email || '',
@@ -69,12 +67,10 @@ export function GuestAccount({
     nationality: currentUser?.nationality || 'Cambodia',
   });
 
-  // Sync section when navigated from SiteHeader dropdown
   useEffect(() => {
     if (initialSection) setSection(initialSection);
   }, [initialSection]);
 
-  // Sync form when user changes
   useEffect(() => {
     if (!currentUser) return;
     setProfileForm((prev) => ({
@@ -85,7 +81,6 @@ export function GuestAccount({
     }));
   }, [currentUser]);
 
-  // Filter reservations belonging to the signed-in guest
   const list = useMemo(() => {
     const myBookings = reservations.filter(
       (r) =>
@@ -96,12 +91,10 @@ export function GuestAccount({
     return myBookings.length > 0 ? myBookings : reservations.slice(0, 2);
   }, [reservations, currentUser]);
 
-  // Resolve saved wishlist suites from rooms catalog
   const savedRooms = useMemo(() => {
     return rooms.filter((r) => favs.includes(r.id) || favs.includes(r.code));
   }, [rooms, favs]);
 
-  // Booking KPI metrics
   const stats = useMemo(() => {
     const confirmed = list.filter((r) => String(r.status).toLowerCase() === 'confirmed');
     const cancelled = list.filter((r) => String(r.status).toLowerCase() === 'cancelled');
@@ -115,7 +108,6 @@ export function GuestAccount({
     };
   }, [list]);
 
-  // Filtered stays based on All / Upcoming / Trash
   const visibleStays = useMemo(() => {
     if (stayTab === 'confirmed') {
       return list.filter((r) => String(r.status).toLowerCase() === 'confirmed');
@@ -151,8 +143,7 @@ export function GuestAccount({
   ];
 
   return (
-    <div className="pb-20 space-y-8 sm:space-y-10">
-      {/* Guest Portal Hero Banner */}
+    <div className="pb-16 sm:pb-20 space-y-6 sm:space-y-10">
       <PageHeroBanner
         eyebrow="Guest Portal"
         title={`Welcome, ${currentUser?.name || 'Guest'}`}
@@ -160,11 +151,11 @@ export function GuestAccount({
         image={HERO_SLIDES[0]?.url}
       />
 
-      <div className="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
         {/* Primary Portal Navigation Bar */}
         <nav
           aria-label="Account sections"
-          className={`p-2 rounded-2xl border flex flex-wrap items-center gap-2 ${cardSurface}`}
+          className={`p-1.5 sm:p-2 rounded-2xl border flex overflow-x-auto sm:flex-wrap items-center gap-1.5 sm:gap-2 ${cardSurface}`}
         >
           {SECTION_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -174,7 +165,7 @@ export function GuestAccount({
                 key={tab.id}
                 type="button"
                 onClick={() => setSection(tab.id)}
-                className={`flex-1 min-w-[150px] h-11 px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`flex-1 min-w-[155px] sm:min-w-[170px] h-10 sm:h-11 px-3 sm:px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
                   active
                     ? 'bg-[#102A34] text-[#F1D399] dark:bg-[#C89B4B] dark:text-[#091217] shadow-sm'
                     : isDark
@@ -202,69 +193,66 @@ export function GuestAccount({
           })}
         </nav>
 
-        {/* ================================================================
-            SECTION 1: MY STAYS & VOUCHERS
-           ================================================================ */}
+        {/* SECTION 1: MY STAYS & VOUCHERS */}
         {section === 'stays' && (
-          <div className="space-y-8">
-            {/* Summary KPI Cards */}
-            <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className={`p-5 rounded-3xl border space-y-2 ${cardSurface}`}>
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-65">
+          <div className="space-y-6 sm:space-y-8">
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border space-y-1.5 sm:space-y-2 ${cardSurface}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.12em] opacity-65">
                     Total Stays
                   </span>
-                  <CalendarCheck2 className="w-4 h-4 text-[#C89B4B]" />
+                  <CalendarCheck2 className="w-4 h-4 text-[#C89B4B] shrink-0" />
                 </div>
-                <div className="font-mono-code text-2xl sm:text-3xl font-bold">
+                <div className="font-mono-code text-xl sm:text-3xl font-bold">
                   {stats.totalCount}
                 </div>
-                <p className="text-xs opacity-65">All recorded reservations</p>
+                <p className="text-[11px] sm:text-xs opacity-65">All recorded reservations</p>
               </div>
 
-              <div className={`p-5 rounded-3xl border space-y-2 ${cardSurface}`}>
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-65">
+              <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border space-y-1.5 sm:space-y-2 ${cardSurface}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.12em] opacity-65">
                     Upcoming
                   </span>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                 </div>
-                <div className="font-mono-code text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400">
+                <div className="font-mono-code text-xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400">
                   {stats.confirmedCount}
                 </div>
-                <p className="text-xs opacity-65">Confirmed &amp; active</p>
+                <p className="text-[11px] sm:text-xs opacity-65">Confirmed &amp; active</p>
               </div>
 
-              <div className={`p-5 rounded-3xl border space-y-2 ${cardSurface}`}>
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-65">
-                    Trash / Cancelled
+              <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border space-y-1.5 sm:space-y-2 ${cardSurface}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.12em] opacity-65">
+                    Cancelled
                   </span>
-                  <Trash2 className="w-4 h-4 text-rose-500" />
+                  <Trash2 className="w-4 h-4 text-rose-500 shrink-0" />
                 </div>
-                <div className="font-mono-code text-2xl sm:text-3xl font-bold text-rose-600 dark:text-rose-400">
+                <div className="font-mono-code text-xl sm:text-3xl font-bold text-rose-600 dark:text-rose-400">
                   {stats.cancelledCount}
                 </div>
-                <p className="text-xs opacity-65">Cancelled bookings</p>
+                <p className="text-[11px] sm:text-xs opacity-65">Cancelled bookings</p>
               </div>
 
-              <div className={`p-5 rounded-3xl border space-y-2 ${cardSurface}`}>
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-65">
+              <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border space-y-1.5 sm:space-y-2 ${cardSurface}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.12em] opacity-65">
                     Active Spend
                   </span>
-                  <CreditCard className="w-4 h-4 text-[#C89B4B]" />
+                  <CreditCard className="w-4 h-4 text-[#C89B4B] shrink-0" />
                 </div>
-                <div className="font-mono-code text-2xl sm:text-3xl font-bold text-[#9a6f1d] dark:text-[#E5C17B]">
+                <div className="font-mono-code text-lg sm:text-2xl xl:text-3xl font-bold text-[#9a6f1d] dark:text-[#E5C17B] truncate">
                   {formatMoney(stats.activeSpend, currency)}
                 </div>
-                <p className="text-xs opacity-65">Confirmed stays total</p>
+                <p className="text-[11px] sm:text-xs opacity-65">Confirmed stays total</p>
               </div>
             </section>
 
-            {/* Filter Tabs + Direct Booking Trust Badge */}
-            <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stone-200/80 dark:border-white/10">
-              <div className="flex flex-wrap items-center gap-2">
+            {/* Filter Tabs */}
+            <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 border-b border-stone-200/80 dark:border-white/10">
+              <div className="flex overflow-x-auto sm:flex-wrap items-center gap-2 pb-1 sm:pb-0">
                 {STAY_FILTER_TABS.map((tab) => {
                   const active = stayTab === tab.id;
                   const count =
@@ -282,7 +270,7 @@ export function GuestAccount({
                         setStayTab(tab.id);
                         setConfirmCancelId(null);
                       }}
-                      className={`h-10 px-4 rounded-2xl text-xs font-bold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
+                      className={`h-9 sm:h-10 px-3.5 sm:px-4 rounded-2xl text-xs font-bold inline-flex items-center gap-2 border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                         active
                           ? 'bg-[#102A34] text-[#F1D399] border-[#102A34] dark:bg-[#C89B4B] dark:text-[#091217] dark:border-[#C89B4B] shadow-sm'
                           : isDark
@@ -309,7 +297,7 @@ export function GuestAccount({
               </div>
 
               <div className="inline-flex items-center gap-1.5 text-xs opacity-75">
-                <ShieldCheck className="w-4 h-4 text-[#C89B4B]" />
+                <ShieldCheck className="w-4 h-4 text-[#C89B4B] shrink-0" />
                 <span>Protected Direct Resort Booking</span>
               </div>
             </section>
@@ -317,8 +305,8 @@ export function GuestAccount({
             {/* Reservations List */}
             <section className="space-y-4">
               {visibleStays.length === 0 ? (
-                <div className={`p-12 rounded-3xl border text-center space-y-2 ${cardSurface}`}>
-                  <div className="font-luxury text-2xl font-normal">
+                <div className={`p-8 sm:p-12 rounded-3xl border text-center space-y-2 ${cardSurface}`}>
+                  <div className="font-luxury text-xl sm:text-2xl font-normal">
                     {stayTab === 'cancelled'
                       ? 'Trash is empty'
                       : stayTab === 'confirmed'
@@ -344,18 +332,18 @@ export function GuestAccount({
                   return (
                     <article
                       key={res.id}
-                      className={`p-5 sm:p-6 rounded-3xl border flex flex-col md:flex-row md:items-center justify-between gap-5 transition-all ${cardSurface} ${
+                      className={`p-4 sm:p-6 rounded-3xl border flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5 transition-all ${cardSurface} ${
                         isCancelled ? 'opacity-80' : ''
                       }`}
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
                         <img
                           src={thumbUrl}
                           alt={res.roomName}
-                          className="w-full sm:w-28 h-36 sm:h-24 rounded-2xl object-cover shrink-0 bg-stone-200 dark:bg-[#0b1215]"
+                          className="w-full sm:w-28 h-40 sm:h-24 rounded-2xl object-cover shrink-0 bg-stone-200 dark:bg-[#0b1215]"
                         />
 
-                        <div className="space-y-1.5">
+                        <div className="space-y-1.5 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono-code font-bold text-xs sm:text-sm text-[#9a6f1d] dark:text-[#E5C17B]">
                               #{res.id}
@@ -364,27 +352,26 @@ export function GuestAccount({
                             <StatusBadge status={res.paymentStatus} isDark={isDark} />
                           </div>
 
-                          <h3 className="font-luxury text-2xl font-semibold leading-snug">
+                          <h3 className="font-luxury text-xl sm:text-2xl font-semibold leading-snug break-words">
                             {res.roomNumber} · {res.roomName}
                           </h3>
 
                           <div className="text-xs font-mono-code opacity-75">
-                            {res.checkIn} → {res.checkOut} ({res.nights} nights · {res.guests}{' '}
-                            guests)
+                            {res.checkIn} → {res.checkOut} ({res.nights} nights · {res.guests} guests)
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row sm:items-center md:items-end lg:items-center gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-stone-200/70 dark:border-white/10">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between lg:justify-end gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-stone-200/70 dark:border-white/10 shrink-0">
                         <div className="font-mono-code text-lg font-bold sm:mr-2">
                           {formatMoney(res.total, currency)}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                           <button
                             type="button"
                             onClick={() => setVoucherRes(res)}
-                            className="h-10 px-4 rounded-xl bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] dark:text-[#091217] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                            className="flex-1 sm:flex-initial h-10 px-4 rounded-xl bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] dark:text-[#091217] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                           >
                             <QrCode className="w-3.5 h-3.5" />
                             <span>Voucher &amp; QR</span>
@@ -394,7 +381,7 @@ export function GuestAccount({
                             <button
                               type="button"
                               onClick={() => setConfirmCancelId(res.id)}
-                              className="h-10 px-4 rounded-xl border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                              className="flex-1 sm:flex-initial h-10 px-4 rounded-xl border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                             >
                               <XCircle className="w-3.5 h-3.5" />
                               <span>Cancel</span>
@@ -402,14 +389,14 @@ export function GuestAccount({
                           )}
 
                           {res.status === 'Confirmed' && isConfirmingCancel && (
-                            <div className="inline-flex items-center gap-1.5">
+                            <div className="inline-flex items-center gap-1.5 w-full sm:w-auto">
                               <button
                                 type="button"
                                 onClick={() => {
                                   onCancelRes?.(res.id);
                                   setConfirmCancelId(null);
                                 }}
-                                className="h-10 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer transition-colors"
+                                className="flex-1 sm:flex-initial h-10 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer transition-colors"
                               >
                                 Confirm Cancel
                               </button>
@@ -432,9 +419,7 @@ export function GuestAccount({
           </div>
         )}
 
-        {/* ================================================================
-            SECTION 2: SAVED WISHLIST (DEDICATED SAVED SUITES VIEW)
-           ================================================================ */}
+        {/* SECTION 2: SAVED WISHLIST */}
         {section === 'wishlist' && (
           <section className="space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-stone-200/80 dark:border-white/10">
@@ -442,7 +427,7 @@ export function GuestAccount({
                 <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#9a6f1d] dark:text-[#E5C17B]">
                   CURATED SHORTLIST
                 </span>
-                <h2 className="font-luxury text-3xl font-normal mt-0.5">
+                <h2 className="font-luxury text-2xl sm:text-3xl font-normal mt-0.5">
                   Saved Suites &amp; Villas
                 </h2>
                 <p className="text-xs sm:text-sm opacity-75 mt-1">
@@ -455,7 +440,7 @@ export function GuestAccount({
             </div>
 
             {savedRooms.length === 0 ? (
-              <div className={`p-12 rounded-3xl border text-center space-y-4 ${cardSurface}`}>
+              <div className={`p-8 sm:p-12 rounded-3xl border text-center space-y-4 ${cardSurface}`}>
                 <div className="w-12 h-12 rounded-2xl bg-[#C89B4B]/15 text-[#C89B4B] mx-auto flex items-center justify-center">
                   <Heart className="w-6 h-6" />
                 </div>
@@ -474,7 +459,7 @@ export function GuestAccount({
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                 {savedRooms.map((room) => {
                   const imgUrl = room.gallery?.[0]?.url || room.image || HERO_SLIDES[0]?.url;
                   return (
@@ -502,13 +487,12 @@ export function GuestAccount({
                         </button>
                       </div>
 
-                      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
                         <div className="space-y-2">
-                          <h3 className="font-luxury text-2xl font-normal leading-snug">
+                          <h3 className="font-luxury text-xl sm:text-2xl font-normal leading-snug">
                             {room.name}
                           </h3>
 
-                          {/* Compact key room specs */}
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs opacity-75">
                             {room.size && (
                               <span className="inline-flex items-center gap-1">
@@ -568,19 +552,16 @@ export function GuestAccount({
           </section>
         )}
 
-        {/* ================================================================
-            SECTION 3: MY PROFILE & ACCOUNT SETTINGS
-           ================================================================ */}
+        {/* SECTION 3: MY PROFILE */}
         {section === 'profile' && (
-          <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Left Member Identity Card */}
-            <div className={`p-6 rounded-3xl border space-y-5 h-fit ${cardSurface}`}>
+          <section className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+            <div className={`p-5 sm:p-6 rounded-3xl border space-y-5 h-fit ${cardSurface}`}>
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-[#102A34] dark:bg-[#C89B4B] text-[#F1D399] dark:text-[#091217] font-mono-code text-xl font-bold flex items-center justify-center uppercase shrink-0">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#102A34] dark:bg-[#C89B4B] text-[#F1D399] dark:text-[#091217] font-mono-code text-lg sm:text-xl font-bold flex items-center justify-center uppercase shrink-0">
                   {(profileForm.name || 'G').slice(0, 2)}
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-luxury text-2xl font-semibold truncate">
+                  <h3 className="font-luxury text-xl sm:text-2xl font-semibold truncate">
                     {profileForm.name}
                   </h3>
                   <p className="text-xs opacity-70 truncate">{profileForm.email}</p>
@@ -617,13 +598,12 @@ export function GuestAccount({
               </div>
             </div>
 
-            {/* Right Editable Personal Information Form */}
             <form
               onSubmit={handleProfileSave}
-              className={`lg:col-span-2 p-6 sm:p-7 rounded-3xl border space-y-5 ${cardSurface}`}
+              className={`lg:col-span-2 p-5 sm:p-7 rounded-3xl border space-y-5 ${cardSurface}`}
             >
               <div className="pb-3 border-b border-stone-200/75 dark:border-white/10">
-                <h3 className="font-luxury text-2xl font-semibold">Personal Information</h3>
+                <h3 className="font-luxury text-xl sm:text-2xl font-semibold">Personal Information</h3>
                 <p className="text-xs opacity-70 mt-0.5">
                   These details are pre-filled automatically during express check-in and booking.
                 </p>
@@ -691,7 +671,7 @@ export function GuestAccount({
               <div className="pt-2 flex justify-end">
                 <button
                   type="submit"
-                  className="h-11 px-6 rounded-xl bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] dark:text-[#091217] text-xs font-bold cursor-pointer transition-colors"
+                  className="w-full sm:w-auto h-11 px-6 rounded-xl bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] dark:text-[#091217] text-xs font-bold cursor-pointer transition-colors"
                 >
                   Save Profile Changes
                 </button>
@@ -705,11 +685,11 @@ export function GuestAccount({
       {voucherRes && (
         <div
           onClick={() => setVoucherRes(null)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-2xl w-full space-y-4"
+            className="max-w-2xl w-full max-h-[90vh] overflow-y-auto space-y-4 my-auto"
           >
             {LuxuryReceiptVoucher ? (
               <LuxuryReceiptVoucher
@@ -726,11 +706,11 @@ export function GuestAccount({
               </div>
             )}
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2 pb-2">
               <button
                 type="button"
                 onClick={() => printOfficialReceipt(voucherRes, currency)}
-                className="h-10 px-5 rounded-xl bg-[#C89B4B] text-[#091217] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="flex-1 sm:flex-initial h-10 px-5 rounded-xl bg-[#C89B4B] text-[#091217] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 Print Receipt
@@ -738,7 +718,7 @@ export function GuestAccount({
               <button
                 type="button"
                 onClick={() => setVoucherRes(null)}
-                className="h-10 px-5 rounded-xl bg-white/15 text-white text-xs font-bold cursor-pointer"
+                className="flex-1 sm:flex-initial h-10 px-5 rounded-xl bg-white/15 text-white text-xs font-bold cursor-pointer"
               >
                 Close
               </button>
