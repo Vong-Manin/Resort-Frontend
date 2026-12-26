@@ -465,7 +465,7 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
                 <div className="text-sm font-bold">{row.label}</div>
                 <div className="text-[11px] opacity-65">{row.sub}</div>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => row.set((v) => Math.max(row.min, v - 1))}
@@ -474,7 +474,27 @@ export function LuxuryDateRangePicker({ isDark, onSearch }) {
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
-                <span className="font-mono-code text-sm font-bold w-5 text-center">{row.value}</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  aria-label={row.label}
+                  value={row.value}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, '');
+                    if (!digits) {
+                      row.set(row.min);
+                      return;
+                    }
+                    const parsed = parseInt(digits, 10);
+                    row.set(Math.min(row.max, Math.max(row.min, parsed)));
+                  }}
+                  className={`w-10 h-8 rounded-lg border text-center font-mono-code text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#C89B4B]/60 ${
+                    isDark
+                      ? 'bg-[#16242c] border-white/15 text-white'
+                      : 'bg-[#FAF8F5] border-stone-200 text-[#182026]'
+                  }`}
+                />
                 <button
                   type="button"
                   onClick={() => row.set((v) => Math.min(row.max, v + 1))}
