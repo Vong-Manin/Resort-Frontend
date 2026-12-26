@@ -17,14 +17,21 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { ModalWrapper, PortalBadge } from "./FrontDeskUI";
-import { getGuestKey } from "./frontDeskData";
+import { ModalWrapper, PaymentProgressCard, PortalBadge } from "./FrontDeskUI";
+import {
+  CHECK_IN_POLICY,
+  checkInPaymentGate,
+  checkOutPaymentGate,
+  getGuestKey,
+} from "./frontDeskData";
 
 export default function ReservationDetailModal({
   booking,
   alert,
   tier,
   folioTotals,
+  financials = null,
+  policy = CHECK_IN_POLICY,
   onClose,
   onOpenChecklist,
   onOpenGuestHistory,
@@ -44,15 +51,85 @@ export default function ReservationDetailModal({
   const isCheckedIn = booking.status === "Checked-In";
   const isCheckedOut = booking.status === "Checked-Out";
 
-  const { items = [], subtotal = 0, tax = 0, total = 0, paid = 0, balance = 0 } =
-    folioTotals || {};
+  const items = folioTotals?.items || [];
   const extraItems = items.slice(1);
+
+  const hasFinancials = Boolean(financials);
+  const subtotal = hasFinancials
+    ? Number(financials.subtotal || 0)
+    : Number(folioTotals?.subtotal || 0);
+  const tax = hasFinancials
+    ? Number(financials.tax || 0)
+    : Number(folioTotals?.tax || 0);
+  const paid = hasFinancials
+    ? Number(financials.paid || 0)
+    : Number(folioTotals?.paid || 0);
 
   // Keep VIP discount active internally without displaying "5%"
   const isVip = tier?.label === "VIP" && !isInactive;
-  const vipDiscount = isVip ? Math.round(subtotal * (tier?.discountRate || 0)) : 0;
-  const netTotal = Math.max(0, total - vipDiscount);
-  const netBalance = isInactive ? 0 : Math.max(0, balance - vipDiscount);
+  const vipDiscount = hasFinancials
+    ? Number(financials.discount || 0)
+    : isVip
+    ? Math.round(subtotal * (tier?.discountRate || 0))
+    : 0;
+
+  const netTotal = hasFinancials
+    ? Number(financials.netTotal || 0)
+    : Math.max(0, Number(folioTotals?.total || 0) - vipDiscount);
+
+  const netBalance = isInactive
+    ? 0
+    : hasFinancials
+    ? Number(financials.balance || 0)
+    : Math.max(0, Number(folioTotals?.balance || 0) - vipDiscount);
+
+  const paidPercent = hasFinancials
+    ? Number(financials.paidPercent || 0)
+    : netTotal > 0
+    ? Math.min(100, Math.round((paid / netTotal) * 100))
+    : 100;
+
+  const paymentStatus = hasFinancials
+    ? financials.status
+    : !isInactive && netBalance <= 0 && netTotal > 0
+    ? "Paid"
+    : paid > 0
+    ? "Partial"
+    : "Pending";
+
+  const resolvedFinancials = hasFinancials
+    ? { ...financials, isVoid: isInactive, balance: netBalance }
+    : {
+        subtotal,
+        tax,
+        discount: vipDiscount,
+        discountRate: isVip ? Number(tier?.discountRate || 0) : 0,
+        tierLabel: isVip ? tier?.label : null,
+        netTotal,
+        paid,
+        balance: netBalance,
+        paidPercent,
+        status: paymentStatus,
+        isVoid: isInactive,
+      };
+
+  const outGate = checkOutPaymentGate(resolvedFinancials);
+  const policyGate = isInactive
+    ? null
+    : isConfirmed
+    ? checkInPaymentGate(resolvedFinancials, policy)
+    : isCheckedIn
+    ? outGate.allowed
+      ? { allowed: true, message: outGate.message }
+      : { allowed: false, reason: outGate.reason }
+    : isCheckedOut
+    ? netBalance > 0
+      ? {
+          allowed: false,
+          reason: `Remaining balance of $${netBalance.toLocaleString()} must be settled in Billing.`,
+        }
+      : { allowed: true, message: "Paid in full ($0 due)." }
+    : null;
 
   const noteLines = String(booking.notes || "")
     .split(" | ")
@@ -127,7 +204,15 @@ export default function ReservationDetailModal({
             ) : (
               <PortalBadge status={booking.status} isDark={isDark} />
             )}
-            <PortalBadge status={booking.payment} isDark={isDark} />
+            <PortalBadge
+              status={resolvedFinancials.status}
+              label={
+                resolvedFinancials.status === "Partial"
+                  ? `Partial · ${resolvedFinancials.paidPercent}%`
+                  : undefined
+              }
+              isDark={isDark}
+            />
           </div>
         </div>
 
@@ -185,7 +270,7 @@ export default function ReservationDetailModal({
         </div>
 
         {/* Billing Summary */}
-        <div className={`rounded-xl border p-3.5 space-y-2 text-xs ${t.cardInset}`}>
+        <div className={`rounded-xl border p-3.5 space-y-3 text-xs ${t.cardInset}`}>
           <div className="flex items-center justify-between">
             <span className={`font-semibold inline-flex items-center gap-1.5 ${t.heading}`}>
               <Receipt className={`w-3.5 h-3.5 ${t.accentText}`} />
@@ -198,7 +283,7 @@ export default function ReservationDetailModal({
             )}
           </div>
 
-          <div className={`space-y-1.5 pt-1 ${isInactive ? "opacity-60" : ""}`}>
+          <div className={`space-y-1.5 ${isInactive ? "opacity-60" : ""}`}>
             <div className="flex justify-between">
               <span className={t.muted}>
                 Room &amp; charges ({items.length} item{items.length === 1 ? "" : "s"})
@@ -235,36 +320,25 @@ export default function ReservationDetailModal({
               </div>
             )}
 
-            <div className={`flex justify-between pt-2 border-t font-semibold ${t.border}`}>
-              <span className={t.heading}>{isInactive ? "Original total" : "Net total"}</span>
-              <span className={`font-mono-code ${isInactive ? "line-through text-slate-400" : t.heading}`}>
-                ${netTotal.toLocaleString()}
-              </span>
-            </div>
-
-            {!isInactive && (
-              <>
-                <div className="flex justify-between">
-                  <span className={t.muted}>Paid so far</span>
-                  <span className={`font-mono-code ${t.bodyText}`}>
-                    ${paid.toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between font-semibold">
-                  <span className={netBalance > 0 ? t.accentText : t.emeraldText}>
-                    Balance due
-                  </span>
-                  <span
-                    className={`font-mono-code ${
-                      netBalance > 0 ? t.accentText : t.emeraldText
-                    }`}
-                  >
-                    ${netBalance.toLocaleString()}
-                  </span>
-                </div>
-              </>
+            {isInactive && (
+              <div className={`flex justify-between pt-2 border-t font-semibold ${t.border}`}>
+                <span className={t.heading}>Original total</span>
+                <span className="font-mono-code line-through text-slate-400">
+                  ${netTotal.toLocaleString()}
+                </span>
+              </div>
             )}
           </div>
+
+          {!isInactive && (
+            <PaymentProgressCard
+              financials={resolvedFinancials}
+              policyGate={policyGate}
+              onCollectPayment={() => onGoToBilling(booking)}
+              isDark={isDark}
+              t={t}
+            />
+          )}
         </div>
 
         {/* Preferences & Notes */}
@@ -380,7 +454,9 @@ export default function ReservationDetailModal({
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs ${t.primaryBtn}`}
               >
                 <Receipt className="w-3.5 h-3.5" />
-                {netBalance > 0 ? "Settle Balance" : "Open Folio"}
+                {netBalance > 0
+                  ? `Settle $${netBalance.toLocaleString()}`
+                  : "Open Folio"}
               </button>
             )}
 

@@ -7,7 +7,6 @@ import {
   BellRing,
   CalendarDays,
   CalendarRange,
-  History,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -15,10 +14,14 @@ import {
   MoreVertical,
   Plus,
   Receipt,
+  Save,
   Search,
+  StickyNote,
   Sun,
+  Trash2,
   User,
   Users,
+  X,
 } from "lucide-react";
 import {
   StyledSelect,
@@ -33,9 +36,14 @@ import {
   INITIAL_REQUESTS,
   INITIAL_ACTIVITIES,
   INITIAL_FOLIOS,
+  CHECK_IN_POLICY,
   addDaysISO,
   buildInitialChecklists,
+  checkInPaymentGate,
+  checkOutPaymentGate,
+  getBookingFinancials,
   getFolioTotals,
+  getGuestKey,
   getGuestTier,
   getStayAlert,
   getThemeTokens,
@@ -44,15 +52,16 @@ import {
 import { ModalWrapper, InputField } from "./FrontDeskUI";
 import ResolveStayModal from "./ResolveStayModal";
 import ReservationDetailModal from "./ReservationDetailModal";
+import CheckInModal from "./CheckInModal";
 import DashboardView from "./sections/DashboardView";
 import ReservationsView from "./sections/ReservationsView";
 import ArrivalsView from "./sections/ArrivalsView";
 import CalendarView from "./sections/CalendarView";
 import GuestsView from "./sections/GuestsView";
-import GuestHistoryView from "./sections/GuestHistoryView";
 import BillingView from "./sections/BillingView";
 import HousekeepingView from "./sections/HousekeepingView";
 import GuestServicesView from "./sections/GuestServicesView";
+import WalkInBookingModal from "./WalkInBookingModal";
 
 const NAV_ICONS = {
   Dashboard: LayoutDashboard,
@@ -60,15 +69,31 @@ const NAV_ICONS = {
   "Arrivals & Departures": ArrowLeftRight,
   "Room Calendar": CalendarRange,
   Guests: Users,
-  "Guest History": History,
   Billing: Receipt,
   Housekeeping: BedDouble,
   "Guest Services": BellRing,
 };
 
+const INITIAL_NOTES = [
+  {
+    id: 1,
+    time: "08:15 AM",
+    author: "Morning Shift",
+    text: "V-101 guest is arriving early before 11:00 AM (VIP returning guest).",
+  },
+  {
+    id: 2,
+    time: "09:40 AM",
+    author: "Morning Shift",
+    text: "S-201 needs an extra AC check before guest check-in.",
+  },
+];
+
 export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang = "en" }) {
   const [isDark, setIsDark] = useState(true);
   const [activeNav, setActiveNav] = useState("Dashboard");
+  const [billingReturnTo, setBillingReturnTo] = useState(null);
+  const [autoOpenAdId, setAutoOpenAdId] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [todayFormatted, setTodayFormatted] = useState("");
 
@@ -117,6 +142,20 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
   const [requests, setRequests] = useState(INITIAL_REQUESTS);
   const [activities] = useState(INITIAL_ACTIVITIES);
 
+  // Global shift handover notes (accessible from top nav bar on any page)
+  const [notes, setNotes] = useState(INITIAL_NOTES);
+  const [newNote, setNewNote] = useState("");
+  const [showNotesPopover, setShowNotesPopover] = useState(false);
+
+  useEffect(() => {
+    if (!showNotesPopover) return;
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setShowNotesPopover(false);
+    };
+    document.addEventListener("keydown", handleEsc);
+    return () => document.removeEventListener("keydown", handleEsc);
+  }, [showNotesPopover]);
+
   const [resFilter, setResFilter] = useState("All");
   const [adFilter, setAdFilter] = useState("Arrivals");
   const [selectedAdId, setSelectedAdId] = useState(INITIAL_RESERVATIONS[0].id);
@@ -127,7 +166,7 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
   const [guestFilter, setGuestFilter] = useState("All guests");
   const [selectedGuestId, setSelectedGuestId] = useState(INITIAL_RESERVATIONS[0].id);
   const [guestSavedMsg, setGuestSavedMsg] = useState("");
-  const [selectedHistoryKey, setSelectedHistoryKey] = useState(null);
+  const [openGuestKey, setOpenGuestKey] = useState(null);
   const [selectedBillingId, setSelectedBillingId] = useState(INITIAL_RESERVATIONS[0].id);
   const [folios, setFolios] = useState(INITIAL_FOLIOS);
   const [paymentMethod, setPaymentMethod] = useState("Cash");
@@ -156,6 +195,8 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
   const [resolvingBookingId, setResolvingBookingId] = useState(null);
   const [detailBookingId, setDetailBookingId] = useState(null);
   const [pendingCheckInRow, setPendingCheckInRow] = useState(null);
+  const [pendingCheckOutRow, setPendingCheckOutRow] = useState(null);
+  const [checkInModalRow, setCheckInModalRow] = useState(null);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [isScreenLocked, setIsScreenLocked] = useState(false);
   const [unlockPassword, setUnlockPassword] = useState("");
@@ -176,51 +217,101 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
     return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
   }, [calendarMonthOffset]);
 
+  // Keep payment status (Paid / Partial / Pending) synced with tax, extras, & VIP discount
+  const syncedReservations = useMemo(
+    () =>
+      reservations.map((r) => {
+        const fin = getBookingFinancials(r, folios, reservations);
+        return r.payment === fin.status ? r : { ...r, payment: fin.status };
+      }),
+    [reservations, folios]
+  );
+
+  // Keep checklist paymentSettled synced with real balance due
+  const syncedChecklistsById = useMemo(() => {
+    const out = { ...checklistsById };
+    syncedReservations.forEach((r) => {
+      const fin = getBookingFinancials(r, folios, reservations);
+      const base = out[r.id] || {
+        idVerified: false,
+        contactConfirmed: true,
+        paymentSettled: fin.balance <= 0,
+        keyIssued: r.status === "Checked-In",
+      };
+      out[r.id] = { ...base, paymentSettled: fin.balance <= 0 };
+    });
+    return out;
+  }, [checklistsById, syncedReservations, folios, reservations]);
+
   const q = searchQuery.trim().toLowerCase();
   const matchesSearch = (text) => !q || String(text || "").toLowerCase().includes(q);
 
   const todayISO = getTodayISO();
-const inHouseStays = reservations.filter((r) => r.status === "Checked-In");
+  const inHouseStays = syncedReservations.filter((r) => r.status === "Checked-In");
 
-const arrivalsToday = reservations.filter(
-  (r) => r.status === "Confirmed" && r.checkIn === todayISO
-);
-const departuresToday = inHouseStays.filter(
-  (r) => r.checkOut === todayISO
-);
+  const arrivalsToday = syncedReservations.filter(
+    (r) => r.status === "Confirmed" && r.checkIn === todayISO
+  );
+  const departuresToday = inHouseStays.filter((r) => r.checkOut === todayISO);
 
-const inHouseGuestsCount = inHouseStays.reduce(
-  (sum, r) => sum + Number(r.guestsCount || 1),
-  0
-);
-const openRequests = requests.filter((r) => r.status !== "Done");
-const overdueCount = reservations.filter((r) => getStayAlert(r)?.isOverdue).length;
+  const inHouseGuestsCount = inHouseStays.reduce(
+    (sum, r) => sum + Number(r.guestsCount || 1),
+    0
+  );
+  const openRequests = requests.filter((r) => r.status !== "Done");
+  const urgentRequestCount = openRequests.filter((r) => r.priority === "Urgent").length;
+  const overdueCount = syncedReservations.filter((r) => getStayAlert(r)?.isOverdue).length;
 
-const roomCounts = {
-  available: housekeeping.filter((h) => h.status === "Ready").length,
-  occupied: inHouseStays.length,
-  dirty: housekeeping.filter(
-    (h) => h.status === "Needs cleaning" || h.status === "In cleaning"
-  ).length,
-  outOfOrder: housekeeping.filter((h) => h.status === "Out of order").length,
-};
+  const roomCounts = {
+    available: housekeeping.filter((h) => h.status === "Ready").length,
+    occupied: inHouseStays.length,
+    dirty: housekeeping.filter(
+      (h) => h.status === "Needs cleaning" || h.status === "In cleaning"
+    ).length,
+    outOfOrder: housekeeping.filter((h) => h.status === "Out of order").length,
+  };
 
-  const selectedAdGuest = reservations.find((r) => r.id === selectedAdId) || reservations[0];
+  const selectedAdGuest =
+    syncedReservations.find((r) => r.id === selectedAdId) || syncedReservations[0];
   const selectedGuestProfile =
-    reservations.find((r) => r.id === selectedGuestId) || reservations[0];
+    syncedReservations.find((r) => r.id === selectedGuestId) || syncedReservations[0];
   const selectedBillingGuest =
-    reservations.find((r) => r.id === selectedBillingId) || reservations[0];
+    syncedReservations.find((r) => r.id === selectedBillingId) || syncedReservations[0];
   const resolvingBooking = resolvingBookingId
-    ? reservations.find((r) => r.id === resolvingBookingId)
+    ? syncedReservations.find((r) => r.id === resolvingBookingId)
     : null;
   const detailBooking = detailBookingId
-    ? reservations.find((r) => r.id === detailBookingId)
+    ? syncedReservations.find((r) => r.id === detailBookingId)
     : null;
 
-  const activeChecklist = checklistsById[selectedAdGuest.id] || {
+  const freshPendingCheckIn = pendingCheckInRow
+    ? syncedReservations.find((r) => r.id === pendingCheckInRow.id) || pendingCheckInRow
+    : null;
+  const pendingCheckInFin = freshPendingCheckIn
+    ? getBookingFinancials(freshPendingCheckIn, folios, reservations)
+    : null;
+  const pendingCheckInGate = pendingCheckInFin
+    ? checkInPaymentGate(pendingCheckInFin, CHECK_IN_POLICY)
+    : null;
+
+  const freshPendingCheckOut = pendingCheckOutRow
+    ? syncedReservations.find((r) => r.id === pendingCheckOutRow.id) || pendingCheckOutRow
+    : null;
+  const pendingCheckOutFin = freshPendingCheckOut
+    ? getBookingFinancials(freshPendingCheckOut, folios, reservations)
+    : null;
+
+  const selectedAdFinancials = getBookingFinancials(
+    selectedAdGuest,
+    folios,
+    reservations
+  );
+  const selectedAdBalance = selectedAdFinancials.balance;
+
+  const activeChecklist = syncedChecklistsById[selectedAdGuest.id] || {
     idVerified: false,
     contactConfirmed: true,
-    paymentSettled: selectedAdGuest.payment === "Paid",
+    paymentSettled: selectedAdBalance <= 0,
     keyIssued: selectedAdGuest.status === "Checked-In",
   };
 
@@ -233,43 +324,110 @@ const roomCounts = {
     balance: folioBalance,
   } = getFolioTotals(selectedBillingGuest, folios);
 
-  const selectedAdBalance = getFolioTotals(selectedAdGuest, folios).balance;
+  const checkInModalFin = checkInModalRow
+    ? getBookingFinancials(checkInModalRow, folios, reservations)
+    : null;
 
-  const completeCheckIn = (id) => {
+  const handleAddNote = (e) => {
+    e.preventDefault();
+    if (!newNote.trim()) return;
+    const now = new Date().toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    setNotes((prev) => [
+      { id: Date.now(), time: now, author: staffName, text: newNote.trim() },
+      ...prev,
+    ]);
+    setNewNote("");
+  };
+
+  const handleDeleteNote = (id) => {
+    setNotes((prev) => prev.filter((note) => note.id !== id));
+  };
+
+  const navBadgeClass = (count, isUrgent = false) =>
+    `absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-mono-code font-bold flex items-center justify-center leading-none shadow-sm border ${
+      isUrgent
+        ? "bg-rose-500 text-white border-rose-600/20"
+        : count > 0
+        ? "bg-[#C89B4B] text-[#091217] border-[#B88940]/30"
+        : isDark
+        ? "bg-slate-700 text-slate-300 border-white/10"
+        : "bg-slate-200 text-slate-600 border-slate-300/60"
+    }`;
+
+  const completeCheckIn = (id, checkInDetails = null) => {
+    const target = reservations.find((r) => r.id === id);
+    const fin = target ? getBookingFinancials(target, folios, reservations) : null;
+    const isSettled = fin ? fin.balance <= 0 : false;
+
     setReservations((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status: "Checked-In" } : r))
+      prev.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              status: "Checked-In",
+              ...(fin ? { payment: fin.status } : {}),
+              ...(checkInDetails
+                ? {
+                    phone: checkInDetails.confirmedPhone || r.phone,
+                    email: checkInDetails.confirmedEmail || r.email,
+                    idType: checkInDetails.idType || r.idType,
+                    idNumber: checkInDetails.idNumber || r.idNumber,
+                    checkInDetails,
+                  }
+                : {}),
+            }
+          : r
+      )
     );
     setChecklistsById((prev) => ({
       ...prev,
       [id]: {
-        ...(prev[id] || {
-          idVerified: true,
-          contactConfirmed: true,
-          paymentSettled: false,
-          keyIssued: false,
-        }),
+        ...(prev[id] || {}),
+        idVerified: checkInDetails ? true : Boolean(prev[id]?.idVerified),
+        contactConfirmed: checkInDetails ? true : Boolean(prev[id]?.contactConfirmed),
+        paymentSettled: isSettled,
         keyIssued: true,
       },
     }));
+    setCheckInModalRow(null);
   };
 
   const requestCheckIn = (row) => {
-    if (row.payment !== "Paid") {
+    if (!row) return;
+    const fin = getBookingFinancials(row, folios, reservations);
+    const gate = checkInPaymentGate(fin, CHECK_IN_POLICY);
+    if (!gate.allowed) {
       setPendingCheckInRow(row);
       return;
     }
-    completeCheckIn(row.id);
+    setCheckInModalRow(row);
   };
 
-  const goToBilling = (booking) => {
-    const totals = getFolioTotals(booking, folios);
-    const tier = getGuestTier(reservations, booking);
-    const disc = Math.round(totals.subtotal * tier.discountRate);
-    const netBalance = Math.max(0, totals.balance - disc);
+  const goToBilling = (booking, origin = activeNav) => {
+    const fin = getBookingFinancials(booking, folios, reservations);
+    setBillingReturnTo(origin);
     setSelectedBillingId(booking.id);
-    setPaymentAmount(netBalance > 0 ? String(netBalance) : "");
+    setPaymentAmount(fin.balance > 0 ? String(fin.balance) : "");
     setPaymentMethod("Cash");
     setActiveNav("Billing");
+  };
+
+  const returnFromBillingToCheckIn = (booking) => {
+    const target = booking || selectedBillingGuest;
+    if (!target) return;
+    setAdFilter("Arrivals");
+    setSelectedAdId(target.id);
+    setAutoOpenAdId(target.id);
+    setBillingReturnTo(null);
+    setActiveNav("Arrivals & Departures");
+  };
+
+  const openGuestProfile = (guestKey) => {
+    setOpenGuestKey(guestKey);
+    setActiveNav("Guests");
   };
 
   const openNewBookingForGuest = (guest) => {
@@ -286,18 +444,25 @@ const roomCounts = {
 
   const handleCheckOut = (id) => {
     const target = reservations.find((r) => r.id === id);
-    setReservations((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status: "Checked-Out" } : r))
-    );
-    if (target) {
-      setHousekeeping((prev) =>
-        prev.map((h) =>
-          h.room === target.room
-            ? { ...h, status: "Needs cleaning", detail: "Checked out · Just now" }
-            : h
-        )
-      );
+    if (!target) return;
+    const fin = getBookingFinancials(target, folios, reservations);
+    const gate = checkOutPaymentGate(fin);
+    if (!gate.allowed) {
+      setPendingCheckOutRow(target);
+      return;
     }
+    setReservations((prev) =>
+      prev.map((r) =>
+        r.id === id ? { ...r, status: "Checked-Out", payment: fin.status } : r
+      )
+    );
+    setHousekeeping((prev) =>
+      prev.map((h) =>
+        h.room === target.room
+          ? { ...h, status: "Needs cleaning", detail: "Checked out · Just now" }
+          : h
+      )
+    );
   };
 
   // --- Overdue Check-In / Check-Out Resolution Handlers ---
@@ -372,45 +537,54 @@ const roomCounts = {
     if (!target) return;
 
     const currentItems = getFolioTotals(target, folios).items;
-    setFolios((prev) => ({
-      ...prev,
-      [id]: [
-        ...currentItems,
-        {
-          id: Date.now(),
-          desc: `Extended stay (${extraNights} extra night${extraNights > 1 ? "s" : ""})`,
-          qty: extraNights,
-          amount: extraCharge,
-        },
-      ],
-    }));
+    const nextItems = [
+      ...currentItems,
+      {
+        id: Date.now(),
+        desc: `Extended stay (${extraNights} extra night${extraNights > 1 ? "s" : ""})`,
+        qty: extraNights,
+        amount: extraCharge,
+      },
+    ];
+    const nextFolios = { ...folios, [id]: nextItems };
+    const nextTarget = {
+      ...target,
+      checkOut: addDaysISO(target.checkOut, extraNights),
+      nights: Number(target.nights || 1) + extraNights,
+      total: Number(target.total || 0) + extraCharge,
+      notes: target.notes
+        ? `${target.notes} | Extended +${extraNights} night(s)`
+        : `Extended +${extraNights} night(s)`,
+    };
 
-    setReservations((prev) =>
-      prev.map((r) => {
-        if (r.id !== id) return r;
-        const nextTotal = Number(r.total || 0) + extraCharge;
-        return {
-          ...r,
-          checkOut: addDaysISO(r.checkOut, extraNights),
-          nights: Number(r.nights || 1) + extraNights,
-          total: nextTotal,
-          payment: Number(r.paid || 0) >= nextTotal ? "Paid" : "Pending",
-          notes: r.notes
-            ? `${r.notes} | Extended +${extraNights} night(s)`
-            : `Extended +${extraNights} night(s)`,
-        };
-      })
-    );
+    const fin = getBookingFinancials(nextTarget, nextFolios, reservations);
+    nextTarget.payment = fin.status;
+
+    setFolios(nextFolios);
+    setReservations((prev) => prev.map((r) => (r.id === id ? nextTarget : r)));
+    setChecklistsById((prev) => ({
+      ...prev,
+      [id]: {
+        ...(prev[id] || {
+          idVerified: false,
+          contactConfirmed: true,
+          paymentSettled: fin.balance <= 0,
+          keyIssued: nextTarget.status === "Checked-In",
+        }),
+        paymentSettled: fin.balance <= 0,
+      },
+    }));
   };
 
   const handleLateFeeCheckOut = (id, feeAmount, shouldCheckOut) => {
     const target = reservations.find((r) => r.id === id);
     if (!target) return;
 
+    let nextFolios = folios;
     if (feeAmount > 0) {
       const currentItems = getFolioTotals(target, folios).items;
-      setFolios((prev) => ({
-        ...prev,
+      nextFolios = {
+        ...folios,
         [id]: [
           ...currentItems,
           {
@@ -420,29 +594,42 @@ const roomCounts = {
             amount: feeAmount,
           },
         ],
-      }));
+      };
     }
 
-    setReservations((prev) =>
-      prev.map((r) => {
-        if (r.id !== id) return r;
-        const nextTotal = Number(r.total || 0) + feeAmount;
-        return {
-          ...r,
-          total: nextTotal,
-          payment: Number(r.paid || 0) >= nextTotal ? "Paid" : "Pending",
-          status: shouldCheckOut ? "Checked-Out" : r.status,
-          notes:
-            feeAmount > 0
-              ? r.notes
-                ? `${r.notes} | Late check-out fee $${feeAmount}`
-                : `Late check-out fee $${feeAmount}`
-              : r.notes,
-        };
-      })
-    );
+    const updatedTarget = {
+      ...target,
+      total: Number(target.total || 0) + feeAmount,
+      notes:
+        feeAmount > 0
+          ? target.notes
+            ? `${target.notes} | Late check-out fee $${feeAmount}`
+            : `Late check-out fee $${feeAmount}`
+          : target.notes,
+    };
 
-    if (shouldCheckOut) {
+    const fin = getBookingFinancials(updatedTarget, nextFolios, reservations);
+    const canCheckOutNow = shouldCheckOut && checkOutPaymentGate(fin).allowed;
+
+    updatedTarget.payment = fin.status;
+    if (canCheckOutNow) updatedTarget.status = "Checked-Out";
+
+    setFolios(nextFolios);
+    setReservations((prev) => prev.map((r) => (r.id === id ? updatedTarget : r)));
+    setChecklistsById((prev) => ({
+      ...prev,
+      [id]: {
+        ...(prev[id] || {
+          idVerified: false,
+          contactConfirmed: true,
+          paymentSettled: fin.balance <= 0,
+          keyIssued: updatedTarget.status === "Checked-In",
+        }),
+        paymentSettled: fin.balance <= 0,
+      },
+    }));
+
+    if (canCheckOutNow) {
       setHousekeeping((prev) =>
         prev.map((h) =>
           h.room === target.room
@@ -450,6 +637,8 @@ const roomCounts = {
             : h
         )
       );
+    } else if (shouldCheckOut) {
+      setPendingCheckOutRow(updatedTarget);
     }
   };
 
@@ -464,15 +653,11 @@ const roomCounts = {
       (r) => r.guest.trim().toLowerCase() === newBooking.guest.trim().toLowerCase()
     );
 
-    const created = {
+    const draft = {
       id,
       guest: newBooking.guest.trim(),
-      email:
-        newBooking.email?.trim() ||
-        existingGuest?.email ||
-        `${newBooking.guest.trim().toLowerCase().replace(/\s+/g, ".")}@example.com`,
-      phone:
-        newBooking.phone?.trim() || existingGuest?.phone || "+855 12 000 000",
+      email: newBooking.email?.trim() || existingGuest?.email || "",
+      phone: newBooking.phone?.trim() || existingGuest?.phone || "",
       room: newBooking.room.trim().toUpperCase(),
       roomName: "Coastal Suite",
       checkIn: todayISO,
@@ -480,24 +665,106 @@ const roomCounts = {
       nights: 2,
       guestsCount: 2,
       total: totalNum,
-      paid: newBooking.payment === "Paid" ? totalNum : 0,
-      payment: newBooking.payment,
+      paid: 0,
+      payment: "Pending",
       status: "Confirmed",
       preferences: existingGuest?.preferences || "",
       notes: "Walk-in booking created at Front Desk.",
     };
+
+    const baseFin = getBookingFinancials(draft, folios, reservations);
+    const paidAmount =
+      newBooking.payment === "Paid"
+        ? baseFin.netTotal
+        : newBooking.payment === "Partial"
+        ? Math.ceil(baseFin.netTotal * CHECK_IN_POLICY.minDepositRate)
+        : 0;
+
+    const finalFin = getBookingFinancials(
+      { ...draft, paid: paidAmount },
+      folios,
+      reservations
+    );
+
+    const created = {
+      ...draft,
+      paid: paidAmount,
+      payment: finalFin.status,
+    };
+
     setReservations((prev) => [created, ...prev]);
     setChecklistsById((prev) => ({
       ...prev,
       [id]: {
         idVerified: false,
-        contactConfirmed: true,
-        paymentSettled: newBooking.payment === "Paid",
+        contactConfirmed: Boolean(created.phone),
+        paymentSettled: finalFin.balance <= 0,
         keyIssued: false,
       },
     }));
     setNewBooking({ guest: "", room: "", payment: "Pending", total: 450, email: "", phone: "" });
     setShowBookingModal(false);
+  };
+
+  const handleSaveWalkInBooking = (booking) => {
+    const id = booking.id || `SBR-2026-${Math.floor(1050 + Math.random() * 900)}`;
+    const existingGuest = reservations.find(
+      (r) => r.guest.trim().toLowerCase() === booking.guest.trim().toLowerCase()
+    );
+
+    const subtotal = Number(booking.total) || 0;
+    const paidAmount = Math.max(0, Number(booking.paid) || 0);
+    const requestedStatus = booking.status === "Checked In" ? "Checked-In" : "Confirmed";
+
+    const draft = {
+      id,
+      guest: booking.guest.trim(),
+      email: booking.email?.trim() || existingGuest?.email || "",
+      phone: booking.phone?.trim() || existingGuest?.phone || "",
+      ...(booking.idType ? { idType: booking.idType } : {}),
+      ...(booking.idNumber ? { idNumber: booking.idNumber } : {}),
+      room: booking.room,
+      roomName: booking.roomName || "Coastal Suite",
+      checkIn: booking.checkIn,
+      checkOut: booking.checkOut,
+      nights: booking.nights,
+      guestsCount: (Number(booking.adults) || 1) + (Number(booking.children) || 0),
+      total: subtotal,
+      paid: paidAmount,
+      payment: "Pending",
+      status: requestedStatus,
+      preferences: existingGuest?.preferences || "",
+      notes: booking.notes || "Walk-in booking created at Front Desk.",
+    };
+
+    const fin = getBookingFinancials(draft, folios, reservations);
+    const gate = checkInPaymentGate(fin, CHECK_IN_POLICY);
+    const finalStatus =
+      requestedStatus === "Checked-In" && !gate.allowed ? "Confirmed" : requestedStatus;
+
+    const created = {
+      ...draft,
+      payment: fin.status,
+      status: finalStatus,
+    };
+
+    setReservations((prev) => [created, ...prev]);
+
+    setChecklistsById((prev) => ({
+      ...prev,
+      [id]: {
+        idVerified: Boolean(booking.idNumber),
+        contactConfirmed: Boolean(created.phone),
+        paymentSettled: fin.balance <= 0,
+        keyIssued: finalStatus === "Checked-In",
+      },
+    }));
+
+    setShowBookingModal(false);
+
+    if (requestedStatus === "Checked-In" && !gate.allowed) {
+      setPendingCheckInRow(created);
+    }
   };
 
   const handleUpdateHousekeeping = (room, nextStatus, nextDetail) => {
@@ -538,34 +805,33 @@ const roomCounts = {
     const amt = Number(paymentAmount);
     if (!amt || amt <= 0) return;
 
-    const guestTier = getGuestTier(reservations, selectedBillingGuest);
-    const vipDiscount = Math.round(folioSubtotal * guestTier.discountRate);
-    const netFolioTotal = Math.max(0, folioTotal - vipDiscount);
-
-    const nextPaid = selectedBillingGuest.paid + amt;
-    const settled = nextPaid >= netFolioTotal;
+    const nextPaid = Number(selectedBillingGuest.paid || 0) + amt;
+    const fin = getBookingFinancials(
+      { ...selectedBillingGuest, paid: nextPaid },
+      folios,
+      reservations
+    );
+    const settled = fin.balance <= 0;
 
     setReservations((prev) =>
       prev.map((r) =>
         r.id !== selectedBillingGuest.id
           ? r
-          : { ...r, paid: nextPaid, payment: settled ? "Paid" : "Pending" }
+          : { ...r, paid: nextPaid, payment: fin.status }
       )
     );
-    if (settled) {
-      setChecklistsById((prev) => ({
-        ...prev,
-        [selectedBillingGuest.id]: {
-          ...(prev[selectedBillingGuest.id] || {
-            idVerified: false,
-            contactConfirmed: true,
-            paymentSettled: true,
-            keyIssued: false,
-          }),
-          paymentSettled: true,
-        },
-      }));
-    }
+    setChecklistsById((prev) => ({
+      ...prev,
+      [selectedBillingGuest.id]: {
+        ...(prev[selectedBillingGuest.id] || {
+          idVerified: false,
+          contactConfirmed: true,
+          paymentSettled: settled,
+          keyIssued: false,
+        }),
+        paymentSettled: settled,
+      },
+    }));
     setPaymentAmount("");
   };
 
@@ -573,25 +839,55 @@ const roomCounts = {
     e.preventDefault();
     const amt = Number(newCharge.amount);
     if (!newCharge.desc.trim() || !amt) return;
-    setFolios((prev) => ({
+
+    const nextItems = [
+      ...activeFolioItems,
+      {
+        id: Date.now(),
+        desc: newCharge.desc.trim(),
+        qty: Number(newCharge.qty) || 1,
+        amount: amt,
+      },
+    ];
+    const nextFolios = {
+      ...folios,
+      [selectedBillingGuest.id]: nextItems,
+    };
+
+    const fin = getBookingFinancials(
+      selectedBillingGuest,
+      nextFolios,
+      reservations
+    );
+    const settled = fin.balance <= 0;
+
+    setFolios(nextFolios);
+    setReservations((prev) =>
+      prev.map((r) =>
+        r.id === selectedBillingGuest.id ? { ...r, payment: fin.status } : r
+      )
+    );
+    setChecklistsById((prev) => ({
       ...prev,
-      [selectedBillingGuest.id]: [
-        ...activeFolioItems,
-        {
-          id: Date.now(),
-          desc: newCharge.desc.trim(),
-          qty: Number(newCharge.qty) || 1,
-          amount: amt,
-        },
-      ],
+      [selectedBillingGuest.id]: {
+        ...(prev[selectedBillingGuest.id] || {
+          idVerified: false,
+          contactConfirmed: true,
+          paymentSettled: settled,
+          keyIssued: false,
+        }),
+        paymentSettled: settled,
+      },
     }));
     setNewCharge({ desc: "", qty: 1, amount: "" });
     setShowAddCharge(false);
   };
 
   const handleUpdateGuestField = (field, value) => {
+    if (!selectedGuestProfile) return;
+    const targetKey = getGuestKey(selectedGuestProfile);
     setReservations((prev) =>
-      prev.map((r) => (r.id === selectedGuestProfile.id ? { ...r, [field]: value } : r))
+      prev.map((r) => (getGuestKey(r) === targetKey ? { ...r, [field]: value } : r))
     );
   };
 
@@ -705,6 +1001,7 @@ const roomCounts = {
                   type="button"
                   onClick={() => {
                     setShowProfileMenu(false);
+                    setShowNotesPopover(false);
                     setIsScreenLocked(true);
                   }}
                   className={`w-full flex items-start gap-2.5 text-left px-3 py-2 rounded-xl transition-colors ${t.popoverItemHover}`}
@@ -720,6 +1017,7 @@ const roomCounts = {
                   type="button"
                   onClick={() => {
                     setShowProfileMenu(false);
+                    setShowNotesPopover(false);
                     setShowSignOutModal(true);
                   }}
                   className={`w-full flex items-start gap-2.5 text-left px-3 py-2 rounded-xl transition-colors mt-1 ${t.logoutHover}`}
@@ -737,7 +1035,10 @@ const roomCounts = {
           <Tooltip label="Account & shift options" position="top" align="left">
             <button
               type="button"
-              onClick={() => setShowProfileMenu((v) => !v)}
+              onClick={() => {
+                setShowNotesPopover(false);
+                setShowProfileMenu((v) => !v);
+              }}
               className={`w-full text-left px-3 py-2.5 rounded-xl border transition-colors flex items-center justify-between ${t.profileBtn}`}
             >
               <div className="min-w-0">
@@ -752,7 +1053,7 @@ const roomCounts = {
 
       {/* MAIN CONTENT */}
       <main className="flex-1 min-w-0 p-6 lg:p-8 overflow-y-auto">
-        <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-7 print:hidden">
+        <header className="relative z-20 flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-7 print:hidden">
           <div>
             <h2
               className={`font-luxury font-semibold text-3xl sm:text-4xl tracking-tight leading-tight ${t.heading}`}
@@ -764,7 +1065,7 @@ const roomCounts = {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="relative">
               <Search
                 className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${t.muted}`}
@@ -774,8 +1075,160 @@ const roomCounts = {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search guest, room or booking"
-                className={`w-56 sm:w-72 h-11 border rounded-xl pl-10 pr-4 text-sm outline-none transition-colors ${t.searchInput}`}
+                className={`w-56 sm:w-64 lg:w-72 h-11 border rounded-xl pl-10 pr-4 text-sm outline-none transition-colors ${t.searchInput}`}
               />
+            </div>
+
+            {/* Guest Requests Icon Button -> navigates to Guest Services */}
+            <Tooltip
+              label={
+                openRequests.length === 0
+                  ? "0 guest requests — Open Guest Services"
+                  : urgentRequestCount > 0
+                  ? `${openRequests.length} guest requests (${urgentRequestCount} urgent) — Open Guest Services`
+                  : `${openRequests.length} guest requests — Open Guest Services`
+              }
+              position="bottom"
+              align="right"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNotesPopover(false);
+                  setActiveNav("Guest Services");
+                }}
+                aria-label={`Guest requests: ${openRequests.length}`}
+                className={`relative w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                  activeNav === "Guest Services"
+                    ? "border-[#C89B4B] ring-1 ring-[#C89B4B]/40 " + t.iconBtn
+                    : t.iconBtn
+                }`}
+              >
+                <BellRing className="w-4 h-4" />
+                <span className={navBadgeClass(openRequests.length, urgentRequestCount > 0)}>
+                  {openRequests.length}
+                </span>
+              </button>
+            </Tooltip>
+
+            {/* Shift Handover Notes Icon Button + Popover */}
+            <div className="relative">
+              <Tooltip
+                label={`Shift notes (${notes.length})`}
+                position="bottom"
+                align="right"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowProfileMenu(false);
+                    setShowNotesPopover((v) => !v);
+                  }}
+                  aria-label={`Shift notes: ${notes.length}`}
+                  aria-expanded={showNotesPopover}
+                  className={`relative w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                    showNotesPopover
+                      ? "border-[#C89B4B] ring-1 ring-[#C89B4B]/40 " + t.iconBtn
+                      : t.iconBtn
+                  }`}
+                >
+                  <StickyNote className="w-4 h-4" />
+                  <span className={navBadgeClass(notes.length, false)}>
+                    {notes.length}
+                  </span>
+                </button>
+              </Tooltip>
+
+              {showNotesPopover && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setShowNotesPopover(false)}
+                  />
+                  <div
+                    role="dialog"
+                    aria-label="Shift handover notes"
+                    className={`absolute right-0 top-14 w-80 sm:w-96 max-w-[calc(100vw-2rem)] border rounded-2xl p-4 z-40 shadow-2xl ${t.popover}`}
+                  >
+                    <div className={`flex items-center justify-between gap-2 pb-3 mb-3 border-b ${t.border}`}>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <StickyNote className={`w-4 h-4 shrink-0 ${t.accentText}`} />
+                        <h3 className={`font-luxury font-semibold text-xl truncate ${t.heading}`}>
+                          Shift notes
+                        </h3>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-mono-code font-semibold border ${
+                            isDark
+                              ? "bg-white/5 border-white/15 text-slate-300"
+                              : "bg-[#F3EFE6] border-[#DCD5C9] text-slate-600"
+                          }`}
+                        >
+                          {notes.length}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowNotesPopover(false)}
+                        aria-label="Close shift notes"
+                        className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 cursor-pointer ${t.outlineBtn}`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleAddNote} className="flex gap-2 mb-3">
+                      <input
+                        type="text"
+                        autoFocus
+                        value={newNote}
+                        onChange={(e) => setNewNote(e.target.value)}
+                        placeholder="Add a note for next shift..."
+                        className={`flex-1 min-w-0 h-10 border rounded-xl px-3 text-sm outline-none ${t.input}`}
+                      />
+                      <button
+                        type="submit"
+                        disabled={!newNote.trim()}
+                        className={`h-10 px-3.5 rounded-xl inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${t.primaryBtn}`}
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        Add
+                      </button>
+                    </form>
+
+                    {notes.length === 0 ? (
+                      <p className={`text-xs py-6 text-center ${t.muted}`}>
+                        No shift notes yet. Add one above for the next shift.
+                      </p>
+                    ) : (
+                      <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
+                        {notes.map((note) => (
+                          <div
+                            key={note.id}
+                            className={`rounded-xl border p-3 flex items-start justify-between gap-2.5 ${t.cardInset}`}
+                          >
+                            <div className="min-w-0">
+                              <p className={`text-xs sm:text-sm leading-relaxed break-words ${t.bodyText}`}>
+                                {note.text}
+                              </p>
+                              <p className={`text-[11px] mt-1 ${t.muted}`}>
+                                {note.author} · {note.time}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteNote(note.id)}
+                              aria-label="Delete note"
+                              className={`p-1.5 rounded-lg shrink-0 transition-colors cursor-pointer ${t.muted} hover:text-rose-500 hover:bg-rose-500/10`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
 
             <Tooltip
@@ -787,7 +1240,7 @@ const roomCounts = {
                 type="button"
                 onClick={toggleTheme}
                 aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${t.iconBtn}`}
+                className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${t.iconBtn}`}
               >
                 {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
@@ -797,6 +1250,7 @@ const roomCounts = {
               <button
                 type="button"
                 onClick={() => {
+                  setShowNotesPopover(false);
                   setNewBooking({
                     guest: "",
                     room: "",
@@ -807,7 +1261,7 @@ const roomCounts = {
                   });
                   setShowBookingModal(true);
                 }}
-                className={`inline-flex items-center gap-1.5 h-11 text-sm px-5 rounded-xl whitespace-nowrap ${t.primaryBtn}`}
+                className={`inline-flex items-center gap-1.5 h-11 text-sm px-5 rounded-xl whitespace-nowrap cursor-pointer ${t.primaryBtn}`}
               >
                 <Plus className="w-4 h-4" />
                 New booking
@@ -830,6 +1284,7 @@ const roomCounts = {
               requestCheckIn={requestCheckIn}
               handleCheckOut={handleCheckOut}
               setActiveNav={setActiveNav}
+              setAdFilter={setAdFilter}
               isDark={isDark}
               t={t}
             />
@@ -837,15 +1292,12 @@ const roomCounts = {
 
           {activeNav === "Reservations" && (
             <ReservationsView
-              reservations={reservations}
+              reservations={syncedReservations}
               resFilter={resFilter}
               setResFilter={setResFilter}
               matchesSearch={matchesSearch}
               onSelectBooking={(id) => setDetailBookingId(id)}
-              onOpenGuestHistory={(guestKey) => {
-                setSelectedHistoryKey(guestKey);
-                setActiveNav("Guest History");
-              }}
+              onOpenGuestHistory={openGuestProfile}
               onResolveBooking={(row) => setResolvingBookingId(row.id)}
               isDark={isDark}
               t={t}
@@ -854,26 +1306,32 @@ const roomCounts = {
 
           {activeNav === "Arrivals & Departures" && (
             <ArrivalsView
-              reservations={reservations}
+              reservations={syncedReservations}
               adFilter={adFilter}
               setAdFilter={setAdFilter}
               selectedAdGuest={selectedAdGuest}
               setSelectedAdId={setSelectedAdId}
+              autoOpenAdId={autoOpenAdId}
+              onAutoOpenHandled={() => setAutoOpenAdId(null)}
               activeChecklist={activeChecklist}
               toggleChecklistItem={toggleChecklistItem}
               selectedAdBalance={selectedAdBalance}
+              checklistsById={syncedChecklistsById}
+              folios={folios}
+              staffName={staffName}
               requestCheckIn={requestCheckIn}
+              onDirectCheckIn={(id, details) => completeCheckIn(id, details)}
               handleCheckOut={handleCheckOut}
-              goToBilling={goToBilling}
+              goToBilling={(b) => goToBilling(b, "Arrivals & Departures")}
               matchesSearch={matchesSearch}
               isDark={isDark}
               t={t}
             />
           )}
 
-         {activeNav === "Room Calendar" && (
+          {activeNav === "Room Calendar" && (
             <CalendarView
-              reservations={reservations}
+              reservations={syncedReservations}
               housekeeping={housekeeping}
               calendarMonthLabel={calendarMonthLabel}
               calendarMonthOffset={calendarMonthOffset}
@@ -887,7 +1345,7 @@ const roomCounts = {
 
           {activeNav === "Guests" && (
             <GuestsView
-              reservations={reservations}
+              reservations={syncedReservations}
               guestFilter={guestFilter}
               setGuestFilter={setGuestFilter}
               selectedGuestProfile={selectedGuestProfile}
@@ -896,18 +1354,9 @@ const roomCounts = {
               setGuestSavedMsg={setGuestSavedMsg}
               handleUpdateGuestField={handleUpdateGuestField}
               matchesSearch={matchesSearch}
-              isDark={isDark}
-              t={t}
-            />
-          )}
-
-          {activeNav === "Guest History" && (
-            <GuestHistoryView
-              reservations={reservations}
-              folios={folios}
-              matchesSearch={matchesSearch}
-              initialExpandedKey={selectedHistoryKey}
-              onViewFolio={goToBilling}
+              initialOpenGuestKey={openGuestKey}
+              onAutoOpenHandled={() => setOpenGuestKey(null)}
+              onViewFolio={(booking) => goToBilling(booking, "Guests")}
               onNewBooking={openNewBookingForGuest}
               isDark={isDark}
               t={t}
@@ -916,7 +1365,7 @@ const roomCounts = {
 
           {activeNav === "Billing" && (
             <BillingView
-              reservations={reservations}
+              reservations={syncedReservations}
               folios={folios}
               selectedBillingGuest={selectedBillingGuest}
               setSelectedBillingId={setSelectedBillingId}
@@ -935,6 +1384,22 @@ const roomCounts = {
               paymentAmount={paymentAmount}
               setPaymentAmount={setPaymentAmount}
               handleRecordPayment={handleRecordPayment}
+              financials={getBookingFinancials(selectedBillingGuest, folios, reservations)}
+              policy={CHECK_IN_POLICY}
+              billingReturnTo={billingReturnTo}
+              onBackFromBilling={() => {
+                const dest = billingReturnTo || "Arrivals & Departures";
+                setBillingReturnTo(null);
+                if (dest === "Arrivals & Departures") {
+                  setSelectedAdId(selectedBillingGuest.id);
+                  setAutoOpenAdId(selectedBillingGuest.id);
+                } else if (dest === "Guests") {
+                  setOpenGuestKey(getGuestKey(selectedBillingGuest));
+                }
+                setActiveNav(dest);
+              }}
+              onProceedToCheckIn={returnFromBillingToCheckIn}
+              onProceedToCheckOut={(booking) => handleCheckOut(booking.id)}
               isDark={isDark}
               t={t}
             />
@@ -973,7 +1438,7 @@ const roomCounts = {
         <ResolveStayModal
           booking={resolvingBooking}
           alert={getStayAlert(resolvingBooking)}
-          folioBalance={getFolioTotals(resolvingBooking, folios).balance}
+          folioBalance={getBookingFinancials(resolvingBooking, folios, reservations).balance}
           onClose={() => setResolvingBookingId(null)}
           onMarkNoShow={handleMarkNoShow}
           onCancelBooking={handleCancelBooking}
@@ -993,8 +1458,10 @@ const roomCounts = {
         <ReservationDetailModal
           booking={detailBooking}
           alert={getStayAlert(detailBooking)}
-          tier={getGuestTier(reservations, detailBooking)}
+          tier={getGuestTier(syncedReservations, detailBooking)}
           folioTotals={getFolioTotals(detailBooking, folios)}
+          financials={getBookingFinancials(detailBooking, folios, reservations)}
+          policy={CHECK_IN_POLICY}
           onClose={() => setDetailBookingId(null)}
           onOpenChecklist={(booking) => {
             setAdFilter(booking.status === "Checked-In" ? "Departures" : "Arrivals");
@@ -1003,9 +1470,8 @@ const roomCounts = {
             setActiveNav("Arrivals & Departures");
           }}
           onOpenGuestHistory={(guestKey) => {
-            setSelectedHistoryKey(guestKey);
             setDetailBookingId(null);
-            setActiveNav("Guest History");
+            openGuestProfile(guestKey);
           }}
           onGoToBilling={(booking) => {
             setDetailBookingId(null);
@@ -1020,32 +1486,32 @@ const roomCounts = {
             requestCheckIn(booking);
           }}
           onCheckOut={(id) => {
-            handleCheckOut(id);
             setDetailBookingId(null);
+            handleCheckOut(id);
           }}
           isDark={isDark}
           t={t}
         />
       )}
 
-      {/* UNPAID CHECK-IN MODAL */}
-      {pendingCheckInRow && (
+      {/* BLOCKED CHECK-IN MODAL (below minimum deposit or full payment required) */}
+      {freshPendingCheckIn && pendingCheckInFin && pendingCheckInGate && (
         <ModalWrapper
-          title="Payment pending before check-in"
+          title="Payment required before check-in"
           onClose={() => setPendingCheckInRow(null)}
           t={t}
         >
           <div className="space-y-4">
             <p className={`text-sm leading-relaxed ${t.subText}`}>
-              <strong className={t.heading}>{pendingCheckInRow.guest}</strong> (
+              <strong className={t.heading}>{freshPendingCheckIn.guest}</strong> (
               <span className={`font-mono-code ${t.accentText}`}>
-                {pendingCheckInRow.room}
+                {freshPendingCheckIn.room}
               </span>
-              ) still has a balance due of{" "}
-              <span className={`font-mono-code font-semibold ${t.accentText}`}>
-                ${getFolioTotals(pendingCheckInRow, folios).balance}
+              ) is currently <strong>{pendingCheckInFin.status}</strong> (
+              <span className="font-mono-code">
+                ${pendingCheckInFin.paid} / ${pendingCheckInFin.netTotal}
               </span>
-              . Collect payment first, or check in now and settle at checkout.
+              ). {pendingCheckInGate.reason}
             </p>
             <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
               <button
@@ -1058,17 +1524,7 @@ const roomCounts = {
               <button
                 type="button"
                 onClick={() => {
-                  completeCheckIn(pendingCheckInRow.id);
-                  setPendingCheckInRow(null);
-                }}
-                className={`px-4 py-2 rounded-xl text-xs font-medium border ${t.accentOutlineBtn}`}
-              >
-                Pay at checkout
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const target = pendingCheckInRow;
+                  const target = freshPendingCheckIn;
                   setPendingCheckInRow(null);
                   goToBilling(target);
                 }}
@@ -1081,61 +1537,83 @@ const roomCounts = {
         </ModalWrapper>
       )}
 
-      {/* NEW BOOKING MODAL */}
-      {showBookingModal && (
-        <ModalWrapper title="New Walk-In Booking" onClose={() => setShowBookingModal(false)} t={t}>
-          <form onSubmit={handleCreateBooking} className="space-y-4">
-            <InputField
-              label="Guest Name"
-              value={newBooking.guest}
-              onChange={(v) => setNewBooking({ ...newBooking, guest: v })}
-              placeholder="e.g. Dara Meas"
-              required
-              t={t}
-            />
-            <InputField
-              label="Room Number"
-              value={newBooking.room}
-              onChange={(v) => setNewBooking({ ...newBooking, room: v })}
-              placeholder="e.g. V-104"
-              required
-              t={t}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <InputField
-                label="Total ($)"
-                type="number"
-                value={newBooking.total}
-                onChange={(v) => setNewBooking({ ...newBooking, total: v })}
-                t={t}
-              />
-              <div>
-                <label className={`block text-xs font-medium mb-1.5 ${t.muted}`}>Payment</label>
-                <StyledSelect
-                  value={newBooking.payment}
-                  onChange={(e) => setNewBooking({ ...newBooking, payment: e.target.value })}
-                  isDark={isDark}
-                >
-                  <option value="Paid">Paid</option>
-                  <option value="Pending">Pending</option>
-                </StyledSelect>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
+      {/* BLOCKED CHECK-OUT MODAL (strictly requires $0 balance due) */}
+      {freshPendingCheckOut && pendingCheckOutFin && (
+        <ModalWrapper
+          title="Balance due before check-out"
+          onClose={() => setPendingCheckOutRow(null)}
+          t={t}
+        >
+          <div className="space-y-4">
+            <p className={`text-sm leading-relaxed ${t.subText}`}>
+              <strong className={t.heading}>{freshPendingCheckOut.guest}</strong> (
+              <span className={`font-mono-code ${t.accentText}`}>
+                {freshPendingCheckOut.room}
+              </span>
+              ) still has a remaining balance of{" "}
+              <span className={`font-mono-code font-semibold ${t.accentText}`}>
+                ${pendingCheckOutFin.balance}
+              </span>{" "}
+              (<span className="font-mono-code">${pendingCheckOutFin.paid}</span> paid of{" "}
+              <span className="font-mono-code">${pendingCheckOutFin.netTotal}</span>). All
+              charges must be settled in full ($0 due) before check-out.
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setShowBookingModal(false)}
+                onClick={() => setPendingCheckOutRow(null)}
                 className={`px-4 py-2 rounded-xl text-xs font-medium border ${t.outlineBtn}`}
               >
                 Cancel
               </button>
-              <button type="submit" className={`px-5 py-2 rounded-xl text-xs ${t.primaryBtn}`}>
-                Save Booking
+              <button
+                type="button"
+                onClick={() => {
+                  const target = freshPendingCheckOut;
+                  setPendingCheckOutRow(null);
+                  goToBilling(target);
+                }}
+                className={`px-5 py-2 rounded-xl text-xs ${t.primaryBtn}`}
+              >
+                Collect ${pendingCheckOutFin.balance} in Billing
               </button>
             </div>
-          </form>
+          </div>
         </ModalWrapper>
       )}
+
+      {/* GUEST CHECK-IN VERIFICATION MODAL */}
+      <CheckInModal
+        booking={
+          checkInModalRow
+            ? {
+                ...checkInModalRow,
+                balanceDue: checkInModalFin?.balance ?? 0,
+              }
+            : null
+        }
+        financials={checkInModalFin}
+        policy={CHECK_IN_POLICY}
+        staffName={staffName}
+        isDark={isDark}
+        t={t}
+        onClose={() => setCheckInModalRow(null)}
+        onGoToBilling={(row) => {
+          setCheckInModalRow(null);
+          goToBilling(row);
+        }}
+        onConfirmCheckIn={(id, details) => completeCheckIn(id, details)}
+      />
+
+      {/* NEW BOOKING MODAL */}
+      <WalkInBookingModal
+        isOpen={showBookingModal}
+        onClose={() => setShowBookingModal(false)}
+        onSave={handleSaveWalkInBooking}
+        reservations={syncedReservations}
+        isDark={isDark}
+        t={t}
+      />
 
       {/* LOG REQUEST MODAL */}
       {showLogRequest && (
