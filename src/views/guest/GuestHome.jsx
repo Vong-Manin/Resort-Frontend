@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { KhmerDivider } from "../../components/common/UIPrimitives";
 import { LuxuryDateRangePicker } from "../../components/common/LuxuryDateRangePicker";
 import { HeroSection } from "./home/HeroSection";
@@ -11,10 +11,12 @@ import { ExperiencesShowcase } from "./home/ExperiencesShowcase";
 import { ArchitectureBanner } from "./home/ArchitectureBanner";
 import { ReviewsAndLocation } from "./home/ReviewsAndLocation";
 import { ReviewsModal } from "./home/ReviewsModal";
+import { resortApi } from "../../lib/api";
 
 /**
  * Editorial Home page orchestrator for Sea Breeze Resort.
- * Composes modular sections from ./home/ to isolate state and keep re-renders minimal.
+ * Shares a single reviews list across ReviewsAndLocation and ReviewsModal
+ * so new, edited, or deleted reviews appear immediately on Home.
  */
 export function GuestHome({
   t,
@@ -22,11 +24,36 @@ export function GuestHome({
   currency,
   rooms = [],
   services = [],
+  currentUser = null,
   onDetails,
   onAvailabilitySearch,
+  onRequireReviewAuth,
   navigate,
 }) {
   const [reviewsModalOpen, setReviewsModalOpen] = useState(false);
+  const [reviews, setReviews] = useState([]);
+  const [reviewsVersion, setReviewsVersion] = useState(0);
+
+  // Fetch latest reviews from MySQL via Laravel API
+  const fetchReviews = useCallback(async () => {
+    try {
+      const data = await resortApi.getReviews();
+      if (Array.isArray(data)) {
+        setReviews(data);
+        setReviewsVersion((v) => v + 1);
+      }
+    } catch (err) {
+      console.error("Failed to load reviews for Home:", err);
+    }
+  }, []);
+
+  // Load on mount and re-sync whenever ReviewsModal dispatches an update
+  useEffect(() => {
+    fetchReviews();
+    const onUpdated = () => fetchReviews();
+    window.addEventListener("sbr-reviews-updated", onUpdated);
+    return () => window.removeEventListener("sbr-reviews-updated", onUpdated);
+  }, [fetchReviews]);
 
   return (
     <div className="space-y-12 sm:space-y-16 pb-16 sm:pb-20">
@@ -43,7 +70,12 @@ export function GuestHome({
             else navigate("suites");
           }}
         />
-        <StatsBar t={t} isDark={isDark} roomsCount={rooms.length} />
+        <StatsBar
+          t={t}
+          isDark={isDark}
+          roomsCount={rooms.length}
+          reviews={reviews}
+        />
 
         {/* 3. Story Highlights & Our Story */}
         <StorySection
@@ -84,6 +116,8 @@ export function GuestHome({
         {/* 7. Guest Impressions & Kep Location */}
         <ReviewsAndLocation
           isDark={isDark}
+          reviews={reviews}
+          reviewsVersion={reviewsVersion}
           onOpenReviewsModal={() => setReviewsModalOpen(true)}
           navigate={navigate}
         />
@@ -92,6 +126,15 @@ export function GuestHome({
         <ReviewsModal
           isOpen={reviewsModalOpen}
           onClose={() => setReviewsModalOpen(false)}
+          onRequireAuth={onRequireReviewAuth}
+          currentUser={currentUser}
+          initialReviews={reviews}
+          onReviewsChange={(nextReviews) => {
+            if (Array.isArray(nextReviews)) {
+              setReviews(nextReviews);
+              setReviewsVersion((v) => v + 1);
+            }
+          }}
           isDark={isDark}
         />
       </div>

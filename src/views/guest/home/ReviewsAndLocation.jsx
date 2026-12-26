@@ -1,278 +1,285 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
-  ArrowRight,
-  Car,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Compass,
+  CheckCircle2,
   MapPin,
+  Navigation,
   Star,
 } from "lucide-react";
-import { GUEST_REVIEWS } from "../../../data/reviews";
-import { RevealOnScroll } from "../../../components/common/UIPrimitives";
+import { resortApi } from "../../../lib/api";
 
-/**
- * Paginated Verified Guest Impressions alongside the Kep Coastal Location card.
- */
-export function ReviewsAndLocation({ isDark, onOpenReviewsModal, navigate }) {
-  const [reviewPage, setReviewPage] = useState(0);
+// Build 2-letter initials safely when an API review omits `initials`
+function getInitials(name = "") {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "GU";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
-  const totalReviewPages = Math.ceil(GUEST_REVIEWS.length / 2);
-  const visibleReviews = GUEST_REVIEWS.slice(
-    reviewPage * 2,
-    reviewPage * 2 + 2
-  );
+// Sort newest reviews first so newly submitted comments appear on page 1 of Home
+function sortNewestFirst(list = []) {
+  return [...list].sort((a, b) => {
+    const aId = Number(a?.id);
+    const bId = Number(b?.id);
+    if (!Number.isNaN(aId) && !Number.isNaN(bId) && aId !== bId) {
+      return bId - aId;
+    }
+    return String(b?.created_at || "").localeCompare(
+      String(a?.created_at || ""),
+    );
+  });
+}
+
+export function ReviewsAndLocation({
+  isDark,
+  reviews: externalReviews = [],
+  reviewsVersion = 0,
+  onOpenReviewsModal,
+  navigate,
+}) {
+  const [reviews, setReviews] = useState(externalReviews);
+  const [slideIndex, setSlideIndex] = useState(0);
+
+  // Sync from API if parent hasn't passed reviews yet or on external update events
+  const refreshReviews = useCallback(async () => {
+    try {
+      const data = await resortApi.getReviews();
+      if (Array.isArray(data)) {
+        setReviews(data);
+      }
+    } catch (err) {
+      console.error("Failed to refresh ReviewsAndLocation:", err);
+    }
+  }, []);
+
+  // Mirror external reviews from GuestHome immediately
+  useEffect(() => {
+    if (Array.isArray(externalReviews)) {
+      setReviews(externalReviews);
+    }
+  }, [externalReviews]);
+
+  // Initial fetch + listen for sbr-reviews-updated dispatched by ReviewsModal
+  useEffect(() => {
+    if (!externalReviews || externalReviews.length === 0) {
+      refreshReviews();
+    }
+    const onUpdated = () => refreshReviews();
+    window.addEventListener("sbr-reviews-updated", onUpdated);
+    return () => window.removeEventListener("sbr-reviews-updated", onUpdated);
+  }, [externalReviews, refreshReviews]);
+
+  // Reset to page 1 whenever reviews are created/updated/deleted
+  useEffect(() => {
+    setSlideIndex(0);
+  }, [reviewsVersion]);
+
+  const orderedReviews = useMemo(() => sortNewestFirst(reviews), [reviews]);
+
+  const totalCount = orderedReviews.length;
+  const averageRating = totalCount
+    ? (
+        orderedReviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) /
+        totalCount
+      ).toFixed(2)
+    : "5.00";
+
+  // Pair reviews into 2-card carousel pages
+  const pages = useMemo(() => {
+    if (orderedReviews.length === 0) return [];
+    const chunks = [];
+    for (let i = 0; i < orderedReviews.length; i += 2) {
+      chunks.push(orderedReviews.slice(i, i + 2));
+    }
+    return chunks;
+  }, [orderedReviews]);
+
+  // Keep slideIndex valid after deletions
+  useEffect(() => {
+    if (pages.length > 0 && slideIndex >= pages.length) {
+      setSlideIndex(0);
+    }
+  }, [pages.length, slideIndex]);
+
+  const currentPair = pages[slideIndex] || [];
 
   return (
-    <section
-      id="home-reviews"
-      className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 scroll-mt-24"
-    >
-      {/* Verified Guest Reflections */}
-      <RevealOnScroll delay={60} className="lg:col-span-7">
-        <div
-          className={`h-full p-5 sm:p-7 rounded-3xl border flex flex-col justify-between gap-5 ${
-            isDark
-              ? "bg-[#111c21] border-white/[0.08]"
-              : "bg-white border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)]"
-          }`}
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#C89B4B]">
-                Verified Guest Reflections
-              </span>
-              <h3 className="font-luxury text-2xl sm:text-3xl font-normal mt-0.5">
-                Guest Impressions
-              </h3>
-            </div>
-            <div
-              className={`inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full border text-xs font-semibold ${
-                isDark
-                  ? "bg-[#0b1215] border-white/10 text-slate-200"
-                  : "bg-[#FAF8F5] border-[#E5DFD5] text-[#102A34]"
-              }`}
-            >
-              <Star className="w-3.5 h-3.5 fill-[#C89B4B] text-[#C89B4B]" />
-              <span className="font-mono-code font-bold">4.96</span>
-              <span className="opacity-40">·</span>
-              <span className="opacity-80">128 Reviews</span>
-            </div>
+    <section id="home-reviews" className="space-y-10">
+      {/* Guest Impressions Carousel */}
+      <div
+        className={`rounded-3xl border p-6 sm:p-8 space-y-6 ${
+          isDark ? "bg-[#111c21] border-white/10" : "bg-white border-[#E5DFD5]"
+        }`}
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C89B4B]">
+              Verified Guest Reflections
+            </span>
+            <h2 className="font-luxury text-3xl sm:text-4xl font-semibold mt-1">
+              Guest Impressions
+            </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {visibleReviews.map((rev) => (
-              <div
-                key={rev.id}
-                className={`relative overflow-hidden p-4 sm:p-5 rounded-2xl border border-l-2 border-l-[#C89B4B] flex flex-col justify-between gap-4 ${
-                  isDark
-                    ? "bg-[#0b1215] border-white/[0.06]"
-                    : "bg-[#FAF8F5] border-[#EAE4DA]"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="font-luxury text-7xl leading-none text-[#c9a96e]/20 select-none pointer-events-none absolute -top-1 right-3"
-                >
-                  “
-                </span>
-                <div className="relative z-10 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex gap-0.5 text-[#C89B4B]">
-                      {Array.from({ length: rev.rating }).map((_, i) => (
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <Star className="w-4 h-4 fill-[#C89B4B] text-[#C89B4B]" />
+            <span className="font-mono-code text-[#C89B4B]">
+              {averageRating}
+            </span>
+            <span className="opacity-60">·</span>
+            <span>{totalCount} Reviews</span>
+          </div>
+        </div>
+
+        {/* Active 2-card slide */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {currentPair.map((rev, idx) => (
+            <article
+              key={rev.id ?? `${slideIndex}-${idx}`}
+              className={`p-5 sm:p-6 rounded-2xl border flex flex-col justify-between gap-4 ${
+                isDark
+                  ? "bg-[#0b1215] border-white/10"
+                  : "bg-[#FAF8F5] border-[#E5DFD5]"
+              }`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex gap-0.5 text-[#C89B4B]">
+                    {Array.from({ length: Number(rev.rating) || 5 }).map(
+                      (_, sIdx) => (
                         <Star
-                          key={i}
+                          key={sIdx}
                           className="w-3.5 h-3.5 fill-[#C89B4B]"
                         />
-                      ))}
-                    </div>
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                        isDark
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-emerald-50 text-emerald-800 border border-emerald-200/70"
-                      }`}
-                    >
-                      <CheckCircle2 className="w-3 h-3" /> Verified Stay
-                    </span>
+                      ),
+                    )}
                   </div>
-                  <p className="text-[13.5px] leading-relaxed opacity-90">
-                    “{rev.quote}”
-                  </p>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-500">
+                    <CheckCircle2 className="w-3 h-3" /> Verified Stay
+                  </span>
                 </div>
-                <div className="relative z-10 flex items-center gap-3 pt-3 border-t border-slate-500/10">
+                <p className="text-sm leading-relaxed opacity-90">
+                  “{rev.quote}”
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 pt-3 border-t border-slate-500/15">
+                {rev.avatar ? (
+                  <img
+                    src={rev.avatar}
+                    alt={rev.author}
+                    className="w-9 h-9 rounded-full object-cover shrink-0 border border-[#C89B4B]/40"
+                  />
+                ) : (
                   <div
                     className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold font-mono-code shrink-0 ${
                       isDark
-                        ? "bg-[#C89B4B]/20 text-[#E5C17B] border border-[#C89B4B]/30"
+                        ? "bg-[#C89B4B]/20 text-[#E5C17B]"
                         : "bg-[#102A34] text-[#F1D399]"
                     }`}
                   >
-                    {rev.initials}
+                    {rev.initials || getInitials(rev.author)}
                   </div>
-                  <div className="text-xs min-w-0">
-                    <div className="font-bold truncate">{rev.author}</div>
-                    <div className="opacity-65 truncate">
-                      {rev.country} · {rev.suite}
-                    </div>
+                )}
+                <div className="text-xs min-w-0">
+                  <div className="font-bold truncate">{rev.author}</div>
+                  <div className="opacity-70 truncate">
+                    {rev.country} · {rev.suite}
                   </div>
                 </div>
               </div>
-            ))}
-          </div>
+            </article>
+          ))}
+        </div>
 
-          <div className="pt-2 border-t border-slate-500/10 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setReviewPage(
-                    (p) => (p - 1 + totalReviewPages) % totalReviewPages
-                  )
-                }
-                aria-label="Previous reviews"
-                className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
-                  isDark
-                    ? "bg-[#0b1215] border-white/15 text-slate-200 hover:border-[#d4b475] hover:text-[#d4b475]"
-                    : "bg-[#FAF8F5] border-stone-200 text-[#102A34] hover:border-[#c9a96e] hover:text-[#c9a96e]"
-                }`}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="text-xs font-mono-code font-semibold px-1.5 opacity-80">
-                {reviewPage + 1} / {totalReviewPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setReviewPage((p) => (p + 1) % totalReviewPages)}
-                aria-label="Next reviews"
-                className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
-                  isDark
-                    ? "bg-[#0b1215] border-white/15 text-slate-200 hover:border-[#d4b475] hover:text-[#d4b475]"
-                    : "bg-[#FAF8F5] border-stone-200 text-[#102A34] hover:border-[#c9a96e] hover:text-[#c9a96e]"
-                }`}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
+        {/* Carousel controls & Read All modal trigger */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={onOpenReviewsModal}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#C89B4B] hover:text-[#b48636] transition-colors cursor-pointer"
+              disabled={pages.length <= 1}
+              onClick={() =>
+                setSlideIndex(
+                  (prev) => (prev - 1 + pages.length) % pages.length,
+                )
+              }
+              aria-label="Previous reviews"
+              className="w-9 h-9 rounded-full border border-[#C89B4B]/40 flex items-center justify-center hover:bg-[#C89B4B]/15 disabled:opacity-40 cursor-pointer"
             >
-              <span>Read All 128 Reviews</span>
-              <ArrowRight className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="text-xs font-mono-code px-2">
+              {pages.length ? `${slideIndex + 1} / ${pages.length}` : "0 / 0"}
+            </span>
+            <button
+              type="button"
+              disabled={pages.length <= 1}
+              onClick={() => setSlideIndex((prev) => (prev + 1) % pages.length)}
+              aria-label="Next reviews"
+              className="w-9 h-9 rounded-full border border-[#C89B4B]/40 flex items-center justify-center hover:bg-[#C89B4B]/15 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
-        </div>
-      </RevealOnScroll>
 
-      {/* Kep Coastal Location Card */}
-      <RevealOnScroll delay={160} className="lg:col-span-5">
-        <div
-          className={`h-full p-5 sm:p-7 rounded-3xl border flex flex-col justify-between gap-5 ${
-            isDark
-              ? "bg-[#111c21] border-white/[0.08]"
-              : "bg-white border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)]"
-          }`}
-        >
-          <div className="space-y-4">
-            <div>
-              <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#C89B4B]">
-                Coastal Location
-              </span>
-              <h3 className="font-luxury text-2xl sm:text-3xl font-normal mt-0.5">
-                Krabey Coastal Road, Kep
-              </h3>
-              <p
-                className={`text-sm mt-1.5 leading-relaxed ${
-                  isDark ? "text-slate-300" : "text-[#4A5560]"
-                }`}
-              >
-                Set along a secluded 140-meter limestone headland overlooking
-                Koh Tonsay and the calm waters of Kep Bay.
-              </p>
-            </div>
-            <div
-              className={`divide-y rounded-2xl border px-3.5 sm:px-4 ${
-                isDark
-                  ? "bg-[#0b1215]/70 border-white/[0.06] divide-white/[0.06]"
-                  : "bg-[#FAF8F5] border-[#EAE4DA] divide-[#EAE4DA]"
-              }`}
-            >
-              {[
-                {
-                  icon: Compass,
-                  time: "10 min",
-                  label: "Kep Crab Market & Sailing Club",
-                },
-                {
-                  icon: Clock,
-                  time: "35 min",
-                  label: "Kampot Rail Station",
-                },
-                {
-                  icon: Car,
-                  time: "Daily",
-                  label:
-                    "Private SUV Airport Transfer (Phnom Penh / Sihanoukville)",
-                },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={item.label}
-                    className="py-3 flex items-center gap-3 text-xs"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-[#C89B4B]/15 text-[#C89B4B] flex items-center justify-center shrink-0">
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <span className="font-mono-code font-bold text-[#C89B4B] w-12 sm:w-14 shrink-0">
-                      {item.time}
-                    </span>
-                    <span
-                      className={isDark ? "text-slate-200" : "text-[#2C363F]"}
-                    >
-                      {item.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div
-            className={`mt-auto p-3.5 sm:p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-              isDark
-                ? "bg-[#0b1215] border-white/10"
-                : "bg-[#FAF8F5] border-[#E5DFD5]"
-            }`}
+          <button
+            type="button"
+            onClick={onOpenReviewsModal}
+            className="text-xs font-bold text-[#C89B4B] hover:underline cursor-pointer"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#C89B4B]/15 text-[#C89B4B] flex items-center justify-center shrink-0">
-                <MapPin className="w-5 h-5" />
-              </div>
-              <div className="text-xs min-w-0">
-                <div className="font-bold font-mono-code truncate">
-                  10.4833° N, 104.3167° E
-                </div>
-                <div className="opacity-70">Direct Beachfront Access</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate("contact")}
-              className="w-full sm:w-auto h-9 px-4 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold cursor-pointer transition-colors shrink-0"
-            >
-              Directions
-            </button>
-          </div>
+            Read All {totalCount} Reviews →
+          </button>
         </div>
-      </RevealOnScroll>
+      </div>
+
+      {/* Coastal Location & Map */}
+      <div
+        id="home-location"
+        className={`rounded-3xl border overflow-hidden grid grid-cols-1 lg:grid-cols-12 ${
+          isDark ? "bg-[#111c21] border-white/10" : "bg-white border-[#E5DFD5]"
+        }`}
+      >
+        <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-5">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#C89B4B]">
+              <MapPin className="w-4 h-4" />
+              <span>Coastal Location</span>
+            </div>
+            <h3 className="font-luxury text-2xl sm:text-3xl font-semibold">
+              Krabey Coastal Road, Kep
+            </h3>
+            <p className="text-sm opacity-75 leading-relaxed">
+              Direct beachfront access along Kep Bay, minutes from the Kep Crab
+              Market and private boat piers to Koh Tonsay.
+            </p>
+          </div>
+
+          {typeof navigate === "function" && (
+            <div>
+              <button
+                type="button"
+                onClick={() => navigate("contact")}
+                className="h-10 px-4 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Navigation className="w-3.5 h-3.5" />
+                <span>Directions</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="lg:col-span-7 min-h-[260px] lg:min-h-[320px]">
+          <iframe
+            title="Sea Breeze Resort Kep Bay Map"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=104.295%2C10.465%2C104.355%2C10.505&layer=mapnik&marker=10.482%2C104.325"
+            className="w-full h-full border-0"
+            loading="lazy"
+          />
+        </div>
+      </div>
     </section>
   );
 }

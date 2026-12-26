@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Shared modern top navigation header for Sea Breeze Resort.
@@ -6,10 +6,11 @@
  * - Zero right-edge clipping on small phones (compact logo, sm: tagline, tighter mobile controls)
  * - Constant h-20 sticky container (zero scroll-threshold layout shift / flicker)
  * - Sliding gold active pill indicator + Home Quick-Jump menu
+ * - Displays user avatar image (from Cloudinary/Google) with initials fallback
  */
 
 // === SECTION 1: IMPORTS ===
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   Globe,
@@ -20,9 +21,9 @@ import {
   Settings,
   User,
   X,
-} from 'lucide-react';
-import { LanguageAndThemeBar } from '../common/LanguageAndThemeBar';
-import { NotificationBellMenu } from '../common/NotificationBellMenu';
+} from "lucide-react";
+import { LanguageAndThemeBar } from "../common/LanguageAndThemeBar";
+import { NotificationBellMenu } from "../common/NotificationBellMenu";
 
 // === SECTION 2: SITE HEADER COMPONENT ===
 export function SiteHeader({
@@ -70,55 +71,56 @@ export function SiteHeader({
       }
     };
     const onEsc = (e) => {
-      if (e.key === 'Escape') setPrefsOpen(false);
+      if (e.key === "Escape") setPrefsOpen(false);
     };
-    document.addEventListener('mousedown', onOutside);
-    document.addEventListener('keydown', onEsc);
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onEsc);
     return () => {
-      document.removeEventListener('mousedown', onOutside);
-      document.removeEventListener('keydown', onEsc);
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onEsc);
     };
   }, [prefsOpen]);
 
+  // Navigate to a specific section inside the Guest Account portal
   const goToAccountSection = (section) => {
     setProfileOpen(false);
     if (onOpenAccountSection) {
       onOpenAccountSection(section);
     } else {
-      navigate('account');
+      navigate("account");
     }
   };
 
   // --- 2B. Theme Surface Tokens ---
   const islandScrolledCls = isDark
-    ? 'bg-[#111c21] border-white/20 shadow-[0_8px_28px_rgba(0,0,0,0.45)]'
-    : 'bg-white border-stone-200 shadow-[0_8px_28px_rgba(15,23,42,0.10)]';
+    ? "bg-[#111c21] border-white/20 shadow-[0_8px_28px_rgba(0,0,0,0.45)]"
+    : "bg-white border-stone-200 shadow-[0_8px_28px_rgba(15,23,42,0.10)]";
 
-  const islandIdleCls = 'bg-transparent border-transparent shadow-none';
+  const islandIdleCls = "bg-transparent border-transparent shadow-none";
 
   const navBarCls = isScrolled
     ? islandScrolledCls
     : isDark
-    ? 'bg-[#132026] border-white/10 shadow-sm'
-    : 'bg-white border-stone-200/80 shadow-sm';
+      ? "bg-[#132026] border-white/10 shadow-sm"
+      : "bg-white border-stone-200/80 shadow-sm";
 
   const dropdownSurfaceCls = isDark
-    ? 'bg-[#0f1c22] border-[#d4b475]/30 text-slate-100'
-    : 'bg-[#faf7f0] border-[#c9a96e]/40 text-[#182026]';
+    ? "bg-[#0f1c22] border-[#d4b475]/30 text-slate-100"
+    : "bg-[#faf7f0] border-[#c9a96e]/40 text-[#182026]";
 
   const controlBtnCls = isDark
-    ? 'bg-[#111c21] border-white/20 text-slate-100 hover:border-[#C89B4B]'
-    : 'bg-white border-[#DCD5C9] text-[#102A34] hover:border-[#C89B4B]';
+    ? "bg-[#111c21] border-white/20 text-slate-100 hover:border-[#C89B4B]"
+    : "bg-white border-[#DCD5C9] text-[#102A34] hover:border-[#C89B4B]";
 
   // === SECTION 3: HEADER RENDER ===
   return (
     <header
       className={`sticky top-0 z-40 h-16 sm:h-20 overflow-visible transition-[background-color,border-color] duration-300 ${
         isScrolled
-          ? 'bg-transparent border-b border-transparent pointer-events-none'
+          ? "bg-transparent border-b border-transparent pointer-events-none"
           : isDark
-          ? 'bg-[#0b1215] border-b border-white/10'
-          : 'bg-[#FAF8F5] border-b border-[#E5DFD5]'
+            ? "bg-[#0b1215] border-b border-white/10"
+            : "bg-[#FAF8F5] border-b border-[#E5DFD5]"
       }`}
     >
       <div className="max-w-[1400px] h-full mx-auto px-2.5 sm:px-5 lg:px-6 xl:px-10 flex items-center justify-between gap-1.5 sm:gap-2 xl:gap-4">
@@ -130,7 +132,7 @@ export function SiteHeader({
         >
           <button
             type="button"
-            onClick={() => navigate('home')}
+            onClick={() => navigate("home")}
             className="flex items-center gap-2 sm:gap-2.5 xl:gap-3 min-w-0 cursor-pointer text-left rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60"
           >
             <div className="w-9 h-9 sm:w-11 sm:h-11 xl:w-14 xl:h-14 rounded-full overflow-hidden shrink-0 ring-1 ring-[#C89B4B]/50 bg-[#FAF8F5] shadow-sm">
@@ -143,7 +145,7 @@ export function SiteHeader({
             <div className="min-w-0">
               <div
                 className={`font-luxury text-base sm:text-xl xl:text-2xl font-semibold leading-none truncate ${
-                  isDark ? 'text-white' : 'text-[#102A34]'
+                  isDark ? "text-white" : "text-[#102A34]"
                 }`}
               >
                 {t.brand}
@@ -175,12 +177,12 @@ export function SiteHeader({
           {navLinks.map((lk) => {
             const active = activeNavId === lk.id;
             const linkTextClass = active
-              ? 'text-[#0b1215] font-bold'
+              ? "text-[#0b1215] font-bold"
               : isDark
-              ? 'text-slate-200 hover:text-white'
-              : 'text-[#182026] hover:text-[#102A34]';
+                ? "text-slate-200 hover:text-white"
+                : "text-[#182026] hover:text-[#102A34]";
 
-            if (lk.id === 'home') {
+            if (lk.id === "home") {
               return (
                 <div key={lk.id} className="relative group/home shrink-0">
                   <button
@@ -188,7 +190,7 @@ export function SiteHeader({
                       navBtnRefs.current[lk.id] = el;
                     }}
                     type="button"
-                    onClick={() => navigate('home')}
+                    onClick={() => navigate("home")}
                     className={`relative z-10 px-2.5 xl:px-4 py-2 rounded-full text-[12px] xl:text-[14px] font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${linkTextClass}`}
                   >
                     <span>{lk.label}</span>
@@ -206,7 +208,9 @@ export function SiteHeader({
                   {/* Home Quick-Jump Dropdown */}
                   {active && (
                     <div className="absolute left-0 top-full pt-2.5 w-64 opacity-0 invisible translate-y-1 group-hover/home:opacity-100 group-hover/home:visible group-hover/home:translate-y-0 transition-all duration-200 z-50">
-                      <div className={`rounded-2xl p-3 border shadow-2xl ${dropdownSurfaceCls}`}>
+                      <div
+                        className={`rounded-2xl p-3 border shadow-2xl ${dropdownSurfaceCls}`}
+                      >
                         <div className="px-3.5 pb-2.5 mb-2 border-b border-[#c9a96e]/20 text-[10px] font-bold uppercase tracking-[0.2em] text-[#C89B4B]">
                           Quick Jump · Home
                         </div>
@@ -218,8 +222,8 @@ export function SiteHeader({
                               onClick={() => jumpToHomeSection(sec.id)}
                               className={`group/item w-full px-3.5 py-2.5 rounded-xl text-left text-xs font-semibold flex items-center gap-2.5 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${
                                 isDark
-                                  ? 'text-slate-200 hover:bg-[#c9a96e]/20 hover:text-[#d4b475]'
-                                  : 'text-[#182026] hover:bg-[#c9a96e]/10 hover:text-[#9a7836]'
+                                  ? "text-slate-200 hover:bg-[#c9a96e]/20 hover:text-[#d4b475]"
+                                  : "text-[#182026] hover:bg-[#c9a96e]/10 hover:text-[#9a7836]"
                               }`}
                             >
                               <span
@@ -279,7 +283,10 @@ export function SiteHeader({
           </div>
 
           {/* Compact Preferences popover for lg (1024px–1279px) */}
-          <div ref={prefsRef} className="relative hidden lg:flex xl:hidden shrink-0">
+          <div
+            ref={prefsRef}
+            className="relative hidden lg:flex xl:hidden shrink-0"
+          >
             <button
               type="button"
               onClick={() => setPrefsOpen((o) => !o)}
@@ -309,6 +316,7 @@ export function SiteHeader({
             )}
           </div>
 
+          {/* Notification Bell Dropdown */}
           <NotificationBellMenu
             notifications={notifications}
             onMarkRead={onMarkNotificationsRead}
@@ -320,16 +328,17 @@ export function SiteHeader({
           {/* Primary Book Now CTA (shown from md+ so sm tablets & phones stay uncluttered) */}
           <button
             type="button"
-            onClick={() => navigate('suites')}
+            onClick={() => navigate("suites")}
             className="hidden md:inline-flex items-center justify-center h-9 sm:h-10 px-3.5 xl:px-5 rounded-full bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold tracking-wide shadow-sm cursor-pointer transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60"
           >
-            {t.nav.bookNow || 'Book Now'}
+            {t.nav.bookNow || "Book Now"}
           </button>
 
-          {currentUser?.role === 'owner' && (
+          {/* Quick Owner Console button (visible only to owners) */}
+          {currentUser?.role === "owner" && (
             <button
               type="button"
-              onClick={() => onSwitchPortal('owner')}
+              onClick={() => onSwitchPortal("owner")}
               title="Owner Console"
               className="h-9 sm:h-10 px-2.5 sm:px-3 xl:px-3.5 rounded-full bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] border border-[#C89B4B]/40 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
             >
@@ -338,6 +347,7 @@ export function SiteHeader({
             </button>
           )}
 
+          {/* Authenticated User Profile Button & Dropdown Menu */}
           {currentUser ? (
             <div ref={profileRef} className="relative shrink-0">
               <button
@@ -346,15 +356,25 @@ export function SiteHeader({
                 aria-expanded={profileOpen}
                 className={`h-9 sm:h-10 pl-1 sm:pl-1.5 pr-2 sm:pr-2.5 xl:pr-3 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 xl:gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${controlBtnCls}`}
               >
-                <span className="w-7 h-7 rounded-full bg-[#102A34] text-[#F1D399] font-mono-code text-[11px] font-bold flex items-center justify-center uppercase shrink-0">
-                  {(currentUser.name || 'G').slice(0, 2)}
-                </span>
+                {/* User Avatar in Header Button (falls back to 2-letter initials) */}
+                {currentUser.avatar ? (
+                  <img
+                    src={currentUser.avatar}
+                    alt={currentUser.name || "Profile"}
+                    referrerPolicy="no-referrer"
+                    className="w-7 h-7 rounded-full object-cover border border-[#C89B4B]/60 shrink-0"
+                  />
+                ) : (
+                  <span className="w-7 h-7 rounded-full bg-[#102A34] text-[#F1D399] font-mono-code text-[11px] font-bold flex items-center justify-center uppercase shrink-0">
+                    {(currentUser.name || "G").slice(0, 2)}
+                  </span>
+                )}
                 <span className="hidden sm:inline max-w-[68px] xl:max-w-[100px] truncate">
                   {currentUser.name}
                 </span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 opacity-70 shrink-0 transition-transform duration-200 ${
-                    profileOpen ? 'rotate-180' : ''
+                    profileOpen ? "rotate-180" : ""
                   }`}
                 />
               </button>
@@ -364,28 +384,48 @@ export function SiteHeader({
                   role="menu"
                   className={`absolute right-0 top-full mt-2.5 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border shadow-2xl z-50 overflow-hidden ${dropdownSurfaceCls}`}
                 >
-                  <div className="px-4 py-3.5 border-b border-[#c9a96e]/20">
-                    <div className="text-sm font-bold truncate">{currentUser.name}</div>
-                    <div className="text-[11px] opacity-70 truncate">{currentUser.email}</div>
-                    <span
-                      className={`inline-block mt-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#c9a96e]/20 ${
-                        isDark ? 'text-[#d4b475]' : 'text-[#9a7836]'
-                      }`}
-                    >
-                      {currentUser.role === 'owner'
-                        ? 'Managing Owner'
-                        : currentUser.role === 'admin'
-                        ? 'Front Desk'
-                        : 'Guest Member'}
-                    </span>
+                  {/* Profile Dropdown Header with Avatar */}
+                  <div className="px-4 py-3.5 border-b border-[#c9a96e]/20 flex items-center gap-3">
+                    {currentUser.avatar ? (
+                      <img
+                        src={currentUser.avatar}
+                        alt={currentUser.name || "Profile"}
+                        referrerPolicy="no-referrer"
+                        className="w-10 h-10 rounded-full object-cover border border-[#C89B4B]/60 shrink-0"
+                      />
+                    ) : (
+                      <span className="w-10 h-10 rounded-full bg-[#102A34] text-[#F1D399] font-mono-code text-xs font-bold flex items-center justify-center uppercase shrink-0">
+                        {(currentUser.name || "G").slice(0, 2)}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold truncate">
+                        {currentUser.name}
+                      </div>
+                      <div className="text-[11px] opacity-70 truncate">
+                        {currentUser.email}
+                      </div>
+                      <span
+                        className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#c9a96e]/20 ${
+                          isDark ? "text-[#d4b475]" : "text-[#9a7836]"
+                        }`}
+                      >
+                        {currentUser.role === "owner"
+                          ? "Managing Owner"
+                          : currentUser.role === "admin"
+                            ? "Front Desk"
+                            : "Guest Member"}
+                      </span>
+                    </div>
                   </div>
 
+                  {/* Account Menu Links */}
                   <div className="p-2 space-y-0.5 text-xs font-semibold">
                     <button
                       type="button"
-                      onClick={() => goToAccountSection('stays')}
+                      onClick={() => goToAccountSection("stays")}
                       className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${
-                        isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/10'
+                        isDark ? "hover:bg-white/10" : "hover:bg-[#c9a96e]/10"
                       }`}
                     >
                       <User className="w-4 h-4 text-[#C89B4B]" />
@@ -394,9 +434,9 @@ export function SiteHeader({
 
                     <button
                       type="button"
-                      onClick={() => goToAccountSection('wishlist')}
+                      onClick={() => goToAccountSection("wishlist")}
                       className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between cursor-pointer transition-colors ${
-                        isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/10'
+                        isDark ? "hover:bg-white/10" : "hover:bg-[#c9a96e]/10"
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
@@ -410,24 +450,24 @@ export function SiteHeader({
 
                     <button
                       type="button"
-                      onClick={() => goToAccountSection('profile')}
+                      onClick={() => goToAccountSection("profile")}
                       className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${
-                        isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/10'
+                        isDark ? "hover:bg-white/10" : "hover:bg-[#c9a96e]/10"
                       }`}
                     >
                       <Settings className="w-4 h-4 text-[#C89B4B]" />
                       <span>My Profile &amp; Settings</span>
                     </button>
 
-                    {currentUser.role === 'owner' && (
+                    {currentUser.role === "owner" && (
                       <button
                         type="button"
                         onClick={() => {
                           setProfileOpen(false);
-                          onSwitchPortal('owner');
+                          onSwitchPortal("owner");
                         }}
                         className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${
-                          isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/10'
+                          isDark ? "hover:bg-white/10" : "hover:bg-[#c9a96e]/10"
                         }`}
                       >
                         <LayoutDashboard className="w-4 h-4 text-[#C89B4B]" />
@@ -435,15 +475,15 @@ export function SiteHeader({
                       </button>
                     )}
 
-                    {currentUser.role === 'admin' && (
+                    {currentUser.role === "admin" && (
                       <button
                         type="button"
                         onClick={() => {
                           setProfileOpen(false);
-                          onSwitchPortal('admin');
+                          onSwitchPortal("admin");
                         }}
                         className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors ${
-                          isDark ? 'hover:bg-white/10' : 'hover:bg-[#c9a96e]/10'
+                          isDark ? "hover:bg-white/10" : "hover:bg-[#c9a96e]/10"
                         }`}
                       >
                         <LayoutDashboard className="w-4 h-4 text-teal-400" />
@@ -452,6 +492,7 @@ export function SiteHeader({
                     )}
                   </div>
 
+                  {/* Sign Out Button */}
                   <div className="p-2 border-t border-[#c9a96e]/20">
                     <button
                       type="button"
@@ -461,8 +502,8 @@ export function SiteHeader({
                       }}
                       className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-bold cursor-pointer transition-colors ${
                         isDark
-                          ? 'text-rose-400 hover:bg-rose-500/10'
-                          : 'text-rose-600 hover:bg-rose-50'
+                          ? "text-rose-400 hover:bg-rose-500/10"
+                          : "text-rose-600 hover:bg-rose-50"
                       }`}
                     >
                       <LogOut className="w-4 h-4" />
@@ -491,7 +532,11 @@ export function SiteHeader({
             aria-expanded={mobileMenu}
             className={`lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${controlBtnCls}`}
           >
-            {mobileMenu ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            {mobileMenu ? (
+              <X className="w-4 h-4" />
+            ) : (
+              <Menu className="w-4 h-4" />
+            )}
           </button>
         </div>
       </div>
@@ -501,8 +546,8 @@ export function SiteHeader({
         <div
           className={`pointer-events-auto lg:hidden border-b px-4 sm:px-6 py-5 space-y-5 max-h-[calc(100vh-4rem)] sm:max-h-[calc(100vh-5rem)] overflow-y-auto shadow-2xl ${
             isDark
-              ? 'bg-[#0b1215] border-white/10 text-slate-100'
-              : 'bg-[#FAF8F5] border-stone-200/80 text-[#182026]'
+              ? "bg-[#0b1215] border-white/10 text-slate-100"
+              : "bg-[#FAF8F5] border-stone-200/80 text-[#182026]"
           }`}
         >
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -516,11 +561,11 @@ export function SiteHeader({
                   className={`px-3.5 py-2.5 rounded-xl text-left text-sm font-semibold border transition-colors cursor-pointer ${
                     active
                       ? isDark
-                        ? 'bg-[#d4b475] text-[#0b1215] border-[#d4b475]'
-                        : 'bg-[#102A34] text-white border-[#102A34]'
+                        ? "bg-[#d4b475] text-[#0b1215] border-[#d4b475]"
+                        : "bg-[#102A34] text-white border-[#102A34]"
                       : isDark
-                      ? 'bg-[#111c21] border-white/10 text-slate-200'
-                      : 'bg-white border-stone-200/80 text-[#182026]'
+                        ? "bg-[#111c21] border-white/10 text-slate-200"
+                        : "bg-white border-stone-200/80 text-[#182026]"
                   }`}
                 >
                   {lk.label}
@@ -533,11 +578,11 @@ export function SiteHeader({
             type="button"
             onClick={() => {
               setMobileMenu(false);
-              navigate('suites');
+              navigate("suites");
             }}
             className="w-full h-11 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
           >
-            {t.nav.bookNow || 'Book Now'}
+            {t.nav.bookNow || "Book Now"}
           </button>
 
           <div className="pt-3 border-t border-slate-500/20 space-y-2.5">
@@ -552,8 +597,8 @@ export function SiteHeader({
                   onClick={() => jumpToHomeSection(sec.id)}
                   className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
                     isDark
-                      ? 'bg-[#111c21] border-white/10 text-slate-200 hover:border-[#d4b475]'
-                      : 'bg-white border-stone-200 text-[#182026] hover:border-[#c9a96e]'
+                      ? "bg-[#111c21] border-white/10 text-slate-200 hover:border-[#d4b475]"
+                      : "bg-white border-stone-200 text-[#182026] hover:border-[#c9a96e]"
                   }`}
                 >
                   {sec.label}

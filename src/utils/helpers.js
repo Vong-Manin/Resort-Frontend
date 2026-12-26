@@ -3,7 +3,7 @@
  * CSV reporting, official printable receipt generation, and safe image URL resolution.
  */
 
-export const RESORT_TODAY_ISO = '2026-12-17';
+export const RESORT_TODAY_ISO = toIsoDate(new Date());
 export const USD_TO_KHR = 4100;
 
 /**

@@ -6,6 +6,9 @@
  */
 
 import React, { useState, useMemo, useRef } from 'react';
+import { CalendarDays, Pencil, Users, X } from 'lucide-react';
+import { hasBookingOverlap } from '../../utils/helpers';
+import { LuxuryDateRangePicker } from '../../components/common/LuxuryDateRangePicker';
 import { DEFAULT_FILTERS, applySuiteFilters } from './suites/suitesConfig';
 import { SuitesHero } from './suites/SuitesHero';
 import { SuitesFilterSidebar } from './suites/SuitesFilterSidebar';
@@ -16,19 +19,44 @@ export function GuestSuites({
   isDark,
   currency,
   rooms = [],
+  reservations = [],
   favs = [],
   compareIds = [],
+  searchCriteria = null,
+  onUpdateSearch,
+  onClearSearch,
   onToggleFav,
   onToggleCompare,
   onDetails,
   onReserve,
 }) {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [editDatesOpen, setEditDatesOpen] = useState(false);
   const resultsRef = useRef(null);
 
+  const totalGuests = searchCriteria
+    ? (searchCriteria.adults || 0) + (searchCriteria.children || 0)
+    : 0;
+
+  // 1. Filter by Check-In/Check-Out overlap & Guest capacity
+  const availableRooms = useMemo(() => {
+    if (!searchCriteria) return rooms;
+    return rooms.filter((room) => {
+      const fitsGuests = (room.capacity ?? 2) >= totalGuests;
+      const isBooked = hasBookingOverlap(
+        reservations,
+        room.number,
+        searchCriteria.checkIn,
+        searchCriteria.checkOut
+      );
+      return fitsGuests && !isBooked;
+    });
+  }, [rooms, reservations, searchCriteria, totalGuests]);
+
+  // 2. Apply sidebar filters on top of available rooms
   const filteredRooms = useMemo(
-    () => applySuiteFilters(rooms, filters),
-    [rooms, filters]
+    () => applySuiteFilters(availableRooms, filters),
+    [availableRooms, filters]
   );
 
   const hasActiveFilter =
@@ -37,7 +65,7 @@ export function GuestSuites({
     filters.budget !== 'any' ||
     filters.sort !== 'featured';
 
-  const filterKey = `${filters.tier}-${filters.beds}-${filters.budget}-${filters.sort}`;
+  const filterKey = `${filters.tier}-${filters.beds}-${filters.budget}-${filters.sort}-${searchCriteria?.checkIn || 'all'}-${totalGuests}`;
 
   const scrollToResults = () => {
     requestAnimationFrame(() => {
@@ -55,6 +83,8 @@ export function GuestSuites({
 
   const resetAll = () => {
     setFilters(DEFAULT_FILTERS);
+    setEditDatesOpen(false);
+    if (onClearSearch) onClearSearch();
     scrollToResults();
   };
 
@@ -63,15 +93,73 @@ export function GuestSuites({
       {/* 1. Parallax Hero Banner */}
       <SuitesHero />
 
-      {/* 2. Left Filter Sidebar + Suites Catalog */}
+      {/* 2. Availability Bar / Active Search Summary */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+        {searchCriteria && !editDatesOpen ? (
+          <div
+            className={`rounded-2xl border px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 ${
+              isDark
+                ? 'bg-[#111c21] border-[#C89B4B]/35 text-slate-100'
+                : 'bg-[#F8F3EA] border-[#C89B4B]/40 text-[#102A34]'
+            }`}
+          >
+            <div className="flex flex-wrap items-center gap-3 sm:gap-5 text-xs sm:text-sm">
+              <span className="inline-flex items-center gap-2 font-semibold">
+                <CalendarDays className="w-4 h-4 text-[#C89B4B]" />
+                {searchCriteria.checkIn} → {searchCriteria.checkOut}
+                <span className="px-2 py-0.5 rounded-full bg-[#102A34] dark:bg-[#C89B4B]/20 text-[#F1D399] text-[11px] font-mono-code">
+                  {searchCriteria.nights}N
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-semibold">
+                <Users className="w-4 h-4 text-[#C89B4B]" />
+                {totalGuests} {totalGuests === 1 ? 'Guest' : 'Guests'}
+              </span>
+              <span className="opacity-75">
+                Showing <strong>{availableRooms.length}</strong> of {rooms.length} available suites
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setEditDatesOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#102A34] text-[#F1D399] dark:bg-[#C89B4B] dark:text-[#091217] cursor-pointer transition-colors"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Change Dates
+              </button>
+              <button
+                type="button"
+                onClick={onClearSearch}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-[#C89B4B]/40 hover:bg-[#C89B4B]/15 cursor-pointer transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+                Clear
+              </button>
+            </div>
+          </div>
+        ) : (
+          <LuxuryDateRangePicker
+            isDark={isDark}
+            onSearch={(criteria) => {
+              onUpdateSearch?.(criteria);
+              setEditDatesOpen(false);
+              scrollToResults();
+            }}
+          />
+        )}
+      </section>
+
+      {/* 3. Left Filter Sidebar + Suites Catalog */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row items-start gap-6 lg:gap-8">
           <SuitesFilterSidebar
             isDark={isDark}
             filters={filters}
-            allRooms={rooms}
+            allRooms={availableRooms}
             filteredCount={filteredRooms.length}
-            hasActiveFilter={hasActiveFilter}
+            hasActiveFilter={hasActiveFilter || Boolean(searchCriteria)}
             onUpdateFilter={updateFilter}
             onResetAll={resetAll}
           />
@@ -81,9 +169,12 @@ export function GuestSuites({
             t={t}
             isDark={isDark}
             currency={currency}
-            allRooms={rooms}
+            nights={searchCriteria?.nights || 0}
+            allRooms={availableRooms}
             filteredRooms={filteredRooms}
-            hasActiveFilter={hasActiveFilter}
+            hasActiveFilter={
+              hasActiveFilter || (Boolean(searchCriteria) && availableRooms.length === 0)
+            }
             filterKey={filterKey}
             favs={favs}
             compareIds={compareIds}

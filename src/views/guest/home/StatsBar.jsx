@@ -1,14 +1,48 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { TRANSLATIONS } from "../../../data/translations";
 import { RevealOnScroll, Tooltip } from "../../../components/common/UIPrimitives";
+import { resortApi } from "../../../lib/api";
 
 /**
  * Resort key metrics bar (Suites count, Shoreline, Rating, Concierge).
  */
 export function StatsBar({ t, isDark, roomsCount = 24 }) {
   const statsT = t?.stats || TRANSLATIONS.EN.stats;
+
+  const [reviewStats, setReviewStats] = useState({
+    count: 0,
+    avg: "0.00",
+  });
+
+  const loadReviewStats = useCallback(async () => {
+    try {
+      const list = await resortApi.getReviews();
+      if (!Array.isArray(list)) return;
+
+      if (list.length === 0) {
+        setReviewStats({ count: 0, avg: "0.00" });
+        return;
+      }
+
+      const avgNum =
+        list.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / list.length;
+
+      setReviewStats({
+        count: list.length,
+        avg: avgNum.toFixed(2),
+      });
+    } catch {
+      setReviewStats({ count: 0, avg: "0.00" });
+    }
+  }, []);
+
+  useEffect(() => {
+    loadReviewStats();
+    window.addEventListener("sbr-reviews-updated", loadReviewStats);
+    return () => window.removeEventListener("sbr-reviews-updated", loadReviewStats);
+  }, [loadReviewStats]);
 
   const statsItems = [
     {
@@ -22,9 +56,9 @@ export function StatsBar({ t, isDark, roomsCount = 24 }) {
       tip: "Direct uncrowded Kep Bay beachfront & sunset deck",
     },
     {
-      v: "4.96★",
+      v: `${reviewStats.avg}★`,
       l: statsT[2],
-      tip: "Based on 128 verified guest stays",
+      tip: `Based on ${reviewStats.count} verified guest stays`,
     },
     {
       v: "24/7",

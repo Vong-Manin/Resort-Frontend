@@ -14,6 +14,7 @@ export function SuitesCatalog({
   t,
   isDark,
   currency,
+  nights = 0,
   allRooms,
   filteredRooms,
   hasActiveFilter,
@@ -114,6 +115,7 @@ export function SuitesCatalog({
               className="h-full"
             >
               <SuiteCard
+                nights={nights}
                 room={room}
                 t={t}
                 isDark={isDark}
