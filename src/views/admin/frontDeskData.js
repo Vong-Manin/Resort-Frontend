@@ -4,7 +4,6 @@ export const NAV_ITEMS = [
   "Arrivals & Departures",
   "Room Calendar",
   "Guests",
-  "Guest History",
   "Billing",
   "Housekeeping",
   "Guest Services",
@@ -577,5 +576,137 @@ export function getGuestTier(reservations, guest) {
     vipReason: "",
     staysProgress,
     spendProgress,
+  };
+}
+
+// Resort payment policy:
+// - "PARTIAL_DEPOSIT": allow check-in once paid >= minDepositRate (default 30%)
+// - "FULL_PAYMENT": require $0 balance before check-in
+export const CHECK_IN_POLICY = {
+  mode: "PARTIAL_DEPOSIT",
+  minDepositRate: 0.3,
+};
+
+export function getBookingFinancials(booking, folios, reservations = []) {
+  if (!booking) {
+    return {
+      subtotal: 0,
+      tax: 0,
+      discount: 0,
+      discountRate: 0,
+      tierLabel: null,
+      netTotal: 0,
+      paid: 0,
+      balance: 0,
+      paidPercent: 0,
+      status: "Pending",
+      isVoid: false,
+    };
+  }
+
+  const totals = getFolioTotals(booking, folios);
+  const subtotal = Number(totals?.subtotal ?? booking.total ?? 0);
+  const tax = Number(totals?.tax ?? Math.round(subtotal * 0.1));
+  const paid = Number(totals?.paid ?? booking.paid ?? 0);
+
+  const tier =
+    typeof getGuestTier === "function" && reservations.length > 0
+      ? getGuestTier(reservations, booking)
+      : { discountRate: 0, label: null };
+
+  const discountRate = Number(tier?.discountRate || 0);
+  const discount = Math.round(subtotal * discountRate);
+  const isVoid = booking.status === "Cancelled" || booking.status === "No-Show";
+
+  const netTotal = Math.max(0, subtotal + tax - discount);
+  const balance = isVoid ? 0 : Math.max(0, netTotal - paid);
+  const paidPercent =
+    netTotal > 0 ? Math.min(100, Math.round((paid / netTotal) * 100)) : 100;
+
+  let status = "Pending";
+  if (!isVoid && balance <= 0 && netTotal > 0) status = "Paid";
+  else if (paid > 0) status = "Partial";
+
+  return {
+    subtotal,
+    tax,
+    discount,
+    discountRate,
+    tierLabel: tier?.label || null,
+    netTotal,
+    paid,
+    balance,
+    paidPercent,
+    status,
+    isVoid,
+  };
+}
+
+export function checkInPaymentGate(financials, policy = CHECK_IN_POLICY) {
+  if (!financials) {
+    return {
+      allowed: false,
+      tier: "blocked",
+      reason: "Unable to verify payment status.",
+      minRequired: 0,
+      shortfall: 0,
+    };
+  }
+
+  if (financials.balance <= 0) {
+    return {
+      allowed: true,
+      tier: "full",
+      message: "Paid in full ($0 due).",
+      minRequired: financials.netTotal,
+      shortfall: 0,
+    };
+  }
+
+  if (policy.mode === "FULL_PAYMENT") {
+    return {
+      allowed: false,
+      tier: "blocked",
+      reason: `Full payment required before check-in ($${financials.balance} due).`,
+      minRequired: financials.netTotal,
+      shortfall: financials.balance,
+    };
+  }
+
+  const minRequired = Math.ceil(financials.netTotal * policy.minDepositRate);
+  if (financials.paid >= minRequired) {
+    return {
+      allowed: true,
+      tier: "partial",
+      message: `Deposit verified (${financials.paidPercent}% paid) · $${financials.balance} due at check-out.`,
+      minRequired,
+      shortfall: 0,
+    };
+  }
+
+  const pct = Math.round(policy.minDepositRate * 100);
+  const shortfall = Math.max(0, minRequired - financials.paid);
+  return {
+    allowed: false,
+    tier: "blocked",
+    reason: `At least ${pct}% deposit ($${minRequired}) required before check-in. Collect $${shortfall} more in Billing.`,
+    minRequired,
+    shortfall,
+  };
+}
+
+export function checkOutPaymentGate(financials) {
+  if (!financials || financials.balance > 0) {
+    const due = financials?.balance ?? 0;
+    return {
+      allowed: false,
+      reason: `Cannot check out — $${due} balance must be settled in Billing first.`,
+      shortfall: due,
+    };
+  }
+  return {
+    allowed: true,
+    message: "Paid in full ($0 due) — ready to check out.",
+    shortfall: 0,
   };
 }

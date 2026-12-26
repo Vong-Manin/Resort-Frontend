@@ -1,50 +1,144 @@
 "use client";
 
-"use client";
-
 import React, { useState } from "react";
-import { AlertCircle, Save, StickyNote, Trash2 } from "lucide-react";
-import { KpiCard, StatusPill, PortalBadge } from "../FrontDeskUI";
+import {
+  AlertCircle,
+  ArrowRight,
+  BedDouble,
+  ChevronDown,
+  ChevronUp,
+  X,
+} from "lucide-react";
+import { PortalBadge } from "../FrontDeskUI";
 import { pad2 } from "../frontDeskData";
 import { Tooltip } from "../../../components/common/UIPrimitives";
 
-const INITIAL_NOTES = [
-  {
-    id: 1,
-    time: "08:15 AM",
-    author: "Morning Shift",
-    text: "V-101 guest is arriving early before 11:00 AM (VIP returning guest).",
-  },
-  {
-    id: 2,
-    time: "09:40 AM",
-    author: "Morning Shift",
-    text: "S-201 needs an extra AC check before guest check-in.",
-  },
-];
+function ClickableKpiCard({ label, value, badge = null, onClick, isDark, t }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`group w-full text-left border rounded-2xl p-5 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C89B4B]/60 ${
+        t.card
+      } ${
+        isDark
+          ? "hover:border-[#C89B4B]/60 hover:bg-white/[0.04]"
+          : "hover:border-[#C89B4B] hover:shadow-sm"
+      }`}
+    >
+      <span className="flex items-center justify-between gap-2 mb-3">
+        <span className={`text-sm font-medium ${t.muted}`}>{label}</span>
+        <ArrowRight
+          className={`w-4 h-4 shrink-0 opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0 ${t.accentText}`}
+        />
+      </span>
+      <span className="flex items-baseline justify-between gap-2">
+        <span
+          className={`font-luxury font-semibold text-4xl sm:text-5xl leading-none tracking-tight tabular-nums ${t.accentText}`}
+        >
+          {value}
+        </span>
+        {badge}
+      </span>
+    </button>
+  );
+}
+
+function ClickableStatusPill({
+  label,
+  value,
+  onClick,
+  active = false,
+  trailing = null,
+  isDark,
+  t,
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={trailing ? active : undefined}
+      className={`w-full text-left border rounded-xl px-5 py-3.5 flex items-center justify-between gap-2 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C89B4B]/60 ${
+        t.card
+      } ${
+        active
+          ? "border-[#C89B4B] ring-1 ring-[#C89B4B]/40"
+          : isDark
+          ? "hover:border-[#C89B4B]/50 hover:bg-white/[0.04]"
+          : "hover:border-[#C89B4B]/70 hover:shadow-sm"
+      }`}
+    >
+      <span className={`text-sm ${t.muted}`}>{label}</span>
+      <span className="inline-flex items-center gap-1.5">
+        <span
+          className={`font-mono-code text-sm font-semibold tabular-nums ${t.heading}`}
+        >
+          {value}
+        </span>
+        {trailing}
+      </span>
+    </button>
+  );
+}
 
 export default function DashboardView({
-  arrivalsToday,
-  departuresToday,
-  inHouseGuestsCount,
-  openRequests,
-  roomCounts,
+  arrivalsToday = [],
+  departuresToday = [],
+  inHouseGuestsCount = 0,
+  openRequests = [],
+  roomCounts = { available: 0, occupied: 0, dirty: 0, outOfOrder: 0 },
   housekeeping = [],
-  matchesSearch,
+  matchesSearch = () => true,
   goToBilling,
   requestCheckIn,
   handleCheckOut,
   setActiveNav,
+  setAdFilter,
   isDark,
   t,
 }) {
-  const [notes, setNotes] = useState(INITIAL_NOTES);
-  const [newNote, setNewNote] = useState("");
+  const [showAvailableRooms, setShowAvailableRooms] = useState(false);
+
+  const goToArrivalsTab = (tab) => {
+    setAdFilter?.(tab);
+    setActiveNav?.("Arrivals & Departures");
+  };
 
   const unpaidArrivals = arrivalsToday.filter((r) => r.payment !== "Paid");
-  const totalBalanceDue = unpaidArrivals.reduce(
+  const totalArrivalBalanceDue = unpaidArrivals.reduce(
     (sum, r) => sum + Math.max(0, Number(r.total || 0) - Number(r.paid || 0)),
     0
+  );
+
+  const unpaidDepartures = departuresToday.filter((r) => r.payment !== "Paid");
+  const totalDepartureBalanceDue = unpaidDepartures.reduce(
+    (sum, r) => sum + Math.max(0, Number(r.total || 0) - Number(r.paid || 0)),
+    0
+  );
+
+  const urgentRequestCount = openRequests.filter(
+    (r) => r.priority === "Urgent"
+  ).length;
+
+  // Rooms marked "Ready" in Housekeeping, tagged if held for an arrival today
+  const availableRooms = housekeeping.filter((h) => h.status === "Ready");
+  const heldForArrivalsCount = availableRooms.filter((h) =>
+    arrivalsToday.some((r) => r.room === h.room)
+  ).length;
+  const freeNowCount = availableRooms.length - heldForArrivalsCount;
+
+  const visibleAvailableRooms = availableRooms.filter((h) => {
+    const arrivalMatch = arrivalsToday.find((r) => r.room === h.room);
+    return matchesSearch(
+      `${h.room} ${h.roomName || ""} ${h.detail || ""} ${arrivalMatch?.guest || ""}`
+    );
+  });
+
+  const filteredArrivals = arrivalsToday.filter((r) =>
+    matchesSearch(`${r.guest} ${r.room}`)
+  );
+  const filteredDepartures = departuresToday.filter((r) =>
+    matchesSearch(`${r.guest} ${r.room}`)
   );
 
   const getRoomStatus = (roomCode) => {
@@ -82,273 +176,452 @@ export default function DashboardView({
     };
   };
 
-  const handleAddNote = (e) => {
-    e.preventDefault();
-    if (!newNote.trim()) return;
-    const now = new Date().toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    setNotes((prev) => [
-      { id: Date.now(), time: now, author: "Front Desk", text: newNote.trim() },
-      ...prev,
-    ]);
-    setNewNote("");
-  };
+  const urgentBadge =
+    urgentRequestCount > 0 ? (
+      <span
+        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${
+          isDark
+            ? "bg-rose-500/15 text-rose-300 border-rose-400/30"
+            : "bg-rose-50 text-rose-700 border-rose-200"
+        }`}
+      >
+        {urgentRequestCount} urgent
+      </span>
+    ) : null;
 
-  const handleDeleteNote = (id) => {
-    setNotes((prev) => prev.filter((note) => note.id !== id));
-  };
+  const countPillClass = `font-mono-code text-xs font-semibold px-2 py-0.5 rounded-full border ${
+    isDark
+      ? "bg-white/5 border-white/15 text-slate-300"
+      : "bg-[#F3EFE6] border-[#DCD5C9] text-slate-700"
+  }`;
+
+  const unpaidPillClass = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap ${
+    isDark
+      ? "bg-amber-500/15 border-amber-400/35 text-amber-200"
+      : "bg-amber-50 border-amber-300 text-amber-800"
+  }`;
 
   return (
-    <>
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-        <KpiCard label="Arrivals today" value={pad2(arrivalsToday.length)} t={t} />
-        <KpiCard label="Departures today" value={pad2(departuresToday.length)} t={t} />
-        <KpiCard label="In-house guests" value={pad2(inHouseGuestsCount)} t={t} />
-        <KpiCard label="Open requests" value={pad2(openRequests.length)} t={t} />
-      </section>
+    <div className="space-y-5">
+      {/* TOP KPI CARDS + ROOM STATUS PILLS */}
+      <div className="space-y-4">
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <ClickableKpiCard
+            label="Arrivals today"
+            value={pad2(arrivalsToday.length)}
+            onClick={() => goToArrivalsTab("Arrivals")}
+            isDark={isDark}
+            t={t}
+          />
+          <ClickableKpiCard
+            label="Departures today"
+            value={pad2(departuresToday.length)}
+            onClick={() => goToArrivalsTab("Departures")}
+            isDark={isDark}
+            t={t}
+          />
+          <ClickableKpiCard
+            label="In-house guests"
+            value={pad2(inHouseGuestsCount)}
+            onClick={() => goToArrivalsTab("In-house")}
+            isDark={isDark}
+            t={t}
+          />
+          <ClickableKpiCard
+            label="Guest requests"
+            value={pad2(openRequests.length)}
+            badge={urgentBadge}
+            onClick={() => setActiveNav?.("Guest Services")}
+            isDark={isDark}
+            t={t}
+          />
+        </section>
 
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatusPill label="Available" value={pad2(roomCounts.available)} t={t} />
-        <StatusPill label="Occupied" value={pad2(roomCounts.occupied)} t={t} />
-        <StatusPill label="Dirty" value={pad2(roomCounts.dirty)} t={t} />
-        <StatusPill label="Out of order" value={pad2(roomCounts.outOfOrder)} t={t} />
-      </section>
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <ClickableStatusPill
+            label="Available"
+            value={pad2(roomCounts.available)}
+            active={showAvailableRooms}
+            onClick={() => setShowAvailableRooms((v) => !v)}
+            trailing={
+              showAvailableRooms ? (
+                <ChevronUp className={`w-4 h-4 ${t.accentText}`} />
+              ) : (
+                <ChevronDown className={`w-4 h-4 ${t.muted}`} />
+              )
+            }
+            isDark={isDark}
+            t={t}
+          />
+          <ClickableStatusPill
+            label="Occupied"
+            value={pad2(roomCounts.occupied)}
+            onClick={() => goToArrivalsTab("In-house")}
+            isDark={isDark}
+            t={t}
+          />
+          <ClickableStatusPill
+            label="Dirty"
+            value={pad2(roomCounts.dirty)}
+            onClick={() => setActiveNav?.("Housekeeping")}
+            isDark={isDark}
+            t={t}
+          />
+          <ClickableStatusPill
+            label="Out of order"
+            value={pad2(roomCounts.outOfOrder)}
+            onClick={() => setActiveNav?.("Housekeeping")}
+            isDark={isDark}
+            t={t}
+          />
+        </section>
+      </div>
 
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2 space-y-6">
-          <div className={`border rounded-2xl p-6 transition-colors ${t.card}`}>
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      {/* EXPANDABLE AVAILABLE ROOMS FOR TODAY */}
+      {showAvailableRooms && (
+        <section className={`border rounded-2xl p-6 transition-colors ${t.card}`}>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <BedDouble className={`w-5 h-5 shrink-0 ${t.accentText}`} />
               <h3 className={`font-luxury font-semibold text-2xl ${t.heading}`}>
-                Arrivals today
+                Available rooms today
               </h3>
-
-              {unpaidArrivals.length > 0 && (
-                <div
-                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-semibold border ${
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${
+                  isDark
+                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
+                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                }`}
+              >
+                {freeNowCount} free now
+              </span>
+              {heldForArrivalsCount > 0 && (
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${
                     isDark
-                      ? "bg-amber-500/15 border-amber-400/35 text-amber-200"
-                      : "bg-amber-50 border-amber-300 text-amber-800"
+                      ? "bg-[#C89B4B]/15 text-[#F3DFB4] border-[#C89B4B]/35"
+                      : "bg-[#C89B4B]/10 text-[#8A6116] border-[#C89B4B]/35"
                   }`}
                 >
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>
-                    {unpaidArrivals.length} unpaid · Balance due:{" "}
-                    <span className="font-mono-code">${totalBalanceDue}</span>
-                  </span>
-                </div>
+                  {heldForArrivalsCount} held for arrival
+                </span>
               )}
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className={`border-b text-sm ${t.border} ${t.muted}`}>
-                    <th className="pb-3 font-semibold">Guest</th>
-                    <th className="pb-3 font-semibold">Room</th>
-                    <th className="pb-3 font-semibold">Payment</th>
-                    <th className="pb-3 font-semibold text-right" />
-                  </tr>
-                </thead>
-                <tbody className={`divide-y ${t.divider}`}>
-                  {arrivalsToday
-                    .filter((r) => matchesSearch(r.guest + r.room))
-                    .map((row) => {
-                      const roomStatus = getRoomStatus(row.room);
-                      return (
-                        <tr key={row.id} className={t.rowHover}>
-                          <td className={`py-4 font-semibold ${t.heading}`}>{row.guest}</td>
-                          <td className="py-4">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className={`font-mono-code text-sm ${t.subText}`}>
-                                {row.room}
-                              </span>
-                              {roomStatus && (
-                                <span
-                                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${roomStatus.className}`}
-                                >
-                                  {roomStatus.label}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="py-4">
-                            {row.payment === "Pending" ? (
-                              <Tooltip label="Click to collect payment" position="top">
-                                <button
-                                  type="button"
-                                  onClick={() => goToBilling(row)}
-                                  className="cursor-pointer hover:opacity-85 transition-opacity"
-                                >
-                                  <PortalBadge status={row.payment} isDark={isDark} />
-                                </button>
-                              </Tooltip>
-                            ) : (
-                              <PortalBadge status={row.payment} isDark={isDark} />
-                            )}
-                          </td>
-                          <td className="py-4 text-right">
-                            {row.payment === "Pending" ? (
-                              <Tooltip
-                                label="Open check-in & payment prompt"
-                                position="top"
-                                align="right"
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => requestCheckIn(row)}
-                                  className={`text-sm px-4 py-1.5 rounded-full ${t.primaryBtn}`}
-                                >
-                                  Pay &amp; Check in
-                                </button>
-                              </Tooltip>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => requestCheckIn(row)}
-                                className={`text-sm px-4 py-1.5 rounded-full ${t.primaryBtn}`}
-                              >
-                                Check in
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-              </table>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveNav?.("Housekeeping")}
+                className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${t.outlineBtn}`}
+              >
+                Open Housekeeping
+              </button>
+              <button
+                type="button"
+                aria-label="Hide available rooms"
+                onClick={() => setShowAvailableRooms(false)}
+                className={`w-8 h-8 rounded-full border flex items-center justify-center cursor-pointer ${t.outlineBtn}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
-          <div className={`border rounded-2xl p-6 transition-colors ${t.card}`}>
-            <h3 className={`font-luxury font-semibold text-2xl mb-5 ${t.heading}`}>
-              Departures today
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className={`border-b text-sm ${t.border} ${t.muted}`}>
-                    <th className="pb-3 font-semibold">Guest</th>
-                    <th className="pb-3 font-semibold">Room</th>
-                    <th className="pb-3 font-semibold">Payment</th>
-                    <th className="pb-3 font-semibold text-right" />
+          {visibleAvailableRooms.length === 0 ? (
+            <p className={`text-sm py-4 ${t.muted}`}>
+              {availableRooms.length === 0
+                ? "No rooms are marked Ready for today."
+                : "No available rooms match your search."}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {visibleAvailableRooms.map((room) => {
+                const arrivalMatch = arrivalsToday.find(
+                  (r) => r.room === room.room
+                );
+                return (
+                  <div
+                    key={room.room}
+                    className={`rounded-xl border p-3.5 space-y-1.5 ${t.cardInset}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`font-mono-code font-semibold text-sm ${t.heading}`}
+                      >
+                        {room.room}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${
+                          arrivalMatch
+                            ? isDark
+                              ? "bg-[#C89B4B]/15 text-[#F3DFB4] border-[#C89B4B]/35"
+                              : "bg-[#C89B4B]/10 text-[#8A6116] border-[#C89B4B]/35"
+                            : isDark
+                            ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
+                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        }`}
+                      >
+                        {arrivalMatch ? "Arrival today" : "Free today"}
+                      </span>
+                    </div>
+                    {room.roomName && (
+                      <p className={`text-xs font-medium truncate ${t.bodyText}`}>
+                        {room.roomName}
+                      </p>
+                    )}
+                    <p className={`text-xs truncate ${t.muted}`}>
+                      {arrivalMatch
+                        ? `Held for ${arrivalMatch.guest}`
+                        : room.detail || "Clean & ready for check-in"}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* SIDE-BY-SIDE FULL LISTS: ALL ARRIVALS TODAY & ALL DEPARTURES TODAY */}
+      <section className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+        {/* ARRIVALS TODAY */}
+        <div className={`border rounded-2xl p-5 sm:p-6 transition-colors ${t.card}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+              <h3 className={`font-luxury font-semibold text-2xl ${t.heading}`}>
+                Arrivals today
+              </h3>
+              <span className={countPillClass}>{pad2(arrivalsToday.length)}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => goToArrivalsTab("Arrivals")}
+              className={`inline-flex items-center gap-1 text-xs font-semibold hover:underline cursor-pointer whitespace-nowrap ${t.accentText}`}
+            >
+              Open list
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {unpaidArrivals.length > 0 && (
+            <div className="mb-4">
+              <span className={unpaidPillClass}>
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {unpaidArrivals.length} unpaid ·{" "}
+                <span className="font-mono-code">${totalArrivalBalanceDue}</span> due
+              </span>
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className={`border-b text-xs ${t.border} ${t.muted}`}>
+                  <th className="pb-3 font-semibold">Guest &amp; Room</th>
+                  <th className="pb-3 font-semibold">Payment</th>
+                  <th className="pb-3 font-semibold text-right" />
+                </tr>
+              </thead>
+              <tbody className={`divide-y ${t.divider}`}>
+                {filteredArrivals.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      className={`py-8 text-center text-sm ${t.muted}`}
+                    >
+                      {arrivalsToday.length === 0
+                        ? "No arrivals scheduled for today."
+                        : "No arrivals match your search."}
+                    </td>
                   </tr>
-                </thead>
-                <tbody className={`divide-y ${t.divider}`}>
-                  {departuresToday
-                    .filter((r) => matchesSearch(r.guest + r.room))
-                    .map((row) => (
+                ) : (
+                  filteredArrivals.map((row) => {
+                    const roomStatus = getRoomStatus(row.room);
+                    const isUnpaid = row.payment !== "Paid";
+
+                    return (
                       <tr key={row.id} className={t.rowHover}>
-                        <td className={`py-4 font-semibold ${t.heading}`}>{row.guest}</td>
-                        <td className={`py-4 font-mono-code text-sm ${t.subText}`}>{row.room}</td>
-                        <td className="py-4">
-                          <PortalBadge status={row.payment} isDark={isDark} />
+                        <td className="py-3.5 pr-3">
+                          <p className={`font-semibold leading-snug ${t.heading}`}>
+                            {row.guest}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                            <span
+                              className={`font-mono-code text-xs ${t.subText}`}
+                            >
+                              {row.room}
+                            </span>
+                            {roomStatus && (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${roomStatus.className}`}
+                              >
+                                {roomStatus.label}
+                              </span>
+                            )}
+                          </div>
                         </td>
-                        <td className="py-4 text-right">
+                        <td className="py-3.5 pr-3 whitespace-nowrap">
+                          {isUnpaid ? (
+                            <Tooltip
+                              label="Click to collect payment"
+                              position="top"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => goToBilling(row)}
+                                className="cursor-pointer hover:opacity-85 transition-opacity"
+                              >
+                                <PortalBadge
+                                  status={row.payment}
+                                  isDark={isDark}
+                                />
+                              </button>
+                            </Tooltip>
+                          ) : (
+                            <PortalBadge status={row.payment} isDark={isDark} />
+                          )}
+                        </td>
+                        <td className="py-3.5 text-right whitespace-nowrap">
+                          {row.payment === "Pending" ? (
+                            <Tooltip
+                              label="Open check-in & payment prompt"
+                              position="top"
+                              align="right"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => requestCheckIn(row)}
+                                className={`text-xs font-semibold px-3.5 py-1.5 rounded-full cursor-pointer ${t.primaryBtn}`}
+                              >
+                                Pay &amp; Check in
+                              </button>
+                            </Tooltip>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => requestCheckIn(row)}
+                              className={`text-xs font-semibold px-3.5 py-1.5 rounded-full cursor-pointer ${t.primaryBtn}`}
+                            >
+                              Check in
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* DEPARTURES TODAY */}
+        <div className={`border rounded-2xl p-5 sm:p-6 transition-colors ${t.card}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+              <h3 className={`font-luxury font-semibold text-2xl ${t.heading}`}>
+                Departures today
+              </h3>
+              <span className={countPillClass}>{pad2(departuresToday.length)}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => goToArrivalsTab("Departures")}
+              className={`inline-flex items-center gap-1 text-xs font-semibold hover:underline cursor-pointer whitespace-nowrap ${t.accentText}`}
+            >
+              Open list
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {unpaidDepartures.length > 0 && (
+            <div className="mb-4">
+              <span className={unpaidPillClass}>
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {unpaidDepartures.length} unpaid ·{" "}
+                <span className="font-mono-code">${totalDepartureBalanceDue}</span> due
+              </span>
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className={`border-b text-xs ${t.border} ${t.muted}`}>
+                  <th className="pb-3 font-semibold">Guest &amp; Room</th>
+                  <th className="pb-3 font-semibold">Payment</th>
+                  <th className="pb-3 font-semibold text-right" />
+                </tr>
+              </thead>
+              <tbody className={`divide-y ${t.divider}`}>
+                {filteredDepartures.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      className={`py-8 text-center text-sm ${t.muted}`}
+                    >
+                      {departuresToday.length === 0
+                        ? "No departures scheduled for today."
+                        : "No departures match your search."}
+                    </td>
+                  </tr>
+                ) : (
+                  filteredDepartures.map((row) => {
+                    const isUnpaid = row.payment !== "Paid";
+
+                    return (
+                      <tr key={row.id} className={t.rowHover}>
+                        <td className="py-3.5 pr-3">
+                          <p className={`font-semibold leading-snug ${t.heading}`}>
+                            {row.guest}
+                          </p>
+                          <p
+                            className={`font-mono-code text-xs mt-1 ${t.subText}`}
+                          >
+                            {row.room}
+                          </p>
+                        </td>
+                        <td className="py-3.5 pr-3 whitespace-nowrap">
+                          {isUnpaid ? (
+                            <Tooltip
+                              label="Click to collect balance"
+                              position="top"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => goToBilling(row)}
+                                className="cursor-pointer hover:opacity-85 transition-opacity"
+                              >
+                                <PortalBadge
+                                  status={row.payment}
+                                  isDark={isDark}
+                                />
+                              </button>
+                            </Tooltip>
+                          ) : (
+                            <PortalBadge status={row.payment} isDark={isDark} />
+                          )}
+                        </td>
+                        <td className="py-3.5 text-right whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => handleCheckOut(row.id)}
-                            className={`border font-medium text-sm px-4 py-1.5 rounded-full transition-colors ${t.outlineBtn}`}
+                            className={`border font-semibold text-xs px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${t.outlineBtn}`}
                           >
                             Check out
                           </button>
                         </td>
                       </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          <div className={`border rounded-2xl p-6 transition-colors ${t.card}`}>
-            <div className="flex items-center justify-between mb-5">
-              <h3 className={`font-luxury font-semibold text-2xl ${t.heading}`}>
-                Live requests
-              </h3>
-              <Tooltip label="Go to Guest Services" position="top" align="right">
-                <button
-                  type="button"
-                  onClick={() => setActiveNav("Guest Services")}
-                  className={`text-sm font-semibold hover:underline ${t.accentText}`}
-                >
-                  View all
-                </button>
-              </Tooltip>
-            </div>
-            <div className={`divide-y ${t.dividerStrong}`}>
-              {openRequests.slice(0, 3).map((req) => (
-                <div key={req.id} className="py-4 first:pt-1 last:pb-1">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className={`text-sm font-mono-code font-semibold ${t.accentText}`}>
-                      {req.room}
-                    </span>
-                    <PortalBadge status={req.priority} isDark={isDark} />
-                  </div>
-                  <p className={`text-sm leading-relaxed ${t.subText}`}>{req.text}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className={`border rounded-2xl p-6 transition-colors ${t.card}`}>
-            <div className="flex items-center gap-2 mb-4">
-              <StickyNote className={`w-5 h-5 shrink-0 ${t.accentText}`} />
-              <h3 className={`font-luxury font-semibold text-2xl ${t.heading}`}>
-                Shift handover notes
-              </h3>
-            </div>
-
-            <form onSubmit={handleAddNote} className="flex gap-2 mb-4">
-              <input
-                type="text"
-                value={newNote}
-                onChange={(e) => setNewNote(e.target.value)}
-                placeholder="Leave a note for next shift..."
-                className={`flex-1 min-w-0 h-10 border rounded-xl px-3.5 text-sm outline-none ${t.input}`}
-              />
-              <button
-                type="submit"
-                disabled={!newNote.trim()}
-                className={`h-10 px-4 rounded-xl inline-flex items-center gap-1.5 text-sm font-semibold shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${t.primaryBtn}`}
-              >
-                <Save className="w-4 h-4" />
-                Save
-              </button>
-            </form>
-
-            <div className={`divide-y ${t.divider}`}>
-              {notes.slice(0, 4).map((note) => (
-                <div
-                  key={note.id}
-                  className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <p className={`text-sm leading-relaxed break-words ${t.bodyText}`}>
-                      {note.text}
-                    </p>
-                    <p className={`text-xs mt-1 ${t.muted}`}>
-                      {note.author} · {note.time}
-                    </p>
-                  </div>
-                  <Tooltip label="Delete note" position="top" align="right">
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteNote(note.id)}
-                      aria-label="Delete note"
-                      className={`p-1.5 rounded-lg shrink-0 transition-colors ${t.muted} hover:text-rose-500 hover:bg-rose-500/10`}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </Tooltip>
-                </div>
-              ))}
-            </div>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

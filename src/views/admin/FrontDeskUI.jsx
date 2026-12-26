@@ -1,21 +1,197 @@
 "use client";
 
 import React from "react";
-import { X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, X } from "lucide-react";
 import {
   StatusBadge as SharedStatusBadge,
   Tooltip,
 } from "../../components/common/UIPrimitives";
 import { BADGE_MAP } from "./frontDeskData";
 
-export function PortalBadge({ status, isDark }) {
+export function PortalBadge({ status, label, isDark }) {
   const mapped = BADGE_MAP[status];
+  const displayLabel = label ?? (mapped ? mapped.label : status);
+
+  if (status === "Partial" && !mapped) {
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border ${
+          isDark
+            ? "bg-[#C89B4B]/20 text-[#F3DFB4] border-[#C89B4B]/40"
+            : "bg-[#C89B4B]/15 text-[#8A6116] border-[#C89B4B]/40"
+        }`}
+      >
+        <span className="w-1.5 h-1.5 rounded-full bg-[#C89B4B] shrink-0" />
+        {displayLabel}
+      </span>
+    );
+  }
+
   return (
     <SharedStatusBadge
       status={mapped ? mapped.status : status}
-      label={mapped ? mapped.label : status}
+      label={displayLabel}
       isDark={isDark}
     />
+  );
+}
+
+export function PaymentProgressCard({
+  financials,
+  policyGate = null,
+  onCollectPayment = null,
+  isDark,
+  t,
+}) {
+  if (!financials) return null;
+
+  const {
+    netTotal = 0,
+    paid = 0,
+    discount = 0,
+    tierLabel = null,
+    balance = 0,
+    paidPercent = 0,
+    status = "Pending",
+    isVoid = false,
+  } = financials;
+
+  const clampedPercent = Math.min(100, Math.max(0, Number(paidPercent) || 0));
+
+  const barColor =
+    status === "Paid"
+      ? "bg-emerald-500"
+      : status === "Partial"
+      ? "bg-[#C89B4B]"
+      : "bg-rose-400";
+
+  const badgeTone =
+    status === "Paid"
+      ? isDark
+        ? "bg-emerald-500/20 text-emerald-300"
+        : "bg-emerald-50 text-emerald-700"
+      : status === "Partial"
+      ? isDark
+        ? "bg-[#C89B4B]/20 text-[#F3DFB4]"
+        : "bg-[#C89B4B]/15 text-[#8A6116]"
+      : isDark
+      ? "bg-rose-500/20 text-rose-300"
+      : "bg-rose-50 text-rose-700";
+
+  const surface = isDark
+    ? "bg-white/5 border-white/10"
+    : "bg-[#FAF8F4] border-[#DCD5C9]";
+
+  return (
+    <div className={`rounded-2xl border p-4 space-y-3 ${surface}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className={`text-[11px] font-bold uppercase tracking-[0.16em] ${t.muted}`}>
+          Payment progress
+        </span>
+        <span
+          className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap ${badgeTone}`}
+        >
+          {status} · {clampedPercent}%
+        </span>
+      </div>
+
+      {/* Progress Bar */}
+      <div
+        className={`h-2 w-full rounded-full overflow-hidden ${
+          isDark ? "bg-white/10" : "bg-[#E9E3D7]"
+        }`}
+      >
+        <div
+          className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+          style={{ width: `${clampedPercent}%` }}
+        />
+      </div>
+
+      {/* Totals Trio */}
+      <div className="grid grid-cols-3 gap-2 text-xs pt-0.5">
+        <div>
+          <p className={t.muted}>Paid</p>
+          <p className={`font-mono-code font-semibold text-sm tabular-nums ${t.heading}`}>
+            ${Number(paid).toLocaleString()}
+          </p>
+        </div>
+
+        <div>
+          <p className={t.muted}>Net total</p>
+          <p className={`font-mono-code font-semibold text-sm tabular-nums ${t.heading}`}>
+            ${Number(netTotal).toLocaleString()}
+          </p>
+          {discount > 0 && (
+            <p
+              className={`text-[10px] font-medium mt-0.5 ${
+                isDark ? "text-emerald-300" : "text-emerald-700"
+              }`}
+            >
+              -${Number(discount).toLocaleString()} {tierLabel ? `${tierLabel} ` : ""}discount
+            </p>
+          )}
+        </div>
+
+        <div className="text-right">
+          <p className={t.muted}>Balance due</p>
+          <p
+            className={`font-mono-code font-semibold text-sm tabular-nums ${
+              balance > 0
+                ? t.accentText
+                : isDark
+                ? "text-emerald-300"
+                : "text-emerald-700"
+            }`}
+          >
+            ${Number(balance).toLocaleString()}
+          </p>
+        </div>
+      </div>
+
+      {/* Policy Hint + Direct Billing Button */}
+      {!isVoid && policyGate && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-[11px] ${t.border}`}
+        >
+          <span
+            className={`inline-flex items-start gap-1.5 min-w-0 ${
+              policyGate.allowed
+                ? balance > 0
+                  ? isDark
+                    ? "text-[#F3DFB4]"
+                    : "text-[#8A6116]"
+                  : isDark
+                  ? "text-emerald-300"
+                  : "text-emerald-700"
+                : isDark
+                ? "text-amber-200"
+                : "text-amber-800"
+            }`}
+          >
+            {policyGate.allowed ? (
+              balance > 0 ? (
+                <Clock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              )
+            ) : (
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+            )}
+            <span>{policyGate.message || policyGate.reason}</span>
+          </span>
+
+          {balance > 0 && onCollectPayment && (
+            <button
+              type="button"
+              onClick={onCollectPayment}
+              className="underline font-semibold cursor-pointer shrink-0"
+            >
+              Collect ${Number(balance).toLocaleString()}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -35,7 +211,9 @@ export function KpiCard({ label, value, t }) {
 export function StatusPill({ label, value, t }) {
   return (
     <div
-      className={`border rounded-xl px-5 py-3.5 flex items-center justify-between transition-colors ${t.card}`} > <span className={`text-sm ${t.muted}`}>{label}</span>
+      className={`border rounded-xl px-5 py-3.5 flex items-center justify-between transition-colors ${t.card}`}
+    >
+      <span className={`text-sm ${t.muted}`}>{label}</span>
       <span className={`font-mono-code text-sm font-semibold ${t.heading}`}>{value}</span>
     </div>
   );
