@@ -4,38 +4,62 @@
  * SuitesCatalog.jsx
  * --------------------------------------------------------------------------
  * Displays the accommodations catalog in one of three states:
- * 1. Default view (!hasActiveFilter): grouped into tier sections (VIP Villas,
- *    Signature Suites, Best Price Deluxe) with staggered scroll reveals.
- * 2. Empty state (hasActiveFilter && filteredRooms.length === 0): centered
- *    message with a pill button to reset all filters.
- * 3. Filtered view: flat 2-column responsive grid of matching SuiteCards.
+ *   1. Default view (!hasActiveFilter): grouped into tier sections (VIP Villas,
+ *      Signature Suites, Best Price Deluxe) with staggered scroll reveals.
+ *   2. Empty state (hasActiveFilter && filteredRooms.length === 0): centered
+ *      message with a pill button to reset all filters.
+ *   3. Filtered view: flat 2-column responsive grid of matching SuiteCards.
  *
- * Note: Individual SuiteCard UI (price + Details / Reserve + buttons) is
+ * Note: Individual SuiteCard UI (price + Details / Reserve + / Add-to-Bag) is
  * defined in: src/components/cards/ShowcaseCards.jsx
+ *
+ * Props:
+ *   - resultsRef:      Ref attached to the container for smooth scroll-to-results.
+ *   - t:               Translation object passed to SuiteCard.
+ *   - isDark:          Boolean for dark/light theme styling.
+ *   - currency:        Active currency code/config.
+ *   - nights:          Number of selected nights (0 if no dates selected).
+ *   - allRooms:        Full list of available suites for grouped display.
+ *   - filteredRooms:   Filtered list of suites when filters are active.
+ *   - hasActiveFilter: Boolean indicating whether any filter is active.
+ *   - filterKey:       Unique key string to re-trigger animations on filter change.
+ *   - favs:            Array of wishlisted room IDs.
+ *   - compareIds:      Array of room IDs selected for comparison.
+ *   - onToggleFav:     Callback to toggle wishlist status.
+ *   - onToggleCompare: Callback to toggle compare status.
+ *   - onDetails:       Callback to open the suite details modal.
+ *   - onReserve:       Callback to start reserving a suite.
+ *   - onAddToCart:     Optional callback for quick Add-to-Bag icon button.
+ *   - onResetAll:      Callback to clear active filters from the empty state.
  * --------------------------------------------------------------------------
  */
 
+// === SECTION 1: IMPORTS ===
 import React from 'react';
 import { SuiteCard } from '../../../components/cards/ShowcaseCards';
 import { BLOCK_META } from './suitesConfig';
 import { SuiteReveal } from './SuiteReveal';
 
+/* ==========================================================================
+ * SECTION 2: SUITES CATALOG COMPONENT
+ * ========================================================================== */
 export function SuitesCatalog({
   resultsRef,
   t,
   isDark,
   currency,
   nights = 0,
-  allRooms,
-  filteredRooms,
+  allRooms = [],
+  filteredRooms = [],
   hasActiveFilter,
   filterKey,
-  favs,
-  compareIds,
+  favs = [],
+  compareIds = [],
   onToggleFav,
   onToggleCompare,
   onDetails,
   onReserve,
+  onAddToCart, // Forwarded to SuiteCard for quick Add-to-Bag support
   onResetAll,
 }) {
   return (
@@ -91,6 +115,7 @@ export function SuitesCatalog({
                       onToggleCompare={onToggleCompare}
                       onDetails={() => onDetails?.(room)}
                       onReserve={() => onReserve?.(room)}
+                      onAddToCart={onAddToCart}
                     />
                   </SuiteReveal>
                 ))}
@@ -144,6 +169,7 @@ export function SuitesCatalog({
                 onToggleCompare={onToggleCompare}
                 onDetails={() => onDetails?.(room)}
                 onReserve={() => onReserve?.(room)}
+                onAddToCart={onAddToCart}
               />
             </SuiteReveal>
           ))}

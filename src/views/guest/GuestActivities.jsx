@@ -1,9 +1,15 @@
 'use client';
 
 /**
+ * GuestActivities.jsx
+ * --------------------------------------------------------------------------
  * Activities & Spa Rituals page orchestrator.
- * - Fetches live wellness, excursion, and charter offerings from Laravel API (/api/services -> MySQL)
+ * - Fetches live wellness, excursion, and charter offerings from Laravel API
+ *   (/api/services -> MySQL)
  * - Composes modular subcomponents from ./activities/
+ * - Scroll-reveal animations are handled inside ActivityCard (via
+ *   RestaurantReveal) with staggered `index` passed from ActivitiesCatalog.
+ * --------------------------------------------------------------------------
  */
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -60,13 +66,16 @@ export function GuestActivities({
     };
   }, []);
 
+  // Isolate activity services from the full services list
   const allItems = useMemo(() => getActivityServices(services), [services]);
 
+  // Apply active category, budget, and sort filters
   const filteredItems = useMemo(
     () => applyActivityFilters(allItems, { category, budget, sort }),
     [allItems, category, budget, sort]
   );
 
+  // Group filtered activities into their display sections
   const groupedBlocks = useMemo(
     () => groupActivitiesByBlock(filteredItems),
     [filteredItems]
@@ -75,6 +84,7 @@ export function GuestActivities({
   const hasActiveFilter =
     category !== 'all' || budget !== 'any' || sort !== 'featured';
 
+  // Smooth scroll to the top of the catalog grid after filter changes
   const scrollToResults = () => {
     requestAnimationFrame(() => {
       const el = resultsRef.current;
