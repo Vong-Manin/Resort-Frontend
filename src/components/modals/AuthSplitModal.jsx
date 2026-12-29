@@ -1,22 +1,33 @@
 'use client';
 
 /**
- * Clean sign-in and registration modal for guests and staff.
+ * Clean sign-in, registration, and password reset modal for guests and staff.
  * Connected strictly to Laravel Sanctum API (authApi) with 2-step verification (OTP) and Google OAuth.
  */
 import React, { useState, useEffect } from 'react';
-import { Eye, EyeOff, KeyRound, X } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, KeyRound, Mail, MailCheck, ShieldCheck, X } from 'lucide-react';
 import { TERRACE_IMG_2 } from '../../data/media';
 import { authApi } from '../../lib/api';
 
+function maskEmail(raw) {
+  const [user, domain] = raw.split('@');
+  if (!user || !domain) return raw;
+  if (user.length <= 2) return `${user[0]}***@${domain}`;
+  return `${user[0]}${'*'.repeat(Math.min(user.length - 2, 5))}${user[user.length - 1]}@${domain}`;
+}
+
 export function AuthSplitModal({ isOpen, onClose, onLoginSuccess, notice, isDark }) {
-  const [mode, setMode] = useState('login');
+  const [mode, setMode] = useState('login'); // 'login' | 'register' | 'forgot'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Forgot password confirmation + resend cooldown
+  const [forgotSent, setForgotSent] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
 
   // 2FA state
   const [twoFaUser, setTwoFaUser] = useState(null);
@@ -31,12 +42,22 @@ export function AuthSplitModal({ isOpen, onClose, onLoginSuccess, notice, isDark
       setPassword('');
       setError('');
       setLoading(false);
+      setForgotSent(false);
+      setCooldown(0);
       setTwoFaUser(null);
       setTwoFaCode('');
       setChallengeToken('');
       setDevOtpHint('');
     }
   }, [isOpen, mode]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
 
   if (!isOpen) return null;
 
@@ -49,6 +70,24 @@ export function AuthSplitModal({ isOpen, onClose, onLoginSuccess, notice, isDark
   const handleGoogleLogin = () => {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
     window.location.href = `${apiUrl}/auth/google/redirect`;
+  };
+
+  const submitForgot = async (e) => {
+    if (e) e.preventDefault();
+    if (cooldown > 0 || loading) return;
+
+    setError('');
+    setLoading(true);
+
+    try {
+      await authApi.forgotPassword({ email: email.trim().toLowerCase() });
+      setForgotSent(true);
+      setCooldown(60);
+    } catch (err) {
+      setError(err?.message || 'Unable to send password reset email.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const submit = async (e) => {
@@ -155,19 +194,30 @@ export function AuthSplitModal({ isOpen, onClose, onLoginSuccess, notice, isDark
 
         {/* Right form panel */}
         <div className="md:col-span-7 p-6 sm:p-8 space-y-5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-luxury text-3xl font-semibold">
-              {twoFaUser
-                ? '2-Step Verification'
-                : mode === 'login'
-                ? 'Welcome Back'
-                : 'Create Guest Account'}
-            </h2>
+          <div className="flex items-start justify-between">
+            <div>
+              {mode === 'forgot' && !forgotSent && (
+                <div className="w-10 h-10 rounded-2xl bg-[#C89B4B]/15 text-[#C89B4B] flex items-center justify-center mb-3">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+              )}
+              <h2 className="font-luxury text-3xl font-semibold">
+                {twoFaUser
+                  ? '2-Step Verification'
+                  : mode === 'forgot'
+                  ? forgotSent
+                    ? 'Check Your Inbox'
+                    : 'Reset Password'
+                  : mode === 'login'
+                  ? 'Welcome Back'
+                  : 'Create Guest Account'}
+              </h2>
+            </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="p-1.5 rounded-xl hover:bg-white/10 cursor-pointer"
+              className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -213,6 +263,106 @@ export function AuthSplitModal({ isOpen, onClose, onLoginSuccess, notice, isDark
                 {loading ? 'Verifying...' : 'Verify & Continue →'}
               </button>
             </form>
+          ) : mode === 'forgot' ? (
+            forgotSent ? (
+              <div className="space-y-5 pt-2 text-center">
+                <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <MailCheck className="w-7 h-7" />
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-sm opacity-80">
+                    If an account exists for{' '}
+                    <strong className="font-semibold">{maskEmail(email.trim().toLowerCase())}</strong>,
+                    we have sent a secure password reset link.
+                  </p>
+                  <p className="text-xs opacity-60">
+                    The link expires in 30 minutes. Check your Spam or Junk folder if you do not see it.
+                  </p>
+                </div>
+
+                {error && (
+                  <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-500 text-xs font-medium text-left">
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={submitForgot}
+                  disabled={loading || cooldown > 0}
+                  className={`w-full h-11 rounded-xl border text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                    isDark
+                      ? 'bg-[#0b1215] border-white/15 hover:bg-white/5 text-white'
+                      : 'bg-[#FAF8F5] border-[#DCD5C9] hover:bg-[#F4F1EB] text-[#182026]'
+                  }`}
+                >
+                  {loading
+                    ? 'Resending...'
+                    : cooldown > 0
+                    ? `Resend Link (${cooldown}s)`
+                    : 'Resend Reset Link'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setMode('login')}
+                  className="w-full flex items-center justify-center gap-1.5 text-xs opacity-75 hover:opacity-100 cursor-pointer pt-1"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back to Sign In
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={submitForgot} className="space-y-4">
+                <p className="text-xs leading-relaxed opacity-75">
+                  Enter the email address associated with your account and we will send you a secure
+                  link to reset your password.
+                </p>
+
+                {error && (
+                  <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-500 text-xs font-medium">
+                    {error}
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider opacity-60">
+                    Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 absolute left-3.5 top-3.5 opacity-45" />
+                    <input
+                      required
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className={`w-full h-11 pl-10 pr-4 rounded-xl border text-sm ${
+                        isDark ? 'bg-[#0b1215] border-white/15' : 'bg-[#FAF8F5] border-[#DCD5C9]'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full h-11 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] disabled:opacity-60 text-[#091217] text-sm font-bold cursor-pointer transition-colors"
+                >
+                  {loading ? 'Sending Reset Link...' : 'Send Reset Link →'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setMode('login')}
+                  className="w-full flex items-center justify-center gap-1.5 text-xs opacity-75 hover:opacity-100 cursor-pointer pt-1"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back to Sign In
+                </button>
+              </form>
+            )
           ) : (
             <>
               <div
@@ -274,25 +424,39 @@ export function AuthSplitModal({ isOpen, onClose, onLoginSuccess, notice, isDark
                   }`}
                 />
 
-                <div className="relative">
-                  <input
-                    required
-                    type={showPw ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password"
-                    className={`w-full h-11 px-4 pr-11 rounded-xl border text-sm ${
-                      isDark ? 'bg-[#0b1215] border-white/15' : 'bg-[#FAF8F5] border-[#DCD5C9]'
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPw(!showPw)}
-                    className="absolute right-3 top-3 text-slate-400 cursor-pointer"
-                  >
-                    {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                <div className="space-y-1.5">
+                  <div className="relative">
+                    <input
+                      required
+                      type={showPw ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Password"
+                      className={`w-full h-11 px-4 pr-11 rounded-xl border text-sm ${
+                        isDark ? 'bg-[#0b1215] border-white/15' : 'bg-[#FAF8F5] border-[#DCD5C9]'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPw(!showPw)}
+                      className="absolute right-3 top-3 text-slate-400 cursor-pointer"
+                    >
+                      {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+
+                  {mode === 'login' && (
+                    <div className="flex justify-end pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setMode('forgot')}
+                        className="text-xs font-medium opacity-70 hover:opacity-100 hover:text-[#C89B4B] transition-colors cursor-pointer"
+                      >
+                        Forgot your password?
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {mode === 'register' && password.length > 0 && (

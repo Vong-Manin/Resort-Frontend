@@ -11,13 +11,7 @@
 
 // === SECTION 1: IMPORTS & SAFE COMPONENT RESOLUTION ===
 import React, { useState, useEffect, useRef } from "react";
-import {
-  ArrowUp,
-  CheckCircle2,
-  MessageCircle,
-  Scale,
-  X,
-} from "lucide-react";
+import { ArrowUp, CheckCircle2, MessageCircle, Scale, X } from "lucide-react";
 import { INITIAL_ROOMS } from "../data/rooms";
 import { INITIAL_SERVICES } from "../data/services";
 import {
@@ -37,6 +31,7 @@ import { SiteFooter } from "./layout/SiteFooter";
 import { AuthSplitModal } from "./modals/AuthSplitModal";
 import { CompareSuitesModal } from "./modals/CompareSuitesModal";
 import { ServiceReservationModal } from "./modals/ServiceReservationModal";
+import { MenuBookModal } from "./modals/MenuBookModal";
 import { ConciergeDrawer } from "./modals/ConciergeDrawer";
 import { LockScreenOverlay } from "./modals/LockScreenOverlay";
 
@@ -101,6 +96,7 @@ export function ResortApp({ initialSlug = [] }) {
   // --- 3B. Selection, Comparison & Drawer States ---
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [selectedService, setSelectedService] = useState(null);
+  const [menuBookOpen, setMenuBookOpen] = useState(false);
   const [bookingRoom, setBookingRoom] = useState(null);
   const [searchCriteria, setSearchCriteria] = useState(null);
   const [favs, setFavs] = useState([]);
@@ -258,19 +254,21 @@ export function ResortApp({ initialSlug = [] }) {
     };
   }, [profileOpen]);
 
-  // --- 4G. Close Compare / Service / Concierge modals on Escape key ---
+  // --- 4G. Close Compare / Service / Menu Book / Concierge modals on Escape key ---
   useEffect(() => {
-    if (!compareOpen && !selectedService && !conciergeOpen) return;
+    if (!compareOpen && !selectedService && !menuBookOpen && !conciergeOpen)
+      return;
     const onEsc = (e) => {
       if (e.key === "Escape") {
         setCompareOpen(false);
         setSelectedService(null);
+        setMenuBookOpen(false);
         setConciergeOpen(false);
       }
     };
     window.addEventListener("keydown", onEsc);
     return () => window.removeEventListener("keydown", onEsc);
-  }, [compareOpen, selectedService, conciergeOpen]);
+  }, [compareOpen, selectedService, menuBookOpen, conciergeOpen]);
 
   // --- 4H. Update sliding nav pill position ---
   const activeNavId = page === "room-detail" ? "suites" : page;
@@ -456,6 +454,9 @@ export function ResortApp({ initialSlug = [] }) {
     } else if (pendingAction?.type === "service") {
       setSelectedService(pendingAction.service);
       setPendingAction(null);
+    } else if (pendingAction?.type === "menuBook") {
+      setMenuBookOpen(true);
+      setPendingAction(null);
     }
   };
 
@@ -497,6 +498,16 @@ export function ResortApp({ initialSlug = [] }) {
       return;
     }
     setSelectedService(srv);
+  };
+
+  const handleOpenMenuBook = () => {
+    if (!currentUser) {
+      setPendingAction({ type: "menuBook" });
+      setAuthNotice("Please sign in to order from our full menu book.");
+      setAuthOpen(true);
+      return;
+    }
+    setMenuBookOpen(true);
   };
 
   const handleBookingComplete = (newRes) => {
@@ -784,6 +795,7 @@ export function ResortApp({ initialSlug = [] }) {
             isDark={isDark}
             currency={currency}
             onOpenService={handleOpenService}
+            onOpenMenuBook={handleOpenMenuBook}
           />
         )}
 
@@ -939,28 +951,109 @@ export function ResortApp({ initialSlug = [] }) {
         onReserve={requestReserve}
       />
 
-      {/* --- 9G. Service Reservation Modal --- */}
+      {/* --- 9G. Single Service Reservation Modal --- */}
       <ServiceReservationModal
         service={selectedService}
         onClose={() => setSelectedService(null)}
         isDark={isDark}
         currency={currency}
-        onConfirm={(srv) => {
-          setServiceBookings((prev) => [
-            {
-              id: `SB-${Date.now()}`,
+        onConfirm={async (srv) => {
+          const qty = Math.max(1, Number(srv.quantity || 1));
+
+          try {
+            const res = await resortApi.reserveService(srv.id, qty);
+            const remainingStock =
+              res?.data?.remaining_stock ??
+              Math.max(0, Number(srv.stock_quantity ?? 0) - qty);
+
+            // Sync updated stock_quantity immediately across all Restaurant & Activities cards
+            setServices((prev) =>
+              prev.map((item) =>
+                item.id === srv.id
+                  ? { ...item, stock_quantity: remainingStock }
+                  : item,
+              ),
+            );
+
+            // Record the booking in the local operations state
+            setServiceBookings((prev) => [
+              {
+                id: `SB-${Date.now()}`,
+                time: "16:00",
+                guest: currentUser?.name || "Guest",
+                room: "V-101",
+                service: `${srv.name} (x${qty})`,
+                quantity: qty,
+                total: res?.data?.total_price ?? Number(srv.price || 0) * qty,
+                staff: "Concierge Team",
+                payment: "Charge to Room",
+                status: "Scheduled",
+              },
+              ...prev,
+            ]);
+
+            setSelectedService(null);
+            showToast(
+              `Reserved ${qty} × "${srv.name}"! (${remainingStock} left)`,
+            );
+          } catch (err) {
+            showToast(err.message || "Could not reserve this item.");
+          }
+        }}
+      />
+
+      {/* --- 9G-2. Digital Menu Book Modal (Multi-Item Batch Order) --- */}
+      <MenuBookModal
+        isOpen={menuBookOpen}
+        onClose={() => setMenuBookOpen(false)}
+        services={services}
+        isDark={isDark}
+        currency={currency}
+        onConfirmBatch={async (selectedItems) => {
+          try {
+            const payload = selectedItems.map(({ id, quantity }) => ({
+              id,
+              quantity,
+            }));
+            const res = await resortApi.reserveServicesBatch(payload);
+            const reservedList = res?.data?.items || [];
+
+            // Sync remaining stock for every ordered item immediately
+            setServices((prev) =>
+              prev.map((srv) => {
+                const match = reservedList.find((r) => r.id === srv.id);
+                return match
+                  ? { ...srv, stock_quantity: match.remaining_stock }
+                  : srv;
+              }),
+            );
+
+            // Log each reserved item in local operations state
+            const newBookings = reservedList.map((r, idx) => ({
+              id: `SB-${Date.now()}-${idx}`,
               time: "16:00",
               guest: currentUser?.name || "Guest",
               room: "V-101",
-              service: srv.name,
+              service: `${r.name} (x${r.quantity})`,
+              quantity: r.quantity,
+              total: r.total_price,
               staff: "Concierge Team",
               payment: "Charge to Room",
               status: "Scheduled",
-            },
-            ...prev,
-          ]);
-          setSelectedService(null);
-          showToast(`Reserved "${srv.name}" for your stay!`);
+            }));
+            setServiceBookings((prev) => [...newBookings, ...prev]);
+
+            const totalQty = reservedList.reduce(
+              (acc, r) => acc + r.quantity,
+              0,
+            );
+            setMenuBookOpen(false);
+            showToast(
+              `Order confirmed! ${totalQty} item${totalQty > 1 ? "s" : ""} reserved.`,
+            );
+          } catch (err) {
+            showToast(err.message || "Could not confirm your order.");
+          }
         }}
       />
 

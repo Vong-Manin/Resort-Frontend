@@ -3,7 +3,9 @@
 /**
  * Coastal Restaurant & Drinks page orchestrator.
  * - Fetches live Dining & Drinks offerings from Laravel API (/api/services -> MySQL)
+ * - Keeps parent-updated stock quantities in sync after reservations
  * - Composes modular subcomponents from ./restaurant/
+ * - Passes onOpenMenuBook into the sticky RestaurantFilterSidebar
  */
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -22,6 +24,7 @@ export function GuestRestaurant({
   isDark,
   currency,
   onOpenService,
+  onOpenMenuBook,
 }) {
   const [services, setServices] = useState(initialServices);
   const [loading, setLoading] = useState(true);
@@ -33,7 +36,14 @@ export function GuestRestaurant({
 
   const resultsRef = useRef(null);
 
-  // Fetch latest dining & bar services from Laravel API
+  // Keep local services in sync when parent updates stock after a reservation
+  useEffect(() => {
+    if (Array.isArray(initialServices) && initialServices.length > 0) {
+      setServices(initialServices);
+    }
+  }, [initialServices]);
+
+  // Fetch latest dining & bar services from Laravel API on mount
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -101,7 +111,7 @@ export function GuestRestaurant({
       {/* 1. Parallax Hero Banner */}
       <RestaurantHero t={t} />
 
-      {/* 2. Left Filter Sidebar + 3-Col Offerings Catalog */}
+      {/* 2. Left Sticky Filter Sidebar (with Open Full Menu) + Offerings Catalog */}
       <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row items-start gap-6 lg:gap-8">
           <RestaurantFilterSidebar
@@ -116,6 +126,7 @@ export function GuestRestaurant({
             onBudgetChange={handleBudgetChange}
             onSortChange={setSort}
             onResetAll={resetAll}
+            onOpenMenuBook={onOpenMenuBook}
           />
 
           <RestaurantCatalog
