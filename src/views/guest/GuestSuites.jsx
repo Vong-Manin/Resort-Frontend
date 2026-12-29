@@ -1,10 +1,31 @@
 'use client';
 
 /**
+ * GuestSuites.jsx
+ * --------------------------------------------------------------------------
  * Accommodations listing page orchestrator (Suites & Private Villas).
  * Composes modular subcomponents from ./suites/ for clean separation of concerns.
+ *
+ * Props:
+ *   - t:               Translation object.
+ *   - isDark:          Boolean for dark/light theme styling.
+ *   - currency:        Active currency code/config.
+ *   - rooms:           Full list of suites/villas from backend.
+ *   - reservations:    Existing reservations for overlap checking.
+ *   - favs:            Array of wishlisted room IDs.
+ *   - compareIds:      Array of room IDs selected for comparison.
+ *   - searchCriteria:  Active date & guest search criteria (or null).
+ *   - onUpdateSearch:  Callback to update date/guest search criteria.
+ *   - onClearSearch:   Callback to clear search criteria.
+ *   - onToggleFav:     Callback to toggle wishlist status.
+ *   - onToggleCompare: Callback to toggle compare status.
+ *   - onDetails:       Callback to open the suite details modal.
+ *   - onReserve:       Callback to start reserving a suite.
+ *   - onAddToCart:     Optional callback for quick Add-to-Bag button clicks.
+ * --------------------------------------------------------------------------
  */
 
+// === SECTION 1: IMPORTS ===
 import React, { useState, useMemo, useRef } from 'react';
 import { CalendarDays, Pencil, Users, X } from 'lucide-react';
 import { hasBookingOverlap } from '../../utils/helpers';
@@ -14,6 +35,9 @@ import { SuitesHero } from './suites/SuitesHero';
 import { SuitesFilterSidebar } from './suites/SuitesFilterSidebar';
 import { SuitesCatalog } from './suites/SuitesCatalog';
 
+/* ==========================================================================
+ * SECTION 2: GUEST SUITES ORCHESTRATOR
+ * ========================================================================== */
 export function GuestSuites({
   t,
   isDark,
@@ -29,6 +53,7 @@ export function GuestSuites({
   onToggleCompare,
   onDetails,
   onReserve,
+  onAddToCart, // Forwarded to SuitesCatalog -> SuiteCard
 }) {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [editDatesOpen, setEditDatesOpen] = useState(false);
@@ -67,6 +92,7 @@ export function GuestSuites({
 
   const filterKey = `${filters.tier}-${filters.beds}-${filters.budget}-${filters.sort}-${searchCriteria?.checkIn || 'all'}-${totalGuests}`;
 
+  // Smooth scroll back to the top of the catalog after filter/search updates
   const scrollToResults = () => {
     requestAnimationFrame(() => {
       const el = resultsRef.current;
@@ -182,6 +208,7 @@ export function GuestSuites({
             onToggleCompare={onToggleCompare}
             onDetails={onDetails}
             onReserve={onReserve}
+            onAddToCart={onAddToCart}
             onResetAll={resetAll}
           />
         </div>

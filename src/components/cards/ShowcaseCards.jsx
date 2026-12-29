@@ -1,11 +1,16 @@
 "use client";
 
 /**
+ * ShowcaseCards.jsx
+ * --------------------------------------------------------------------------
  * Room and experience card variants for Sea Breeze Resort:
- *   - SuiteCard / ExperienceCard: full booking cards used on listing pages
+ *   - SuiteCard: Listing-page suite card with compare & Add-to-Bag (ShoppingBag)
+ *     buttons on the image overlay, plus Details and Reserve + pills in the footer.
+ *   - ExperienceCard: Listing-page dining/spa/activity card.
  *   - EditorialSuiteShowcaseCard / EditorialExperienceShowcaseCard:
- *     Home page editorial cards with responsive heights, mobile-visible info panel,
- *     and desktop GPU slide-up reveal
+ *     Home page editorial cards with responsive heights, mobile-visible info
+ *     panel, and desktop GPU slide-up reveal.
+ * --------------------------------------------------------------------------
  */
 
 // === SECTION 1: IMPORTS ===
@@ -13,9 +18,9 @@ import React from "react";
 import {
   ArrowRight,
   BedDouble,
-  Heart,
   Maximize2,
   Scale,
+  ShoppingBag,
   Star,
   Users,
 } from "lucide-react";
@@ -24,7 +29,7 @@ import { formatMoney, resolveImg } from "../../utils/helpers";
 import { LuxuryTierBadge, Tooltip } from "../common/UIPrimitives";
 
 /* ==========================================================================
- * SECTION 2: SUITE CARD (Listing Page — wishlist, compare, details & reserve)
+ * SECTION 2: SUITE CARD (Listing Page — compare, Add-to-Bag, details & reserve)
  * ========================================================================== */
 export function SuiteCard({
   room,
@@ -32,18 +37,27 @@ export function SuiteCard({
   isDark,
   currency,
   nights = 0,
-  favs = [],
   compareIds = [],
-  onToggleFav,
   onToggleCompare,
   onDetails,
   onReserve,
+  onAddToCart, // Optional callback for quick Add-to-Bag action
 }) {
-  const isFav = favs.includes(room.id);
   const isCompared = compareIds.includes(room.id);
   const cardLabels = t?.cards || TRANSLATIONS.EN.cards;
   const isBooked = room.status === "Booked" || room.status === "Occupied";
   const coverImage = resolveImg(room?.gallery?.[0]?.url);
+
+  // Quick Add-to-Bag handler (falls back to onReserve if not wired yet)
+  const handleQuickAdd = (e) => {
+    e.stopPropagation();
+    if (isBooked) return;
+    if (onAddToCart) {
+      onAddToCart(room);
+    } else {
+      onReserve?.(room);
+    }
+  };
 
   return (
     <div
@@ -53,6 +67,7 @@ export function SuiteCard({
           : "bg-white border border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)] hover:shadow-[0_14px_40px_rgb(15,23,42,0.09)] hover:border-[#c9a96e]/60"
       }`}
     >
+      {/* Subtle diagonal shimmer sweep on hover */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-20 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-none -translate-x-full opacity-0 group-hover:opacity-100 group-hover:transition-transform group-hover:duration-1000 group-hover:translate-x-full"
@@ -72,6 +87,8 @@ export function SuiteCard({
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
+
+        {/* Top Badges & Action Icons (Compare / Add to Bag) */}
         <div className="absolute top-3 inset-x-3 z-20 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <LuxuryTierBadge tier={room.tier} label={room.badge} />
@@ -85,6 +102,7 @@ export function SuiteCard({
               {isBooked ? "Booked" : "Available"}
             </span>
           </div>
+
           <div className="flex gap-1.5 shrink-0">
             {onToggleCompare && (
               <Tooltip
@@ -111,24 +129,27 @@ export function SuiteCard({
                 </button>
               </Tooltip>
             )}
+
+            {/* Add-to-Bag Button replacing Heart / Wishlist */}
             <Tooltip
-              label={isFav ? "Saved" : "Save to Wishlist"}
+              label={isBooked ? "Booked" : "Add to Bag"}
               position="bottom"
               align="right"
             >
               <button
                 type="button"
-                aria-label={isFav ? "Saved" : "Save to Wishlist"}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleFav?.(room.id);
-                }}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-md flex items-center justify-center cursor-pointer transition-colors"
+                disabled={isBooked}
+                aria-label={`Add ${room.name} to bag`}
+                onClick={handleQuickAdd}
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full backdrop-blur-md flex items-center justify-center transition-colors ${
+                  isBooked
+                    ? "bg-black/35 text-white/40 cursor-not-allowed"
+                    : "bg-black/45 hover:bg-[#C89B4B] text-white hover:text-[#091217] cursor-pointer"
+                }`}
               >
-                <Heart
-                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
-                    isFav ? "fill-rose-500 text-rose-500" : "text-white"
-                  }`}
+                <ShoppingBag
+                  className="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                  strokeWidth={1.75}
                 />
               </button>
             </Tooltip>
@@ -168,21 +189,24 @@ export function SuiteCard({
           </span>
         </div>
 
+        {/* Full Title (compact size, no truncation) */}
         <h3
           onClick={onDetails}
-          className="font-luxury text-xl sm:text-2xl font-normal mt-1.5 line-clamp-1 cursor-pointer hover:text-[#C89B4B] transition-colors"
+          className="font-luxury text-lg sm:text-[19px] font-normal tracking-tight leading-snug mt-1.5 cursor-pointer hover:text-[#C89B4B] transition-colors"
         >
           {room.name}
         </h3>
+
+        {/* Full Description (no line-clamp truncation) */}
         <p
-          className={`text-xs sm:text-sm mt-1.5 line-clamp-2 min-h-[2.6rem] leading-relaxed ${
+          className={`text-xs sm:text-sm mt-1.5 mb-4 leading-relaxed ${
             isDark ? "text-slate-300" : "text-[#4A5560]"
           }`}
         >
           {room.description}
         </p>
 
-        {/* Footer: Luxury Price + / NIGHT & Details + Reserve + Pills (matches RestaurantCard) */}
+        {/* Footer: Luxury Price + / NIGHT & 2-Column Details + Reserve + Pills */}
         <div className="mt-auto pt-4 border-t border-stone-200/75 dark:border-white/10 space-y-3">
           <div>
             <div className="flex items-start gap-1.5">
@@ -265,10 +289,13 @@ export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
           : "bg-white border border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)] hover:shadow-[0_14px_40px_rgb(15,23,42,0.09)] hover:border-[#c9a96e]/60"
       }`}
     >
+      {/* Subtle diagonal shimmer sweep on hover */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-20 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-none -translate-x-full opacity-0 group-hover:opacity-100 group-hover:transition-transform group-hover:duration-1000 group-hover:translate-x-full"
       />
+
+      {/* Image & Category Pill */}
       <div
         onClick={onOpen}
         className="relative aspect-[16/10] overflow-hidden cursor-pointer bg-stone-900/20"
@@ -287,20 +314,24 @@ export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
           {srv.category}
         </span>
       </div>
+
+      {/* Card Body */}
       <div className="p-4 sm:p-5 flex flex-col flex-1">
         <div className="text-xs opacity-65 font-medium">
           {srv.duration} · {cardLabels.availableDaily}
         </div>
-        <h3 className="font-luxury text-xl sm:text-2xl font-normal mt-1 line-clamp-1">
+        <h3 className="font-luxury text-lg sm:text-[19px] font-normal tracking-tight leading-snug mt-1">
           {srv.name}
         </h3>
         <p
-          className={`text-xs sm:text-sm mt-1.5 line-clamp-3 min-h-[3.9rem] leading-relaxed ${
+          className={`text-xs sm:text-sm mt-1.5 mb-4 leading-relaxed ${
             isDark ? "text-slate-300" : "text-[#4A5560]"
           }`}
         >
           {srv.description}
         </p>
+
+        {/* Footer: Price & Reserve Button */}
         <div className="mt-auto pt-4 border-t border-slate-500/15 flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono-code text-base font-bold text-[#C89B4B]">
             {formatMoney(srv.price, currency)}
@@ -360,6 +391,8 @@ export function EditorialSuiteShowcaseCard({
       <div className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 z-20">
         <LuxuryTierBadge tier={room.tier} label={room.badge} />
       </div>
+
+      {/* Sliding editorial info panel */}
       <div className="absolute inset-x-0 bottom-0 z-20 bg-white/95 dark:bg-[#111c21]/95 backdrop-blur-md px-4 py-3.5 sm:px-6 sm:py-5 border-t border-stone-200/60 dark:border-white/10 will-change-transform translate-y-0 lg:translate-y-full lg:group-hover:translate-y-0 lg:group-focus-within:translate-y-0 transition-transform duration-[850ms] ease-[cubic-bezier(0.25,0.8,0.25,1)]">
         <div className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity duration-700 delay-75 ease-out">
           <div className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#9a7836] dark:text-[#E5C17B] truncate">
@@ -437,6 +470,8 @@ export function EditorialExperienceShowcaseCard({
       >
         {srv.category}
       </span>
+
+      {/* Sliding editorial info panel */}
       <div className="absolute inset-x-0 bottom-0 z-20 bg-white/95 dark:bg-[#111c21]/95 backdrop-blur-md px-4 py-3.5 sm:px-6 sm:py-5 border-t border-stone-200/60 dark:border-white/10 will-change-transform translate-y-0 lg:translate-y-full lg:group-hover:translate-y-0 lg:group-focus-within:translate-y-0 transition-transform duration-[850ms] ease-[cubic-bezier(0.25,0.8,0.25,1)]">
         <div className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity duration-700 delay-75 ease-out">
           <div className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#9a7836] dark:text-[#E5C17B] truncate">
