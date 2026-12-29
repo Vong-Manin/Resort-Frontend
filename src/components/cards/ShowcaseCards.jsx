@@ -10,7 +10,15 @@
 
 // === SECTION 1: IMPORTS ===
 import React from "react";
-import { ArrowRight, Heart, Scale, Star } from "lucide-react";
+import {
+  ArrowRight,
+  BedDouble,
+  Heart,
+  Maximize2,
+  Scale,
+  Star,
+  Users,
+} from "lucide-react";
 import { TRANSLATIONS } from "../../data/translations";
 import { formatMoney, resolveImg } from "../../utils/helpers";
 import { LuxuryTierBadge, Tooltip } from "../common/UIPrimitives";
@@ -130,15 +138,36 @@ export function SuiteCard({
 
       {/* Card Body */}
       <div className="p-4 sm:p-5 flex flex-col flex-1">
-        <div className="flex items-center justify-between gap-2 text-xs font-medium opacity-75">
-          <span className="truncate">
-            {room.size} m² · {room.beds} Bed{room.beds > 1 ? "s" : ""} · Max{" "}
-            {room.capacity}
-          </span>
+        {/* Specs Row with tiny muted gold icons + Rating */}
+        <div className="flex items-center justify-between gap-2 text-xs font-medium">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-[#102A34] dark:text-slate-200">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <Maximize2 className="w-3.5 h-3.5 text-[#C89B4B] shrink-0" />
+              <span>{room.size} m²</span>
+            </span>
+            <span aria-hidden="true" className="opacity-30">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <BedDouble className="w-3.5 h-3.5 text-[#C89B4B] shrink-0" />
+              <span>
+                {room.beds} Bed{room.beds > 1 ? "s" : ""}
+              </span>
+            </span>
+            <span aria-hidden="true" className="opacity-30">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <Users className="w-3.5 h-3.5 text-[#C89B4B] shrink-0" />
+              <span>Max {room.capacity}</span>
+            </span>
+          </div>
+
           <span className="inline-flex items-center gap-1 font-bold text-[#C89B4B] shrink-0">
             <Star className="w-3.5 h-3.5 fill-[#C89B4B]" /> {room.rating}
           </span>
         </div>
+
         <h3
           onClick={onDetails}
           className="font-luxury text-xl sm:text-2xl font-normal mt-1.5 line-clamp-1 cursor-pointer hover:text-[#C89B4B] transition-colors"
@@ -152,43 +181,61 @@ export function SuiteCard({
         >
           {room.description}
         </p>
-        <div className="mt-auto pt-4 border-t border-slate-500/15 flex flex-wrap items-center justify-between gap-3">
+
+        {/* Footer: Luxury Price + / NIGHT & Details + Reserve + Pills (matches RestaurantCard) */}
+        <div className="mt-auto pt-4 border-t border-stone-200/75 dark:border-white/10 space-y-3">
           <div>
-            <div>
-              <span className="font-mono-code text-base sm:text-lg font-bold">
+            <div className="flex items-start gap-1.5">
+              <span className="font-luxury text-2xl font-medium tracking-tight leading-none text-[#102A34] dark:text-white">
                 {formatMoney(room.price, currency)}
               </span>
-              <span className="text-xs opacity-65"> {cardLabels.perNight}</span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#C89B4B] pt-0.5">
+                / NIGHT
+              </span>
             </div>
             {nights > 0 && (
-              <div className="text-[11px] font-mono-code font-semibold text-[#C89B4B] mt-0.5">
+              <div className="text-[11px] font-mono-code font-semibold text-[#C89B4B] mt-1">
                 {formatMoney(room.price * nights, currency)} total ({nights}N)
               </div>
             )}
           </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+
+          <div className="grid grid-cols-2 gap-2.5">
+            {/* Secondary Details Pill */}
             <button
               type="button"
               onClick={onDetails}
-              className={`flex-1 sm:flex-none h-10 px-3.5 sm:px-4 rounded-xl border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+              className={`h-9 px-4 rounded-full border text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                 isDark
-                  ? "border-white/15 hover:bg-white/10"
-                  : "border-[#DCD5C9] hover:bg-[#F4F1EB]"
+                  ? "bg-transparent border-white/15 text-slate-200 hover:border-white/35"
+                  : "bg-white border-stone-200 text-[#102A34] hover:border-stone-300"
               }`}
             >
               {cardLabels.details}
             </button>
+
+            {/* Primary Gold-Outline Reserve + Pill */}
             <button
               type="button"
               disabled={isBooked}
               onClick={onReserve}
-              className={`flex-1 sm:flex-none h-10 px-4 sm:px-5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
+              className={`group/btn h-9 px-4 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
                 isBooked
-                  ? "bg-slate-400/30 text-slate-500 cursor-not-allowed"
-                  : "bg-[#102A34] hover:bg-[#19404F] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] text-white dark:text-[#091217] cursor-pointer"
+                  ? "bg-stone-200 border-stone-200 text-stone-500 dark:bg-white/10 dark:border-white/10 dark:text-stone-400 cursor-not-allowed"
+                  : isDark
+                    ? "bg-transparent border-[#C89B4B]/60 text-white hover:bg-[#C89B4B] hover:text-[#091217] cursor-pointer"
+                    : "bg-[#FAF8F5] border-[#C89B4B]/70 text-[#102A34] hover:bg-[#102A34] hover:border-[#102A34] hover:text-[#F1D399] cursor-pointer"
               }`}
             >
-              {isBooked ? "Booked" : cardLabels.reserve}
+              <span>{isBooked ? "Booked" : cardLabels.reserve}</span>
+              {!isBooked && (
+                <span
+                  aria-hidden="true"
+                  className="text-sm leading-none font-normal text-[#C89B4B] group-hover/btn:text-current transition-colors"
+                >
+                  +
+                </span>
+              )}
             </button>
           </div>
         </div>
