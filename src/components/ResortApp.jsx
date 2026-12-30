@@ -1,17 +1,26 @@
 "use client";
 
 /**
- * Root client application orchestrator for Sea Breeze Resort (Next.js App Router).
- * - Manages top-level navigation with clean URL sync & instant scroll reset
- * - Manages theme, language (EN/KH/ZH/JA/KO/FR), currency, and role-based portal switching
- * - Syncs shared rooms & services data from the Laravel API (MySQL)
- * - Hysteresis scroll tracking for stable sticky header & sticky Back-to-Top button
- * - Mobile-safe floating controls & modular modal/drawer overlays
+ * src/components/ResortApp.jsx
+ * --------------------------------------------------------------------------
+ * Reviewer Note:
+ * Root client orchestrator for Sea Breeze Resort (Guest / Admin / Owner portals).
+ * - Bridges frontend state with Laravel + MySQL APIs for Notifications,
+ *   Wishlist, Inquiries, Room Reservations, Service Reservations, and Live Chat.
+ * - Passes `rooms` and `services` into `SiteHeader` -> `NotificationBellMenu`
+ *   so booking and order notifications render real photo thumbnails.
+ * - Tracks `unreadWishlistCount` ONLY for newly saved items since the last time
+ *   the user opened Saved Wishlist (1st save -> 1, 2nd save -> 2, open -> 0,
+ *   next save -> 1). Unsaving decrements only when an unread count exists.
+ * - Uses empty initial notification state (`[]`) so no mock badge flashes on refresh.
+ * - Supports smart deep-linking from notifications directly into GuestAccount tabs
+ *   or the live Concierge Chat drawer.
+ * --------------------------------------------------------------------------
  */
 
-// === SECTION 1: IMPORTS & SAFE COMPONENT RESOLUTION ===
-import React, { useState, useEffect, useRef } from "react";
-import { ArrowUp, CheckCircle2, MessageCircle, Scale, X } from "lucide-react";
+// === SECTION 1: IMPORTS ===
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { BookOpen, CheckCircle2, MessageCircle, Scale, X } from "lucide-react";
 import { INITIAL_ROOMS } from "../data/rooms";
 import { INITIAL_SERVICES } from "../data/services";
 import {
@@ -24,7 +33,7 @@ import {
   DEFAULT_LOGS,
 } from "../data/mockOperations";
 import { TRANSLATIONS } from "../data/translations";
-import { resortApi } from "../lib/api";
+import { notificationApi, resortApi, wishlistApi } from "../lib/api";
 
 import { SiteHeader } from "./layout/SiteHeader";
 import { SiteFooter } from "./layout/SiteFooter";
@@ -48,7 +57,7 @@ import { GuestAccount } from "../views/guest/GuestAccount";
 import { OwnerSuite } from "../views/owner/OwnerSuite";
 import { AdminDesk } from "../views/admin/AdminDesk";
 
-// === SECTION 2: ROUTE CONSTANTS & SCROLL HELPERS ===
+// === SECTION 2: ROUTE CONSTANTS & NAVIGATION HELPERS ===
 const VALID_PAGES = new Set([
   "home",
   "suites",
@@ -59,6 +68,9 @@ const VALID_PAGES = new Set([
   "contact",
   "account",
 ]);
+
+const STORAGE_FAV_ROOMS = "sbr_fav_rooms";
+const STORAGE_FAV_SERVICES = "sbr_fav_services";
 
 function resolvePageFromSlug(slug) {
   const first = Array.isArray(slug) ? slug[0] : slug;
@@ -85,7 +97,6 @@ function jumpToTopInstant() {
 
 // === SECTION 3: MAIN RESORT APP COMPONENT ===
 export function ResortApp({ initialSlug = [] }) {
-  // --- 3A. Global UI Preferences & Navigation State ---
   const [lang, setLang] = useState("EN");
   const [isDark, setIsDark] = useState(false);
   const [currency, setCurrency] = useState("USD");
@@ -93,13 +104,17 @@ export function ResortApp({ initialSlug = [] }) {
   const [page, setPage] = useState(() => resolvePageFromSlug(initialSlug));
   const [accountSection, setAccountSection] = useState("stays");
 
-  // --- 3B. Selection, Comparison & Drawer States ---
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [selectedService, setSelectedService] = useState(null);
   const [menuBookOpen, setMenuBookOpen] = useState(false);
   const [bookingRoom, setBookingRoom] = useState(null);
   const [searchCriteria, setSearchCriteria] = useState(null);
+
   const [favs, setFavs] = useState([]);
+  const [favServices, setFavServices] = useState([]);
+  const [unreadWishlistCount, setUnreadWishlistCount] = useState(0);
+  const wishlistHydrated = useRef(false);
+
   const [compareIds, setCompareIds] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [conciergeOpen, setConciergeOpen] = useState(false);
@@ -110,18 +125,15 @@ export function ResortApp({ initialSlug = [] }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [pendingAnchor, setPendingAnchor] = useState(null);
 
-  // --- 3C. Animated Header Navigation Pill Refs ---
   const navContainerRef = useRef(null);
   const navBtnRefs = useRef({});
   const [pillStyle, setPillStyle] = useState({ left: 0, width: 0, opacity: 0 });
 
-  // --- 3D. Authentication State ---
   const [currentUser, setCurrentUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState("");
   const [pendingAction, setPendingAction] = useState(null);
 
-  // --- 3E. Shared Resort & Operations Data ---
   const [rooms, setRooms] = useState(INITIAL_ROOMS);
   const [services, setServices] = useState(INITIAL_SERVICES);
   const [reservations, setReservations] = useState(INITIAL_RESERVATIONS);
@@ -140,39 +152,106 @@ export function ResortApp({ initialSlug = [] }) {
     cancelBookings: true,
   });
   const [logs, setLogs] = useState(DEFAULT_LOGS);
-  const [notifications, setNotifications] = useState([
-    {
-      id: "N-1",
-      title: "Welcome to Sea Breeze Resort",
-      body: "Sign in to reserve villas and receive express QR check-in vouchers.",
-      time: "Now",
-      read: false,
-      target: "suites",
-    },
-  ]);
+  const [notifications, setNotifications] = useState([]);
   const [toast, setToast] = useState("");
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.EN;
 
   // === SECTION 4: SIDE EFFECTS ===
 
-  // --- 4A-0. Restore logged-in user session from localStorage (Google OAuth & page refresh) ---
+  // Restore saved session & guest wishlist cache from localStorage on first mount
   useEffect(() => {
     if (typeof window === "undefined") return;
+
     const token = localStorage.getItem("sb_token");
     const savedUser = localStorage.getItem("sbr_current_user");
-
     if (token && savedUser) {
       try {
-        const parsedUser = JSON.parse(savedUser);
-        setCurrentUser(parsedUser);
+        setCurrentUser(JSON.parse(savedUser));
       } catch {
         localStorage.removeItem("sbr_current_user");
       }
     }
+
+    try {
+      const storedRooms = JSON.parse(
+        localStorage.getItem(STORAGE_FAV_ROOMS) || "[]",
+      );
+      const storedServices = JSON.parse(
+        localStorage.getItem(STORAGE_FAV_SERVICES) || "[]",
+      );
+      if (Array.isArray(storedRooms)) setFavs(storedRooms);
+      if (Array.isArray(storedServices)) setFavServices(storedServices);
+    } catch {
+      localStorage.removeItem(STORAGE_FAV_ROOMS);
+      localStorage.removeItem(STORAGE_FAV_SERVICES);
+    } finally {
+      wishlistHydrated.current = true;
+    }
   }, []);
 
-  // --- 4A. Fetch live rooms & services from Laravel API (MySQL) ---
+  useEffect(() => {
+    if (!wishlistHydrated.current || typeof window === "undefined") return;
+    localStorage.setItem(STORAGE_FAV_ROOMS, JSON.stringify(favs));
+  }, [favs]);
+
+  useEffect(() => {
+    if (!wishlistHydrated.current || typeof window === "undefined") return;
+    localStorage.setItem(STORAGE_FAV_SERVICES, JSON.stringify(favServices));
+  }, [favServices]);
+
+  // Pull fresh notifications from Laravel + MySQL when authenticated
+  const refreshNotifications = useCallback(async () => {
+    if (!currentUser || typeof window === "undefined") return;
+    if (!localStorage.getItem("sb_token")) return;
+
+    try {
+      const res = await notificationApi.getAll();
+      if (Array.isArray(res?.data)) {
+        setNotifications(res.data);
+      }
+    } catch {
+      // Keep existing feed if offline or token expired
+    }
+  }, [currentUser]);
+
+  // Hydrate MySQL notifications & wishlist when a user signs in or session restores
+  useEffect(() => {
+    if (!currentUser || typeof window === "undefined") {
+      setNotifications([]);
+      return;
+    }
+    if (!localStorage.getItem("sb_token")) return;
+
+    let active = true;
+    Promise.allSettled([notificationApi.getAll(), wishlistApi.getAll()]).then(
+      ([notifRes, wishRes]) => {
+        if (!active) return;
+
+        if (
+          notifRes.status === "fulfilled" &&
+          Array.isArray(notifRes.value?.data)
+        ) {
+          setNotifications(notifRes.value.data);
+        }
+
+        if (wishRes.status === "fulfilled" && wishRes.value?.data) {
+          if (Array.isArray(wishRes.value.data.rooms)) {
+            setFavs(wishRes.value.data.rooms);
+          }
+          if (Array.isArray(wishRes.value.data.services)) {
+            setFavServices(wishRes.value.data.services);
+          }
+        }
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [currentUser]);
+
+  // Hydrate live rooms & services catalogs from Laravel API
   useEffect(() => {
     let active = true;
 
@@ -203,17 +282,14 @@ export function ResortApp({ initialSlug = [] }) {
     };
   }, []);
 
-  // --- 4B. Sync dark mode class on <html> ---
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDark);
   }, [isDark]);
 
-  // --- 4C. Sync language attribute on <html> (enables Khmer CSS rules in globals.css) ---
   useEffect(() => {
     document.documentElement.lang = lang === "KH" ? "km" : lang.toLowerCase();
   }, [lang]);
 
-  // --- 4D. Track scroll position with hysteresis (drives sticky header & Back-to-Top button) ---
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
@@ -224,18 +300,20 @@ export function ResortApp({ initialSlug = [] }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // --- 4E. Support browser back/forward navigation across clean URLs ---
   useEffect(() => {
     const onPopState = () => {
       const path = window.location.pathname.replace(/^\/+|\/+$/g, "");
       jumpToTopInstant();
-      setPage(resolvePageFromSlug(path));
+      const nextPage = resolvePageFromSlug(path);
+      if (nextPage === "account" && accountSection === "wishlist") {
+        setUnreadWishlistCount(0);
+      }
+      setPage(nextPage);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+  }, [accountSection]);
 
-  // --- 4F. Close profile dropdown on outside click or Escape key ---
   useEffect(() => {
     if (!profileOpen) return;
     const onOutside = (e) => {
@@ -254,7 +332,6 @@ export function ResortApp({ initialSlug = [] }) {
     };
   }, [profileOpen]);
 
-  // --- 4G. Close Compare / Service / Menu Book / Concierge modals on Escape key ---
   useEffect(() => {
     if (!compareOpen && !selectedService && !menuBookOpen && !conciergeOpen)
       return;
@@ -270,7 +347,6 @@ export function ResortApp({ initialSlug = [] }) {
     return () => window.removeEventListener("keydown", onEsc);
   }, [compareOpen, selectedService, menuBookOpen, conciergeOpen]);
 
-  // --- 4H. Update sliding nav pill position ---
   const activeNavId = page === "room-detail" ? "suites" : page;
 
   useEffect(() => {
@@ -297,7 +373,6 @@ export function ResortApp({ initialSlug = [] }) {
     };
   }, [activeNavId, lang, isScrolled, portalMode]);
 
-  // --- 4I. Smooth scroll to home section anchors after navigating to Home ---
   useEffect(() => {
     if (page !== "home" || !pendingAnchor) return;
     const timer = setTimeout(() => {
@@ -310,7 +385,7 @@ export function ResortApp({ initialSlug = [] }) {
     return () => clearTimeout(timer);
   }, [page, pendingAnchor]);
 
-  // === SECTION 5: NAVIGATION, TOAST & LOGGING HANDLERS ===
+  // === SECTION 5: NAVIGATION, NOTIFICATION, TOAST & LOG HANDLERS ===
 
   const jumpToHomeSection = (anchorId) => {
     setMobileMenu(false);
@@ -342,10 +417,16 @@ export function ResortApp({ initialSlug = [] }) {
   };
 
   const logActivity = (actor, action, type = "ops") => {
+    const todayLabel = new Date().toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+
     setLogs((prev) => [
       {
         id: `LOG-${Date.now()}`,
-        dateGroup: "Today — Dec 21, 2026",
+        dateGroup: `Today — ${todayLabel}`,
         time: new Date().toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
@@ -364,7 +445,70 @@ export function ResortApp({ initialSlug = [] }) {
     ]);
   };
 
-  const handleContactInquiry = ({ name, email, message }) => {
+  const handleMarkNotificationsRead = async () => {
+    setNotifications((p) => p.map((n) => ({ ...n, read: true })));
+    if (currentUser && localStorage.getItem("sb_token")) {
+      try {
+        await notificationApi.markAllRead();
+      } catch {
+        // Keep optimistic state
+      }
+    }
+  };
+
+  const handleClickNotification = async (n) => {
+    setNotifications((p) =>
+      p.map((x) => (x.id === n.id ? { ...x, read: true } : x)),
+    );
+    if (currentUser && localStorage.getItem("sb_token") && n.id) {
+      try {
+        await notificationApi.markRead(n.id);
+      } catch {
+        // Keep optimistic state
+      }
+    }
+
+    if (n.target === "chat") {
+      setConciergeOpen(true);
+    } else if (n.target === "account") {
+      openAccountSection(n.target_tab || "stays");
+    } else if (n.target) {
+      navigate(n.target);
+    }
+  };
+
+  const handleDeleteNotification = async (id) => {
+    setNotifications((p) => p.filter((n) => n.id !== id));
+    if (currentUser && localStorage.getItem("sb_token")) {
+      try {
+        await notificationApi.remove(id);
+      } catch {
+        await refreshNotifications();
+      }
+    }
+  };
+
+  const handleClearNotifications = async () => {
+    setNotifications([]);
+    if (currentUser && localStorage.getItem("sb_token")) {
+      try {
+        await notificationApi.clearAll();
+      } catch {
+        await refreshNotifications();
+      }
+    }
+  };
+
+  // Persist /contact inquiry to MySQL (Backend notifies Front Desk & Owner, not the guest)
+  const handleContactInquiry = async ({ name, email, message }) => {
+    await resortApi.createRequest({
+      guest_name: name,
+      guest_email: email,
+      dept: "Front Desk",
+      priority: "Normal",
+      note: message,
+    });
+
     setRequests((prev) => [
       {
         id: `REQ-${Date.now()}`,
@@ -377,22 +521,15 @@ export function ResortApp({ initialSlug = [] }) {
       },
       ...prev,
     ]);
-    setNotifications((prev) => [
-      {
-        id: `N-${Date.now()}`,
-        title: `Inquiry Received from ${name}`,
-        body: message,
-        time: "Just now",
-        read: false,
-        target: "contact",
-      },
-      ...prev,
-    ]);
+
     logActivity(name, "Submitted contact inquiry via website", "ops");
   };
 
   const navigate = (p) => {
     jumpToTopInstant();
+    if (p === "account" && accountSection === "wishlist") {
+      setUnreadWishlistCount(0);
+    }
     setPage(p);
     setMobileMenu(false);
     if (typeof window !== "undefined" && VALID_PAGES.has(p)) {
@@ -404,11 +541,14 @@ export function ResortApp({ initialSlug = [] }) {
   };
 
   const openAccountSection = (section = "stays") => {
+    if (section === "wishlist") {
+      setUnreadWishlistCount(0);
+    }
     setAccountSection(section);
     navigate("account");
   };
 
-  // === SECTION 6: AUTH, FAVORITES, COMPARE & BOOKING HANDLERS ===
+  // === SECTION 6: AUTH, WISHLIST, COMPARE & BOOKING HANDLERS ===
 
   const requestReserve = (rm) => {
     if (!currentUser) {
@@ -467,16 +607,63 @@ export function ResortApp({ initialSlug = [] }) {
       localStorage.removeItem("sbr_current_user");
     }
     setCurrentUser(null);
+    setNotifications([]);
+    setUnreadWishlistCount(0);
     setPortalMode("guest");
     setScreenLocked(false);
+    setConciergeOpen(false);
     navigate("home");
     showToast("Signed out safely.");
   };
 
-  const toggleFav = (id) => {
+  const toggleFav = async (roomId) => {
+    const alreadySaved = favs.includes(roomId);
     setFavs((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+      alreadySaved ? prev.filter((x) => x !== roomId) : [...prev, roomId],
     );
+    // Increment unread count on new save; decrement only if unread saves are pending
+    if (!alreadySaved) {
+      setUnreadWishlistCount((c) => c + 1);
+    } else {
+      setUnreadWishlistCount((c) => Math.max(0, c - 1));
+    }
+    showToast(
+      alreadySaved
+        ? "Removed suite from wishlist."
+        : "Saved suite to wishlist!",
+    );
+
+    if (currentUser && localStorage.getItem("sb_token")) {
+      try {
+        await wishlistApi.toggle("room", roomId);
+      } catch {
+        // Keep local wishlist if backend toggle fails
+      }
+    }
+  };
+
+  const toggleServiceFav = async (serviceId) => {
+    const alreadySaved = favServices.includes(serviceId);
+    setFavServices((prev) =>
+      alreadySaved ? prev.filter((x) => x !== serviceId) : [...prev, serviceId],
+    );
+    // Increment unread count on new save; decrement only if unread saves are pending
+    if (!alreadySaved) {
+      setUnreadWishlistCount((c) => c + 1);
+    } else {
+      setUnreadWishlistCount((c) => Math.max(0, c - 1));
+    }
+    showToast(
+      alreadySaved ? "Removed item from wishlist." : "Saved item to wishlist!",
+    );
+
+    if (currentUser && localStorage.getItem("sb_token")) {
+      try {
+        await wishlistApi.toggle("service", serviceId);
+      } catch {
+        // Keep local wishlist if backend toggle fails
+      }
+    }
   };
 
   const toggleCompare = (id) => {
@@ -510,46 +697,31 @@ export function ResortApp({ initialSlug = [] }) {
     setMenuBookOpen(true);
   };
 
-  const handleBookingComplete = (newRes) => {
+  const handleBookingComplete = async (newRes) => {
     setReservations((prev) => [newRes, ...prev]);
-    setNotifications((prev) => [
-      {
-        id: `N-${Date.now()}`,
-        title: `Booking Confirmed #${newRes.id}`,
-        body: `${newRes.roomNumber} · ${newRes.roomName} (${newRes.checkIn} → ${newRes.checkOut}).`,
-        time: "Just now",
-        read: false,
-        target: "account",
-      },
-      ...prev,
-    ]);
     logActivity(
       newRes.guestName,
       `Created reservation #${newRes.id} (${newRes.roomNumber})`,
       "ops",
     );
     showToast(`Reservation #${newRes.id} confirmed!`);
+    await refreshNotifications();
   };
 
-  const handleCancelReservation = (resId) => {
+  const handleCancelReservation = async (resId) => {
     setReservations((prev) =>
       prev.map((r) => (r.id === resId ? { ...r, status: "Cancelled" } : r)),
     );
-    setNotifications((prev) => [
-      {
-        id: `N-${Date.now()}`,
-        title: `Reservation Cancelled #${resId}`,
-        body: "Your cancellation request has been processed.",
-        time: "Just now",
-        read: false,
-        target: "account",
-      },
-      ...prev,
-    ]);
     showToast(`Reservation #${resId} cancelled.`);
+    try {
+      await resortApi.updateReservation(resId, { status: "Cancelled" });
+      await refreshNotifications();
+    } catch {
+      // Keep local update if backend rejects guest cancellation
+    }
   };
 
-  // === SECTION 7: REUSABLE OVERLAYS (LOCK SCREEN & TOAST) ===
+  // === SECTION 7: REUSABLE OVERLAYS ===
 
   const lockOverlay = (
     <LockScreenOverlay
@@ -567,7 +739,7 @@ export function ResortApp({ initialSlug = [] }) {
     </div>
   );
 
-  // === SECTION 8: ROLE-BASED PORTAL ROUTING (OWNER & ADMIN) ===
+  // === SECTION 8: ROLE-BASED PORTAL ROUTING ===
 
   if (portalMode === "owner" && currentUser?.role === "owner") {
     return (
@@ -653,6 +825,7 @@ export function ResortApp({ initialSlug = [] }) {
   ];
 
   const comparedRooms = rooms.filter((r) => compareIds.includes(r.id));
+  const allSavedItems = [...favs, ...favServices];
 
   return (
     <div
@@ -662,7 +835,6 @@ export function ResortApp({ initialSlug = [] }) {
         isDark ? "bg-[#0b1215] text-slate-100" : "bg-[#FAF8F5] text-[#182026]"
       }`}
     >
-      {/* --- 9A. Shared Top Navigation Header --- */}
       <SiteHeader
         t={t}
         isDark={isDark}
@@ -679,18 +851,17 @@ export function ResortApp({ initialSlug = [] }) {
         setLang={setLang}
         currency={currency}
         setCurrency={setCurrency}
+        // Pass live rooms & services so NotificationBellMenu renders real item thumbnails
+        rooms={rooms}
+        services={services}
         notifications={notifications}
-        onMarkNotificationsRead={() =>
-          setNotifications((p) => p.map((n) => ({ ...n, read: true })))
-        }
-        onClickNotification={(n) => {
-          setNotifications((p) =>
-            p.map((x) => (x.id === n.id ? { ...x, read: true } : x)),
-          );
-          if (n.target) navigate(n.target);
-        }}
+        onMarkNotificationsRead={handleMarkNotificationsRead}
+        onClickNotification={handleClickNotification}
+        onDeleteNotification={handleDeleteNotification}
+        onClearNotifications={handleClearNotifications}
         currentUser={currentUser}
-        favs={favs}
+        favs={allSavedItems}
+        unreadWishlistCount={unreadWishlistCount}
         profileOpen={profileOpen}
         setProfileOpen={setProfileOpen}
         profileRef={profileRef}
@@ -710,7 +881,6 @@ export function ResortApp({ initialSlug = [] }) {
         onSignOut={handleSignOut}
       />
 
-      {/* --- 9B. Main Guest Page Router --- */}
       <main key={page} className="flex-1">
         {page === "home" && (
           <GuestHome
@@ -794,8 +964,9 @@ export function ResortApp({ initialSlug = [] }) {
             services={services}
             isDark={isDark}
             currency={currency}
+            favServices={favServices}
+            onToggleServiceFav={toggleServiceFav}
             onOpenService={handleOpenService}
-            onOpenMenuBook={handleOpenMenuBook}
           />
         )}
 
@@ -805,6 +976,8 @@ export function ResortApp({ initialSlug = [] }) {
             services={services}
             isDark={isDark}
             currency={currency}
+            favServices={favServices}
+            onToggleServiceFav={toggleServiceFav}
             onOpenService={handleOpenService}
           />
         )}
@@ -830,18 +1003,20 @@ export function ResortApp({ initialSlug = [] }) {
           />
         )}
 
-        {page === "account" && GuestAccount && (
+        {page === "account" && (
           <GuestAccount
-            t={t}
-            lang={lang}
             currentUser={currentUser}
             reservations={reservations}
             rooms={rooms}
+            services={services}
             favs={favs}
+            favServices={favServices}
             initialSection={accountSection}
             isDark={isDark}
             currency={currency}
             onToggleFav={toggleFav}
+            onToggleServiceFav={toggleServiceFav}
+            onOpenService={handleOpenService}
             onInspectRoom={(r) => {
               setSelectedRoom(r);
               navigate("room-detail");
@@ -866,7 +1041,6 @@ export function ResortApp({ initialSlug = [] }) {
         )}
       </main>
 
-      {/* --- 9C. Floating Suite Comparison Bar --- */}
       {compareIds.length > 0 && (
         <div className="fixed bottom-4 left-3 sm:bottom-5 sm:left-5 z-40 max-w-[calc(100vw-5.25rem)] px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-[#102A34] text-white border border-[#C89B4B]/40 shadow-2xl flex items-center gap-2 sm:gap-3">
           <Scale className="w-4 h-4 text-[#E5C17B] shrink-0" />
@@ -895,38 +1069,34 @@ export function ResortApp({ initialSlug = [] }) {
         </div>
       )}
 
-      {/* --- 9D. Floating Bottom-Right Controls --- */}
-      <div className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
-        <button
-          type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          aria-label="Back to top"
-          title="Back to top"
-          className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border shadow-xl backdrop-blur-md flex items-center justify-center transition-all duration-300 ease-out cursor-pointer ${
-            isDark
-              ? "bg-[#111c21]/95 border-[#C89B4B]/45 text-[#E5C17B] hover:bg-[#C89B4B] hover:text-[#091217]"
-              : "bg-white/95 border-[#C89B4B]/50 text-[#102A34] hover:bg-[#102A34] hover:text-[#F1D399]"
-          } ${
-            isScrolled
-              ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
-              : "opacity-0 translate-y-3 scale-90 pointer-events-none"
-          }`}
-        >
-          <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5" />
-        </button>
+      <div className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 flex flex-col items-stretch gap-2.5 pointer-events-none">
+        {page === "restaurant" && (
+          <button
+            type="button"
+            onClick={handleOpenMenuBook}
+            aria-label="Full Menu"
+            className={`pointer-events-auto w-full h-11 sm:h-12 px-4 sm:px-5 rounded-2xl border shadow-xl backdrop-blur-md inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap transition-all duration-300 ease-out cursor-pointer hover:-translate-y-0.5 hover:shadow-2xl ${
+              isDark
+                ? "bg-[#111c21]/95 border-[#C89B4B]/60 text-[#F1D399] hover:bg-[#192830]"
+                : "bg-[#FAF8F5]/95 border-[#C89B4B]/70 text-[#102A34] hover:bg-white"
+            }`}
+          >
+            <BookOpen className="w-4 h-4 text-[#C89B4B] shrink-0" />
+            <span>Full Menu</span>
+          </button>
+        )}
 
         <button
           type="button"
           onClick={() => setConciergeOpen(true)}
           aria-label="Concierge Help"
-          className="pointer-events-auto h-11 sm:h-12 px-3.5 sm:px-4 rounded-2xl bg-[#102A34] hover:bg-[#19404F] text-white border border-[#C89B4B]/40 shadow-2xl inline-flex items-center gap-2 text-xs font-bold cursor-pointer transition-all"
+          className="pointer-events-auto w-full h-11 sm:h-12 px-4 sm:px-5 rounded-2xl bg-[#102A34] hover:bg-[#19404F] text-white border border-[#C89B4B]/40 shadow-2xl inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-all"
         >
           <MessageCircle className="w-4 h-4 text-[#E5C17B] shrink-0" />
           <span className="hidden sm:inline">Concierge Help</span>
         </button>
       </div>
 
-      {/* --- 9E. Shared Site Footer --- */}
       <SiteFooter
         t={t}
         isDark={isDark}
@@ -941,7 +1111,6 @@ export function ResortApp({ initialSlug = [] }) {
         }}
       />
 
-      {/* --- 9F. Compare Suites Modal --- */}
       <CompareSuitesModal
         isOpen={compareOpen}
         onClose={() => setCompareOpen(false)}
@@ -951,7 +1120,6 @@ export function ResortApp({ initialSlug = [] }) {
         onReserve={requestReserve}
       />
 
-      {/* --- 9G. Single Service Reservation Modal --- */}
       <ServiceReservationModal
         service={selectedService}
         onClose={() => setSelectedService(null)}
@@ -966,7 +1134,6 @@ export function ResortApp({ initialSlug = [] }) {
               res?.data?.remaining_stock ??
               Math.max(0, Number(srv.stock_quantity ?? 0) - qty);
 
-            // Sync updated stock_quantity immediately across all Restaurant & Activities cards
             setServices((prev) =>
               prev.map((item) =>
                 item.id === srv.id
@@ -975,7 +1142,6 @@ export function ResortApp({ initialSlug = [] }) {
               ),
             );
 
-            // Record the booking in the local operations state
             setServiceBookings((prev) => [
               {
                 id: `SB-${Date.now()}`,
@@ -996,13 +1162,13 @@ export function ResortApp({ initialSlug = [] }) {
             showToast(
               `Reserved ${qty} × "${srv.name}"! (${remainingStock} left)`,
             );
+            await refreshNotifications();
           } catch (err) {
             showToast(err.message || "Could not reserve this item.");
           }
         }}
       />
 
-      {/* --- 9G-2. Digital Menu Book Modal (Multi-Item Batch Order) --- */}
       <MenuBookModal
         isOpen={menuBookOpen}
         onClose={() => setMenuBookOpen(false)}
@@ -1018,7 +1184,6 @@ export function ResortApp({ initialSlug = [] }) {
             const res = await resortApi.reserveServicesBatch(payload);
             const reservedList = res?.data?.items || [];
 
-            // Sync remaining stock for every ordered item immediately
             setServices((prev) =>
               prev.map((srv) => {
                 const match = reservedList.find((r) => r.id === srv.id);
@@ -1028,7 +1193,6 @@ export function ResortApp({ initialSlug = [] }) {
               }),
             );
 
-            // Log each reserved item in local operations state
             const newBookings = reservedList.map((r, idx) => ({
               id: `SB-${Date.now()}-${idx}`,
               time: "16:00",
@@ -1051,21 +1215,24 @@ export function ResortApp({ initialSlug = [] }) {
             showToast(
               `Order confirmed! ${totalQty} item${totalQty > 1 ? "s" : ""} reserved.`,
             );
+            await refreshNotifications();
           } catch (err) {
             showToast(err.message || "Could not confirm your order.");
           }
         }}
       />
 
-      {/* --- 9H. Concierge Drawer --- */}
       <ConciergeDrawer
         isOpen={conciergeOpen}
         onClose={() => setConciergeOpen(false)}
         isDark={isDark}
-        onMessageFrontDesk={() => navigate("contact")}
+        currentUser={currentUser}
+        onRequireAuth={() => {
+          setAuthNotice("Please sign in to chat live with our Front Desk.");
+          setAuthOpen(true);
+        }}
       />
 
-      {/* --- 9I. Auth Split Modal (Guest + Owner/Front Desk 2FA) --- */}
       <AuthSplitModal
         isOpen={authOpen}
         onClose={() => setAuthOpen(false)}

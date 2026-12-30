@@ -1,5 +1,17 @@
 "use client";
 
+/**
+ * GuestProfileTab.jsx
+ * --------------------------------------------------------------------------
+ * Guest Account -> My Profile tab:
+ * - Member summary card with Cloudinary avatar upload & crop modal
+ * - Personal Information form (Full Name, Email with Laravel Mail OTP,
+ *   Country / Region, and formatted Phone Number)
+ * - Persists `name`, `country` (clean name without dial code), and `phone`
+ *   to MySQL via `PUT /api/profile` (`profileApi.update`).
+ * --------------------------------------------------------------------------
+ */
+
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   Camera,
@@ -12,6 +24,7 @@ import {
   User,
 } from "lucide-react";
 import { AvatarCropModal } from "../../../components/modals/AvatarCropModal";
+import { profileApi } from "../../../lib/api";
 
 const COUNTRY_OPTIONS = [
   {
@@ -112,9 +125,21 @@ const COUNTRY_OPTIONS = [
   },
 ];
 
+/**
+ * Strips any legacy " (+855)" suffix from a country string so only the
+ * clean country name (e.g. "Cambodia") is stored and matched.
+ */
+function normalizeCountryName(rawCountry) {
+  if (!rawCountry) return "Cambodia";
+  return String(rawCountry).replace(/\s*\(\+\d+\)\s*$/, "").trim() || "Cambodia";
+}
+
+/**
+ * Formats raw local phone digits into readable groups (e.g., "87 819 707").
+ */
 function formatLocalPhone(rawDigits, groups = [3, 3, 4]) {
   const maxLen = groups.reduce((a, b) => a + b, 0);
-  const digits = rawDigits.replace(/\D/g, "").slice(0, maxLen);
+  const digits = String(rawDigits || "").replace(/\D/g, "").slice(0, maxLen);
   const parts = [];
   let idx = 0;
   for (const size of groups) {
@@ -134,22 +159,29 @@ export function GuestProfileTab({
   cardSurface,
   onUpdateProfile,
 }) {
-  // Avatar states
+  // Avatar upload & crop modal states
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState("");
   const [cropImageSrc, setCropImageSrc] = useState(null);
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Profile form
+  // Profile form state (synced with MySQL `users` table columns)
   const [profileForm, setProfileForm] = useState({
     name: currentUser?.name || "",
     email: currentUser?.email || "",
     phone: currentUser?.phone || "",
-    nationality: currentUser?.nationality || "Cambodia",
+    country: normalizeCountryName(
+      currentUser?.country || currentUser?.nationality,
+    ),
   });
 
-  // Email OTP states (Laravel Mail)
+  // Save button status feedback
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saveSuccess, setSaveSuccess] = useState("");
+
+  // Email OTP verification states (Laravel Mail)
   const [verifiedEmail, setVerifiedEmail] = useState(
     currentUser?.email_verified_at ? currentUser.email : "",
   );
@@ -160,28 +192,36 @@ export function GuestProfileTab({
   const [otpError, setOtpError] = useState("");
   const [otpSuccess, setOtpSuccess] = useState("");
 
+  // Re-sync local form whenever `currentUser` updates from backend
   useEffect(() => {
     if (!currentUser) return;
     setProfileForm((prev) => ({
       ...prev,
       name: currentUser.name || prev.name,
       email: currentUser.email || prev.email,
-      phone: currentUser.phone || prev.phone,
-      nationality: currentUser.nationality || prev.nationality || "Cambodia",
+      phone: currentUser.phone ?? prev.phone,
+      country: normalizeCountryName(
+        currentUser.country || currentUser.nationality || prev.country,
+      ),
     }));
     setVerifiedEmail(currentUser.email_verified_at ? currentUser.email : "");
   }, [currentUser]);
 
   const selectedCountry = useMemo(
     () =>
-      COUNTRY_OPTIONS.find((c) => c.name === profileForm.nationality) ||
+      COUNTRY_OPTIONS.find((c) => c.name === profileForm.country) ||
       COUNTRY_OPTIONS[0],
-    [profileForm.nationality],
+    [profileForm.country],
   );
 
-  const localPhoneDisplay = profileForm.phone
-    .replace(selectedCountry.dialCode, "")
-    .trim();
+  // Display local digits formatted with spaces (works for both "+85587819707" and "+855 87 819 707")
+  const localPhoneDisplay = useMemo(() => {
+    if (!profileForm.phone) return "";
+    const withoutDial = profileForm.phone
+      .replace(selectedCountry.dialCode, "")
+      .replace(/^\+\d+\s*/, "");
+    return formatLocalPhone(withoutDial, selectedCountry.format);
+  }, [profileForm.phone, selectedCountry]);
 
   const hasEmailInput = profileForm.email.trim().length > 0;
   const isEmailVerified =
@@ -198,10 +238,13 @@ export function GuestProfileTab({
   const getToken = () =>
     typeof window !== "undefined" ? localStorage.getItem("sb_token") : null;
 
+  // Update country name and re-apply the new country's dial code & digit grouping
   const handleCountryChange = (e) => {
     const nextCountry =
       COUNTRY_OPTIONS.find((c) => c.name === e.target.value) ||
       COUNTRY_OPTIONS[0];
+    setSaveError("");
+    setSaveSuccess("");
     setProfileForm((prev) => {
       const localDigits = prev.phone
         .replace(/^\+\d+\s*/, "")
@@ -209,13 +252,16 @@ export function GuestProfileTab({
       const formatted = formatLocalPhone(localDigits, nextCountry.format);
       return {
         ...prev,
-        nationality: nextCountry.name,
+        country: nextCountry.name,
         phone: formatted ? `${nextCountry.dialCode} ${formatted}` : "",
       };
     });
   };
 
+  // Format local digits as the user types and store with the active dial code
   const handlePhoneInputChange = (e) => {
+    setSaveError("");
+    setSaveSuccess("");
     const formatted = formatLocalPhone(e.target.value, selectedCountry.format);
     setProfileForm((prev) => ({
       ...prev,
@@ -223,7 +269,7 @@ export function GuestProfileTab({
     }));
   };
 
-  // Send Email OTP via Laravel Mail (Gmail SMTP)
+  // Send 6-digit Email OTP via Laravel Mail (Gmail SMTP)
   const handleSendEmailOtp = async () => {
     setOtpError("");
     setOtpSuccess("");
@@ -362,8 +408,16 @@ export function GuestProfileTab({
     }
   };
 
+  /**
+   * Persist profile changes (name, clean country name, phone) to MySQL
+   * via PUT /api/profile and sync the updated user back to app state.
+   */
   const handleProfileSave = async (e) => {
     e.preventDefault();
+    setSaveError("");
+    setSaveSuccess("");
+
+    // Require email OTP verification first if the user changed their email
     if (hasEmailInput && !isEmailVerified) {
       if (!otpSent) {
         await handleSendEmailOtp();
@@ -375,12 +429,33 @@ export function GuestProfileTab({
       return;
     }
 
-    onUpdateProfile?.({
-      name: profileForm.name.trim() || currentUser?.name,
-      email: profileForm.email.trim() || currentUser?.email,
-      phone: profileForm.phone.trim(),
-      nationality: profileForm.nationality.trim(),
-    });
+    const payload = {
+      name: profileForm.name.trim() || currentUser?.name || "",
+      country: selectedCountry.name, // Clean name only (e.g., "Cambodia")
+      phone: profileForm.phone.trim() || null,
+    };
+
+    setSavingProfile(true);
+    try {
+      const res = await profileApi.update(payload);
+      const updatedUser = res.user || res.data || payload;
+
+      // Sync updated MySQL user record into parent state (`currentUser`)
+      onUpdateProfile?.({
+        name: updatedUser.name ?? payload.name,
+        email: updatedUser.email ?? (profileForm.email.trim() || currentUser?.email),
+        country: updatedUser.country ?? payload.country,
+        nationality: updatedUser.country ?? payload.country,
+        phone: updatedUser.phone ?? payload.phone,
+        phone_verified_at: updatedUser.phone_verified_at ?? null,
+      });
+
+      setSaveSuccess(res.message || "Profile saved successfully.");
+    } catch (err) {
+      setSaveError(err?.message || "Failed to save profile changes.");
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   return (
@@ -562,6 +637,7 @@ export function GuestProfileTab({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Full Name */}
           <label className="space-y-1.5 text-xs font-semibold">
             <span className="opacity-75">Full Name</span>
             <div className="relative">
@@ -570,9 +646,11 @@ export function GuestProfileTab({
                 type="text"
                 value={profileForm.name}
                 placeholder="Enter your full name"
-                onChange={(e) =>
-                  setProfileForm((p) => ({ ...p, name: e.target.value }))
-                }
+                onChange={(e) => {
+                  setSaveError("");
+                  setSaveSuccess("");
+                  setProfileForm((p) => ({ ...p, name: e.target.value }));
+                }}
                 className={`w-full h-11 pl-10 pr-3.5 rounded-xl border text-xs font-medium outline-none ${inputCls}`}
               />
             </div>
@@ -662,7 +740,7 @@ export function GuestProfileTab({
             )}
           </div>
 
-          {/* Country / Region */}
+          {/* Country / Region (displays dial code in UI, saves clean name to MySQL) */}
           <label className="space-y-1.5 text-xs font-semibold">
             <span className="opacity-75">Country / Region</span>
             <div className="relative">
@@ -706,12 +784,25 @@ export function GuestProfileTab({
           </label>
         </div>
 
-        <div className="pt-2 flex justify-end">
+        {/* Save feedback & Submit button */}
+        <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs font-medium">
+            {saveError && <span className="text-rose-500">{saveError}</span>}
+            {saveSuccess && (
+              <span className="text-emerald-500 inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {saveSuccess}
+              </span>
+            )}
+          </div>
+
           <button
             type="submit"
-            className="w-full sm:w-auto h-11 px-6 rounded-xl bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] dark:text-[#091217] text-xs font-bold cursor-pointer transition-colors"
+            disabled={savingProfile}
+            className="w-full sm:w-auto h-11 px-6 rounded-xl bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] dark:text-[#091217] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60"
           >
-            Save Profile Changes
+            {savingProfile && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>{savingProfile ? "Saving..." : "Save Profile Changes"}</span>
           </button>
         </div>
       </form>
