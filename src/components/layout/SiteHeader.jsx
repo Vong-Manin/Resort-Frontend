@@ -1,12 +1,16 @@
 "use client";
 
 /**
- * Shared modern top navigation header for Sea Breeze Resort.
- * - Responsive across Mobile (<640px), Tablet (640px–1279px), and Desktop (1280px+)
- * - Zero right-edge clipping on small phones (compact logo, sm: tagline, tighter mobile controls)
- * - Constant h-20 sticky container (zero scroll-threshold layout shift / flicker)
- * - Sliding gold active pill indicator + Home Quick-Jump menu
- * - Displays user avatar image (from Cloudinary/Google) with initials fallback
+ * src/components/layout/SiteHeader.jsx
+ * --------------------------------------------------------------------------
+ * Reviewer Note:
+ * Shared top navigation header for Sea Breeze Resort.
+ * - Passes `rooms` and `services` into NotificationBellMenu so booking/order
+ *   notifications render real photo thumbnails instead of generic icons.
+ * - Displays a sleek crimson-red badge on the Profile pill ONLY for unread/new
+ *   wishlist additions (`unreadWishlistCount > 0`), and shows the unread count
+ *   in crimson on the Saved Wishlist row until opened.
+ * --------------------------------------------------------------------------
  */
 
 // === SECTION 1: IMPORTS ===
@@ -14,11 +18,11 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   Globe,
-  Heart,
   LayoutDashboard,
   LogOut,
   Menu,
   Settings,
+  ShoppingBag,
   User,
   X,
 } from "lucide-react";
@@ -42,11 +46,16 @@ export function SiteHeader({
   setLang,
   currency,
   setCurrency,
+  rooms = [],
+  services = [],
   notifications,
   onMarkNotificationsRead,
   onClickNotification,
+  onDeleteNotification,
+  onClearNotifications,
   currentUser,
   favs = [],
+  unreadWishlistCount = 0,
   profileOpen,
   setProfileOpen,
   profileRef,
@@ -81,7 +90,6 @@ export function SiteHeader({
     };
   }, [prefsOpen]);
 
-  // Navigate to a specific section inside the Guest Account portal
   const goToAccountSection = (section) => {
     setProfileOpen(false);
     if (onOpenAccountSection) {
@@ -91,7 +99,12 @@ export function SiteHeader({
     }
   };
 
-  // --- 2B. Theme Surface Tokens ---
+  // --- 2B. Theme Surface Tokens & Unread Wishlist Badge State ---
+  const hasUnreadWishlist = unreadWishlistCount > 0;
+  const unreadBadgeText =
+    unreadWishlistCount > 99 ? "99+" : unreadWishlistCount;
+  const displayWishlistCount = favs.length > 99 ? "99+" : favs.length;
+
   const islandScrolledCls = isDark
     ? "bg-[#111c21] border-white/20 shadow-[0_8px_28px_rgba(0,0,0,0.45)]"
     : "bg-white border-stone-200 shadow-[0_8px_28px_rgba(15,23,42,0.10)]";
@@ -115,7 +128,7 @@ export function SiteHeader({
   // === SECTION 3: HEADER RENDER ===
   return (
     <header
-      className={`sticky top-0 z-40 h-16 sm:h-20 overflow-visible transition-[background-color,border-color] duration-300 ${
+      className={`sticky top-0 z-[60] h-16 sm:h-20 overflow-visible transition-[background-color,border-color] duration-300 ${
         isScrolled
           ? "bg-transparent border-b border-transparent pointer-events-none"
           : isDark
@@ -124,7 +137,7 @@ export function SiteHeader({
       }`}
     >
       <div className="max-w-[1400px] h-full mx-auto px-2.5 sm:px-5 lg:px-6 xl:px-10 flex items-center justify-between gap-1.5 sm:gap-2 xl:gap-4">
-        {/* --- 3A. Brand Pill (Compact on Mobile to prevent right-edge clipping) --- */}
+        {/* --- 3A. Brand Pill --- */}
         <div
           className={`pointer-events-auto min-w-0 shrink rounded-full px-1.5 sm:px-3 xl:px-3.5 py-1 sm:py-1.5 border transition-[background-color,border-color,box-shadow] duration-300 ${
             isScrolled ? islandScrolledCls : islandIdleCls
@@ -157,13 +170,12 @@ export function SiteHeader({
           </button>
         </div>
 
-        {/* --- 3B. Center Sliding-Pill Navigation (lg+ Desktop & Large Tablets) --- */}
+        {/* --- 3B. Center Sliding-Pill Navigation --- */}
         <nav
           ref={navContainerRef}
           aria-label="Primary Navigation"
           className={`pointer-events-auto shrink-0 relative hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-full px-1.5 xl:px-2 py-1.5 border overflow-visible transition-[background-color,border-color,box-shadow] duration-300 ${navBarCls}`}
         >
-          {/* Animated active pill indicator */}
           <div
             aria-hidden="true"
             className="absolute top-1.5 bottom-1.5 rounded-full bg-[#d4b475] shadow-sm pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
@@ -205,9 +217,8 @@ export function SiteHeader({
                     )}
                   </button>
 
-                  {/* Home Quick-Jump Dropdown */}
                   {active && (
-                    <div className="absolute left-0 top-full pt-2.5 w-64 opacity-0 invisible translate-y-1 group-hover/home:opacity-100 group-hover/home:visible group-hover/home:translate-y-0 transition-all duration-200 z-50">
+                    <div className="absolute left-0 top-full pt-2.5 w-64 opacity-0 invisible translate-y-1 group-hover/home:opacity-100 group-hover/home:visible group-hover/home:translate-y-0 transition-all duration-200 z-[70]">
                       <div
                         className={`rounded-2xl p-3 border shadow-2xl ${dropdownSurfaceCls}`}
                       >
@@ -269,7 +280,6 @@ export function SiteHeader({
             isScrolled ? islandScrolledCls : islandIdleCls
           }`}
         >
-          {/* Full inline Preferences bar on xl+ */}
           <div className="hidden xl:flex items-center gap-2 shrink-0">
             <LanguageAndThemeBar
               lang={lang}
@@ -282,7 +292,6 @@ export function SiteHeader({
             />
           </div>
 
-          {/* Compact Preferences popover for lg (1024px–1279px) */}
           <div
             ref={prefsRef}
             className="relative hidden lg:flex xl:hidden shrink-0"
@@ -299,7 +308,7 @@ export function SiteHeader({
 
             {prefsOpen && (
               <div
-                className={`absolute right-0 top-full mt-2.5 p-3 rounded-2xl border shadow-2xl z-50 whitespace-nowrap ${dropdownSurfaceCls}`}
+                className={`absolute right-0 top-full mt-2.5 p-3 rounded-2xl border shadow-2xl z-[70] whitespace-nowrap ${dropdownSurfaceCls}`}
               >
                 <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C89B4B] mb-2 px-1">
                   Preferences
@@ -316,16 +325,19 @@ export function SiteHeader({
             )}
           </div>
 
-          {/* Notification Bell Dropdown */}
+          {/* Notification Bell Dropdown with real room/service thumbnails */}
           <NotificationBellMenu
             notifications={notifications}
+            rooms={rooms}
+            services={services}
             onMarkRead={onMarkNotificationsRead}
             onClickItem={onClickNotification}
+            onDeleteItem={onDeleteNotification}
+            onClearAll={onClearNotifications}
             isDark={isDark}
             large={false}
           />
 
-          {/* Primary Book Now CTA (shown from md+ so sm tablets & phones stay uncluttered) */}
           <button
             type="button"
             onClick={() => navigate("suites")}
@@ -334,7 +346,6 @@ export function SiteHeader({
             {t.nav.bookNow || "Book Now"}
           </button>
 
-          {/* Quick Owner Console button (visible only to owners) */}
           {currentUser?.role === "owner" && (
             <button
               type="button"
@@ -347,16 +358,14 @@ export function SiteHeader({
             </button>
           )}
 
-          {/* Authenticated User Profile Button & Dropdown Menu */}
           {currentUser ? (
             <div ref={profileRef} className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setProfileOpen((o) => !o)}
                 aria-expanded={profileOpen}
-                className={`h-9 sm:h-10 pl-1 sm:pl-1.5 pr-2 sm:pr-2.5 xl:pr-3 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 xl:gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${controlBtnCls}`}
+                className={`relative h-9 sm:h-10 pl-1 sm:pl-1.5 pr-2 sm:pr-2.5 xl:pr-3 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 xl:gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a96e]/60 ${controlBtnCls}`}
               >
-                {/* User Avatar in Header Button (falls back to 2-letter initials) */}
                 {currentUser.avatar ? (
                   <img
                     src={currentUser.avatar}
@@ -377,14 +386,24 @@ export function SiteHeader({
                     profileOpen ? "rotate-180" : ""
                   }`}
                 />
+
+                {hasUnreadWishlist && (
+                  <span
+                    aria-label={`${unreadWishlistCount} new saved items`}
+                    className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B91C1C] text-white font-mono-code text-[10px] font-bold leading-none flex items-center justify-center shadow-sm ring-2 ${
+                      isDark ? "ring-[#0b1215]" : "ring-[#FAF8F5]"
+                    }`}
+                  >
+                    {unreadBadgeText}
+                  </span>
+                )}
               </button>
 
               {profileOpen && (
                 <div
                   role="menu"
-                  className={`absolute right-0 top-full mt-2.5 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border shadow-2xl z-50 overflow-hidden ${dropdownSurfaceCls}`}
+                  className={`absolute right-0 top-full mt-2.5 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border shadow-2xl z-[70] overflow-hidden ${dropdownSurfaceCls}`}
                 >
-                  {/* Profile Dropdown Header with Avatar */}
                   <div className="px-4 py-3.5 border-b border-[#c9a96e]/20 flex items-center gap-3">
                     {currentUser.avatar ? (
                       <img
@@ -419,7 +438,6 @@ export function SiteHeader({
                     </div>
                   </div>
 
-                  {/* Account Menu Links */}
                   <div className="p-2 space-y-0.5 text-xs font-semibold">
                     <button
                       type="button"
@@ -440,11 +458,19 @@ export function SiteHeader({
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
-                        <Heart className="w-4 h-4 text-[#C89B4B]" />
+                        <ShoppingBag className="w-4 h-4 text-[#C89B4B]" />
                         <span>Saved Wishlist</span>
                       </span>
-                      <span className="font-mono-code text-[11px] px-1.5 py-0.5 rounded-full bg-[#c9a96e]/20 text-[#C89B4B]">
-                        {favs.length}
+                      <span
+                        className={`min-w-[22px] h-[22px] px-1.5 rounded-full font-mono-code text-[11px] font-bold inline-flex items-center justify-center transition-colors ${
+                          hasUnreadWishlist
+                            ? "bg-[#B91C1C] text-white shadow-xs"
+                            : "bg-[#c9a96e]/20 text-[#C89B4B]"
+                        }`}
+                      >
+                        {hasUnreadWishlist
+                          ? unreadBadgeText
+                          : displayWishlistCount}
                       </span>
                     </button>
 
@@ -492,7 +518,6 @@ export function SiteHeader({
                     )}
                   </div>
 
-                  {/* Sign Out Button */}
                   <div className="p-2 border-t border-[#c9a96e]/20">
                     <button
                       type="button"
@@ -524,7 +549,6 @@ export function SiteHeader({
             </button>
           )}
 
-          {/* Mobile & Tablet menu toggle */}
           <button
             type="button"
             onClick={() => setMobileMenu(!mobileMenu)}

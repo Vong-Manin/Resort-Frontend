@@ -1,15 +1,14 @@
 "use client";
 
 /**
- * ShowcaseCards.jsx
+ * src/components/cards/ShowcaseCards.jsx
  * --------------------------------------------------------------------------
- * Room and experience card variants for Sea Breeze Resort:
- *   - SuiteCard: Listing-page suite card with compare & Add-to-Bag (ShoppingBag)
- *     buttons on the image overlay, plus Details and Reserve + pills in the footer.
- *   - ExperienceCard: Listing-page dining/spa/activity card.
- *   - EditorialSuiteShowcaseCard / EditorialExperienceShowcaseCard:
- *     Home page editorial cards with responsive heights, mobile-visible info
- *     panel, and desktop GPU slide-up reveal.
+ * Reusable room and experience card variants for Sea Breeze Resort:
+ *   1. SuiteCard                       - Listing-page card (Compare + Wishlist
+ *                                        ShoppingBag + Details + Reserve).
+ *   2. ExperienceCard                  - Legacy listing card for services.
+ *   3. EditorialSuiteShowcaseCard      - Home page hover-reveal suite card.
+ *   4. EditorialExperienceShowcaseCard - Home page hover-reveal experience card.
  * --------------------------------------------------------------------------
  */
 
@@ -20,16 +19,16 @@ import {
   BedDouble,
   Maximize2,
   Scale,
-  ShoppingBag,
   Star,
   Users,
 } from "lucide-react";
 import { TRANSLATIONS } from "../../data/translations";
 import { formatMoney, resolveImg } from "../../utils/helpers";
 import { LuxuryTierBadge, Tooltip } from "../common/UIPrimitives";
+import { WishlistButton } from "../common/WishlistButton";
 
 /* ==========================================================================
- * SECTION 2: SUITE CARD (Listing Page — compare, Add-to-Bag, details & reserve)
+ * SECTION 2: SUITE CARD (Suites Listing Page)
  * ========================================================================== */
 export function SuiteCard({
   room,
@@ -37,27 +36,20 @@ export function SuiteCard({
   isDark,
   currency,
   nights = 0,
+  favs = [],
   compareIds = [],
+  onToggleFav,
   onToggleCompare,
   onDetails,
   onReserve,
-  onAddToCart, // Optional callback for quick Add-to-Bag action
 }) {
+  // Check whether this room is already saved in Wishlist or selected for Compare
+  const isFav = favs.includes(room.id) || favs.includes(room.code);
   const isCompared = compareIds.includes(room.id);
+
   const cardLabels = t?.cards || TRANSLATIONS.EN.cards;
   const isBooked = room.status === "Booked" || room.status === "Occupied";
   const coverImage = resolveImg(room?.gallery?.[0]?.url);
-
-  // Quick Add-to-Bag handler (falls back to onReserve if not wired yet)
-  const handleQuickAdd = (e) => {
-    e.stopPropagation();
-    if (isBooked) return;
-    if (onAddToCart) {
-      onAddToCart(room);
-    } else {
-      onReserve?.(room);
-    }
-  };
 
   return (
     <div
@@ -67,13 +59,13 @@ export function SuiteCard({
           : "bg-white border border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)] hover:shadow-[0_14px_40px_rgb(15,23,42,0.09)] hover:border-[#c9a96e]/60"
       }`}
     >
-      {/* Subtle diagonal shimmer sweep on hover */}
+      {/* Subtle diagonal light sweep across the card on hover */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-20 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-none -translate-x-full opacity-0 group-hover:opacity-100 group-hover:transition-transform group-hover:duration-1000 group-hover:translate-x-full"
       />
 
-      {/* Image & Non-Colliding Top Overlay Bar */}
+      {/* Cover Image + Top Overlay Badges (Left) & Compare/Wishlist Buttons (Right) */}
       <div
         onClick={onDetails}
         className="relative aspect-[16/10] overflow-hidden cursor-pointer bg-stone-900/20"
@@ -88,7 +80,7 @@ export function SuiteCard({
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
 
-        {/* Top Badges & Action Icons (Compare / Add to Bag) */}
+        {/* Overlay bar: tier & availability pills on left, Compare & Save on right */}
         <div className="absolute top-3 inset-x-3 z-20 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <LuxuryTierBadge tier={room.tier} label={room.badge} />
@@ -104,6 +96,7 @@ export function SuiteCard({
           </div>
 
           <div className="flex gap-1.5 shrink-0">
+            {/* Compare Suite Toggle Button */}
             {onToggleCompare && (
               <Tooltip
                 label={isCompared ? "Remove from Compare" : "Compare Suite"}
@@ -130,36 +123,20 @@ export function SuiteCard({
               </Tooltip>
             )}
 
-            {/* Add-to-Bag Button replacing Heart / Wishlist */}
-            <Tooltip
-              label={isBooked ? "Booked" : "Add to Bag"}
-              position="bottom"
-              align="right"
-            >
-              <button
-                type="button"
-                disabled={isBooked}
-                aria-label={`Add ${room.name} to bag`}
-                onClick={handleQuickAdd}
-                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full backdrop-blur-md flex items-center justify-center transition-colors ${
-                  isBooked
-                    ? "bg-black/35 text-white/40 cursor-not-allowed"
-                    : "bg-black/45 hover:bg-[#C89B4B] text-white hover:text-[#091217] cursor-pointer"
-                }`}
-              >
-                <ShoppingBag
-                  className="w-3.5 h-3.5 sm:w-4 sm:h-4"
-                  strokeWidth={1.75}
-                />
-              </button>
-            </Tooltip>
+            {/* Shared Wishlist Button (ShoppingBag) — saves/removes without redirecting to checkout */}
+            <WishlistButton
+              isSaved={isFav}
+              onToggle={() => onToggleFav?.(room.id)}
+              label={room.name}
+              variant="overlay"
+            />
           </div>
         </div>
       </div>
 
-      {/* Card Body */}
+      {/* Card Body: Specs, Title, Description, Rate & Action Buttons */}
       <div className="p-4 sm:p-5 flex flex-col flex-1">
-        {/* Specs Row with tiny muted gold icons + Rating */}
+        {/* Room specs (size, beds, capacity) + guest rating */}
         <div className="flex items-center justify-between gap-2 text-xs font-medium">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-[#102A34] dark:text-slate-200">
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
@@ -189,7 +166,7 @@ export function SuiteCard({
           </span>
         </div>
 
-        {/* Full Title (compact size, no truncation) */}
+        {/* Suite Title */}
         <h3
           onClick={onDetails}
           className="font-luxury text-lg sm:text-[19px] font-normal tracking-tight leading-snug mt-1.5 cursor-pointer hover:text-[#C89B4B] transition-colors"
@@ -197,7 +174,7 @@ export function SuiteCard({
           {room.name}
         </h3>
 
-        {/* Full Description (no line-clamp truncation) */}
+        {/* Suite Description */}
         <p
           className={`text-xs sm:text-sm mt-1.5 mb-4 leading-relaxed ${
             isDark ? "text-slate-300" : "text-[#4A5560]"
@@ -206,7 +183,7 @@ export function SuiteCard({
           {room.description}
         </p>
 
-        {/* Footer: Luxury Price + / NIGHT & 2-Column Details + Reserve + Pills */}
+        {/* Footer: Nightly Price (with optional multi-night total) + Details & Reserve Pills */}
         <div className="mt-auto pt-4 border-t border-stone-200/75 dark:border-white/10 space-y-3">
           <div>
             <div className="flex items-start gap-1.5">
@@ -225,7 +202,7 @@ export function SuiteCard({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            {/* Secondary Details Pill */}
+            {/* Secondary: Open Suite Details page */}
             <button
               type="button"
               onClick={onDetails}
@@ -238,7 +215,7 @@ export function SuiteCard({
               {cardLabels.details}
             </button>
 
-            {/* Primary Gold-Outline Reserve + Pill */}
+            {/* Primary: Start Booking Checkout flow */}
             <button
               type="button"
               disabled={isBooked}
@@ -269,7 +246,7 @@ export function SuiteCard({
 }
 
 /* ==========================================================================
- * SECTION 3: EXPERIENCE CARD (Restaurant & Activities Listing Pages)
+ * SECTION 3: EXPERIENCE CARD (Compact Listing Card Variant)
  * ========================================================================== */
 export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
   const cardLabels = t?.cards || TRANSLATIONS.EN.cards;
@@ -289,13 +266,11 @@ export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
           : "bg-white border border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)] hover:shadow-[0_14px_40px_rgb(15,23,42,0.09)] hover:border-[#c9a96e]/60"
       }`}
     >
-      {/* Subtle diagonal shimmer sweep on hover */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-20 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-none -translate-x-full opacity-0 group-hover:opacity-100 group-hover:transition-transform group-hover:duration-1000 group-hover:translate-x-full"
       />
 
-      {/* Image & Category Pill */}
       <div
         onClick={onOpen}
         className="relative aspect-[16/10] overflow-hidden cursor-pointer bg-stone-900/20"
@@ -315,7 +290,6 @@ export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
         </span>
       </div>
 
-      {/* Card Body */}
       <div className="p-4 sm:p-5 flex flex-col flex-1">
         <div className="text-xs opacity-65 font-medium">
           {srv.duration} · {cardLabels.availableDaily}
@@ -331,7 +305,6 @@ export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
           {srv.description}
         </p>
 
-        {/* Footer: Price & Reserve Button */}
         <div className="mt-auto pt-4 border-t border-slate-500/15 flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono-code text-base font-bold text-[#C89B4B]">
             {formatMoney(srv.price, currency)}
@@ -354,7 +327,7 @@ export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
 }
 
 /* ==========================================================================
- * SECTION 4: EDITORIAL SUITE SHOWCASE CARD (Mobile-visible + Desktop slide-up)
+ * SECTION 4: EDITORIAL SUITE SHOWCASE CARD (Home Page Hover Slide-Up)
  * ========================================================================== */
 export function EditorialSuiteShowcaseCard({
   room,
@@ -392,7 +365,7 @@ export function EditorialSuiteShowcaseCard({
         <LuxuryTierBadge tier={room.tier} label={room.badge} />
       </div>
 
-      {/* Sliding editorial info panel */}
+      {/* Info panel: always visible on mobile; slides up smoothly on desktop hover */}
       <div className="absolute inset-x-0 bottom-0 z-20 bg-white/95 dark:bg-[#111c21]/95 backdrop-blur-md px-4 py-3.5 sm:px-6 sm:py-5 border-t border-stone-200/60 dark:border-white/10 will-change-transform translate-y-0 lg:translate-y-full lg:group-hover:translate-y-0 lg:group-focus-within:translate-y-0 transition-transform duration-[850ms] ease-[cubic-bezier(0.25,0.8,0.25,1)]">
         <div className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity duration-700 delay-75 ease-out">
           <div className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#9a7836] dark:text-[#E5C17B] truncate">
@@ -425,7 +398,7 @@ export function EditorialSuiteShowcaseCard({
 }
 
 /* ==========================================================================
- * SECTION 5: EDITORIAL EXPERIENCE SHOWCASE CARD (Mobile-visible + Desktop slide-up)
+ * SECTION 5: EDITORIAL EXPERIENCE SHOWCASE CARD (Home Page Hover Slide-Up)
  * ========================================================================== */
 export function EditorialExperienceShowcaseCard({
   srv,
@@ -471,7 +444,7 @@ export function EditorialExperienceShowcaseCard({
         {srv.category}
       </span>
 
-      {/* Sliding editorial info panel */}
+      {/* Info panel: always visible on mobile; slides up smoothly on desktop hover */}
       <div className="absolute inset-x-0 bottom-0 z-20 bg-white/95 dark:bg-[#111c21]/95 backdrop-blur-md px-4 py-3.5 sm:px-6 sm:py-5 border-t border-stone-200/60 dark:border-white/10 will-change-transform translate-y-0 lg:translate-y-full lg:group-hover:translate-y-0 lg:group-focus-within:translate-y-0 transition-transform duration-[850ms] ease-[cubic-bezier(0.25,0.8,0.25,1)]">
         <div className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity duration-700 delay-75 ease-out">
           <div className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#9a7836] dark:text-[#E5C17B] truncate">

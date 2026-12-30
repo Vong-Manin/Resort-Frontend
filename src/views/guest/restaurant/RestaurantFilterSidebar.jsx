@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * RestaurantFilterSidebar.jsx
@@ -6,26 +6,23 @@
  * Responsive dining filter sidebar:
  * - Scrollable category chips on Mobile/Tablet
  * - Sticky filter panel on Desktop (stays visible while scrolling)
- * - Includes an always-accessible gold "Open Full Menu" button at the top
- *   to launch the 3-page Digital Menu Book (Dishes / Tables / Drinks)
  * --------------------------------------------------------------------------
  */
 
-import React from 'react';
+import React from "react";
 import {
-  BookOpen,
   ChevronDown,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
   Wallet,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   BUDGET_OPTIONS,
   CATEGORY_OPTIONS,
   SORT_OPTIONS,
   isDrinkCategory,
-} from './restaurantConfig';
+} from "./restaurantConfig";
 
 export function RestaurantFilterSidebar({
   isDark,
@@ -39,22 +36,21 @@ export function RestaurantFilterSidebar({
   onBudgetChange,
   onSortChange,
   onResetAll,
-  onOpenMenuBook,
 }) {
   // Shared pill styles for active and idle filter buttons
   const activePill =
-    'bg-[#102A34] text-[#F1D399] border-[#102A34] dark:bg-[#C89B4B] dark:text-[#091217] dark:border-[#C89B4B] shadow-sm';
+    "bg-[#102A34] text-[#F1D399] border-[#102A34] dark:bg-[#C89B4B] dark:text-[#091217] dark:border-[#C89B4B] shadow-sm";
   const idlePill = isDark
-    ? 'bg-[#0b1215] border-white/15 text-slate-200 hover:border-[#C89B4B]'
-    : 'bg-white border-stone-300/90 text-[#182026] hover:border-[#102A34]/60';
+    ? "bg-[#0b1215] border-white/15 text-slate-200 hover:border-[#C89B4B]"
+    : "bg-white border-stone-300/90 text-[#182026] hover:border-[#102A34]/60";
 
   return (
     <aside className="w-full lg:w-72 shrink-0 min-w-0 lg:sticky lg:top-24 self-start z-10">
       <div
         className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border space-y-5 ${
           isDark
-            ? 'bg-[#111c21] border-white/12'
-            : 'bg-white border-stone-200/90 shadow-[0_8px_30px_rgb(15,23,42,0.06)]'
+            ? "bg-[#111c21] border-white/12"
+            : "bg-white border-stone-200/90 shadow-[0_8px_30px_rgb(15,23,42,0.06)]"
         }`}
       >
         {/* Header & Reset */}
@@ -79,18 +75,6 @@ export function RestaurantFilterSidebar({
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
             Filter tasting menus, cocktails, or price tiers.
           </p>
-
-          {/* Sticky Entry Point to the 3-Page Digital Menu Book (Matches "Book Now" Gold) */}
-          {onOpenMenuBook && (
-            <button
-              type="button"
-              onClick={onOpenMenuBook}
-              className="mt-2 w-full h-10 px-3.5 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] border border-[#C89B4B] shadow-sm text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              <BookOpen className="w-4 h-4 shrink-0" />
-              <span>Open Full Menu</span>
-            </button>
-          )}
         </div>
 
         {/* 1. Category Filter Chips */}
@@ -103,11 +87,12 @@ export function RestaurantFilterSidebar({
             {CATEGORY_OPTIONS.map((opt) => {
               const active = category === opt.id;
               const count =
-                opt.id === 'all'
+                opt.id === "all"
                   ? allItems.length
-                  : opt.id === 'drinks'
+                  : opt.id === "drinks"
                     ? allItems.filter((i) => isDrinkCategory(i.category)).length
-                    : allItems.filter((i) => !isDrinkCategory(i.category)).length;
+                    : allItems.filter((i) => !isDrinkCategory(i.category))
+                        .length;
               return (
                 <button
                   key={opt.id}
@@ -121,10 +106,10 @@ export function RestaurantFilterSidebar({
                   <span
                     className={`text-[11px] font-mono-code px-1.5 py-0.5 rounded-md ${
                       active
-                        ? 'bg-[#F1D399]/20 text-[#F1D399] dark:bg-[#091217]/20 dark:text-[#091217]'
+                        ? "bg-[#F1D399]/20 text-[#F1D399] dark:bg-[#091217]/20 dark:text-[#091217]"
                         : isDark
-                          ? 'bg-white/10 text-slate-300'
-                          : 'bg-stone-100 text-slate-700'
+                          ? "bg-white/10 text-slate-300"
+                          : "bg-stone-100 text-slate-700"
                     }`}
                   >
                     {count}
@@ -171,8 +156,8 @@ export function RestaurantFilterSidebar({
               onChange={(e) => onSortChange(e.target.value)}
               className={`w-full h-10 pl-3.5 pr-10 rounded-xl border text-xs font-semibold outline-none appearance-none cursor-pointer ${
                 isDark
-                  ? 'bg-[#0b1215] border-white/15 text-slate-100 focus:border-[#C89B4B]'
-                  : 'bg-white border-stone-300/90 text-[#182026] focus:border-[#102A34]'
+                  ? "bg-[#0b1215] border-white/15 text-slate-100 focus:border-[#C89B4B]"
+                  : "bg-white border-stone-300/90 text-[#182026] focus:border-[#102A34]"
               }`}
             >
               {SORT_OPTIONS.map((opt) => (
