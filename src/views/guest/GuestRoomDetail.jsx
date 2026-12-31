@@ -2,7 +2,7 @@
 
 /**
  * Single suite detail page with image gallery slider, fullscreen lightbox,
- * amenities list, and sticky quick-booking estimator sidebar.
+ * amenities list, real room-status blocking, and sticky quick-booking sidebar.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -15,7 +15,11 @@ import {
   Plus,
   X,
 } from 'lucide-react';
-import { formatMoney } from '../../utils/helpers';
+import {
+  RESORT_TODAY_ISO,
+  addDaysIso,
+  formatMoney,
+} from '../../utils/helpers';
 import { LuxuryTierBadge, StatusBadge } from '../../components/common/UIPrimitives';
 
 export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
@@ -25,8 +29,8 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
 
   const [imgIdx, setImgIdx] = useState(0);
   const [lightbox, setLightbox] = useState(false);
-  const [checkIn, setCheckIn] = useState('2026-12-18');
-  const [checkOut, setCheckOut] = useState('2026-12-21');
+  const [checkIn, setCheckIn] = useState(RESORT_TODAY_ISO);
+  const [checkOut, setCheckOut] = useState(addDaysIso(RESORT_TODAY_ISO, 2));
   const [guests, setGuests] = useState(Math.min(2, Number(room?.capacity || 2)));
   const nights = Math.max(1, Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000) || 1);
 
@@ -34,6 +38,18 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
   const currentImg = gallery[safeIdx] || null;
   const roomPrice = Number(room?.price ?? room?.price_per_night ?? 0);
   const maxCapacity = Number(room?.capacity || 2);
+
+  // Determine real availability from room status
+  const normalizedStatus = String(room?.status || 'Available').toLowerCase();
+  const isAvailable = normalizedStatus === 'available';
+  const unavailableLabel =
+    normalizedStatus === 'dirty'
+      ? 'Currently Cleaning — Unavailable'
+      : normalizedStatus === 'maintenance'
+        ? 'Under Maintenance — Unavailable'
+        : normalizedStatus === 'occupied' || normalizedStatus === 'booked'
+          ? 'Currently Occupied — Unavailable'
+          : 'Currently Unavailable';
 
   useEffect(() => {
     setImgIdx(0);
@@ -169,7 +185,12 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
                 <input
                   type="date"
                   value={checkIn}
-                  onChange={(e) => setCheckIn(e.target.value)}
+                  min={RESORT_TODAY_ISO}
+                  onChange={(e) => {
+                    const nextIn = e.target.value;
+                    setCheckIn(nextIn);
+                    if (checkOut <= nextIn) setCheckOut(addDaysIso(nextIn, 1));
+                  }}
                   className={`w-full h-10 px-3 mt-1 rounded-xl border text-xs font-mono-code ${isDark ? 'bg-[#0b1215] border-white/15' : 'bg-[#FAF8F5] border-[#DCD5C9]'}`}
                 />
               </div>
@@ -178,7 +199,7 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
                 <input
                   type="date"
                   value={checkOut}
-                  min={checkIn}
+                  min={addDaysIso(checkIn, 1)}
                   onChange={(e) => setCheckOut(e.target.value)}
                   className={`w-full h-10 px-3 mt-1 rounded-xl border text-xs font-mono-code ${isDark ? 'bg-[#0b1215] border-white/15' : 'bg-[#FAF8F5] border-[#DCD5C9]'}`}
                 />
@@ -206,8 +227,17 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
                 <span className="font-mono-code text-[#C89B4B] shrink-0">{formatMoney(nights * roomPrice * 1.1, currency)}</span>
               </div>
             </div>
-            <button type="button" onClick={() => onReserve(room, checkIn, checkOut, guests)} className="w-full h-12 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-sm font-bold cursor-pointer">
-              Reserve This Suite →
+            <button
+              type="button"
+              disabled={!isAvailable}
+              onClick={() => isAvailable && onReserve(room, checkIn, checkOut, guests)}
+              className={`w-full h-12 rounded-xl text-sm font-bold transition-colors ${
+                isAvailable
+                  ? 'bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] cursor-pointer'
+                  : 'bg-slate-400/30 text-slate-500 dark:text-slate-400 cursor-not-allowed'
+              }`}
+            >
+              {isAvailable ? 'Reserve This Suite →' : unavailableLabel}
             </button>
           </div>
         </div>
