@@ -3,17 +3,17 @@
 /**
  * src/components/cards/ShowcaseCards.jsx
  * --------------------------------------------------------------------------
- * Reusable room and experience card variants for Sea Breeze Resort:
- *   1. SuiteCard                       - Listing-page card (Compare + Wishlist
- *                                        ShoppingBag + Details + Reserve) with
- *                                        real MySQL status badges & blocking.
- *   2. ExperienceCard                  - Legacy listing card for services.
+ * Reviewer Overview:
+ * Reusable suite and experience card variants for Sea Breeze Resort:
+ *   1. SuiteCard                       - Listing card on /suites with real MySQL
+ *                                        status badges & disabled Reserve buttons.
+ *   2. ExperienceCard                  - Compact listing card for services.
  *   3. EditorialSuiteShowcaseCard      - Home page hover-reveal suite card.
  *   4. EditorialExperienceShowcaseCard - Home page hover-reveal experience card.
  * --------------------------------------------------------------------------
  */
 
-// === SECTION 1: IMPORTS ===
+// === SECTION 1: IMPORTS & STATUS HELPER ===
 import React from "react";
 import {
   ArrowRight,
@@ -29,13 +29,19 @@ import { LuxuryTierBadge, Tooltip } from "../common/UIPrimitives";
 import { WishlistButton } from "../common/WishlistButton";
 
 /**
- * Maps a room's MySQL status into a clean badge label, pill color,
- * and reserve-button availability flag.
+ * Translates a room's database status (`Available`, `Clean`, `Dirty`,
+ * `Maintenance`, `Occupied`, `Booked`) into badge copy, badge color, and
+ * whether the Reserve button should be interactive.
+ *
+ * Why: Keeps SuiteCard aligned with the "Available Only" filter in
+ * `suitesConfig.js` (both `available` and `clean` are bookable) and blocks
+ * unavailable rooms right on the listing card instead of waiting until checkout.
  */
 function getRoomStatusMeta(status) {
   const normalized = String(status || "Available").toLowerCase();
 
-  if (normalized === "available") {
+  // Ready for guest check-in (matches `isRoomAvailable` in suitesConfig.js)
+  if (normalized === "available" || normalized === "clean") {
     return {
       isAvailable: true,
       badgeLabel: "Available",
@@ -44,6 +50,7 @@ function getRoomStatusMeta(status) {
     };
   }
 
+  // Housekeeping turnover in progress
   if (normalized === "dirty") {
     return {
       isAvailable: false,
@@ -53,6 +60,7 @@ function getRoomStatusMeta(status) {
     };
   }
 
+  // Temporarily offline for repair / inspection
   if (normalized === "maintenance") {
     return {
       isAvailable: false,
@@ -62,6 +70,7 @@ function getRoomStatusMeta(status) {
     };
   }
 
+  // Active in-house guest stay
   if (normalized === "occupied") {
     return {
       isAvailable: false,
@@ -71,6 +80,7 @@ function getRoomStatusMeta(status) {
     };
   }
 
+  // Confirmed reservation occupying the room
   if (normalized === "booked") {
     return {
       isAvailable: false,
@@ -80,6 +90,7 @@ function getRoomStatusMeta(status) {
     };
   }
 
+  // Safe fallback for any unrecognized status value from the database
   return {
     isAvailable: false,
     badgeLabel: status || "Unavailable",
@@ -104,13 +115,18 @@ export function SuiteCard({
   onDetails,
   onReserve,
 }) {
-  // Check whether this room is already saved in Wishlist or selected for Compare
+  // Match wishlist by numeric DB id or string room code for backward compatibility
   const isFav = favs.includes(room.id) || favs.includes(room.code);
   const isCompared = compareIds.includes(room.id);
 
+  // Pull localized card button labels with English fallback
   const cardLabels = t?.cards || TRANSLATIONS.EN.cards;
+
+  // Derive badge color, label, and Reserve-button lock state from MySQL status
   const statusMeta = getRoomStatusMeta(room.status);
   const isUnavailable = !statusMeta.isAvailable;
+
+  // Resolve local `/images/` or Laravel `/storage/` path safely
   const coverImage = resolveImg(room?.gallery?.[0]?.url);
 
   return (
@@ -121,13 +137,13 @@ export function SuiteCard({
           : "bg-white border border-stone-200/70 shadow-[0_8px_30px_rgb(15,23,42,0.05)] hover:shadow-[0_14px_40px_rgb(15,23,42,0.09)] hover:border-[#c9a96e]/60"
       }`}
     >
-      {/* Subtle diagonal light sweep across the card on hover */}
+      {/* Decorative hover sheen sweep (pointer-events-none keeps clicks unaffected) */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-20 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-none -translate-x-full opacity-0 group-hover:opacity-100 group-hover:transition-transform group-hover:duration-1000 group-hover:translate-x-full"
       />
 
-      {/* Cover Image + Top Overlay Badges (Left) & Compare/Wishlist Buttons (Right) */}
+      {/* Cover Image Area: opens Suite Details on click */}
       <div
         onClick={onDetails}
         className="relative aspect-[16/10] overflow-hidden cursor-pointer bg-stone-900/20"
@@ -142,7 +158,7 @@ export function SuiteCard({
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
 
-        {/* Overlay bar: tier & availability pills on left, Compare & Save on right */}
+        {/* Overlay bar: Tier & live Status badges (left) + Compare & Wishlist buttons (right) */}
         <div className="absolute top-3 inset-x-3 z-20 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <LuxuryTierBadge tier={room.tier} label={room.badge} />
@@ -154,7 +170,7 @@ export function SuiteCard({
           </div>
 
           <div className="flex gap-1.5 shrink-0">
-            {/* Compare Suite Toggle Button */}
+            {/* Compare toggle stops propagation so clicking it won't open Details */}
             {onToggleCompare && (
               <Tooltip
                 label={isCompared ? "Remove from Compare" : "Compare Suite"}
@@ -181,7 +197,7 @@ export function SuiteCard({
               </Tooltip>
             )}
 
-            {/* Shared Wishlist Button (ShoppingBag) — saves/removes without redirecting to checkout */}
+            {/* Reusable Wishlist button (saves/removes without navigating away) */}
             <WishlistButton
               isSaved={isFav}
               onToggle={() => onToggleFav?.(room.id)}
@@ -192,9 +208,9 @@ export function SuiteCard({
         </div>
       </div>
 
-      {/* Card Body: Specs, Title, Description, Rate & Action Buttons */}
+      {/* Card Body: Specs row, Title, Description, Rate & Footer Actions */}
       <div className="p-4 sm:p-5 flex flex-col flex-1">
-        {/* Room specs (size, beds, capacity) + guest rating */}
+        {/* Room specs (area, bedrooms, capacity) paired with star rating */}
         <div className="flex items-center justify-between gap-2 text-xs font-medium">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-[#102A34] dark:text-slate-200">
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
@@ -241,7 +257,7 @@ export function SuiteCard({
           {room.description}
         </p>
 
-        {/* Footer: Nightly Price (with optional multi-night total) + Details & Reserve Pills */}
+        {/* Bottom-pinned pricing & Details / Reserve action buttons */}
         <div className="mt-auto pt-4 border-t border-stone-200/75 dark:border-white/10 space-y-3">
           <div>
             <div className="flex items-start gap-1.5">
@@ -252,6 +268,7 @@ export function SuiteCard({
                 / NIGHT
               </span>
             </div>
+            {/* Show stay total only when the guest has filtered by check-in/out dates */}
             {nights > 0 && (
               <div className="text-[11px] font-mono-code font-semibold text-[#C89B4B] mt-1">
                 {formatMoney(room.price * nights, currency)} total ({nights}N)
@@ -260,7 +277,7 @@ export function SuiteCard({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            {/* Secondary: Open Suite Details page */}
+            {/* Secondary action: always enabled so guests can inspect even booked rooms */}
             <button
               type="button"
               onClick={onDetails}
@@ -273,7 +290,7 @@ export function SuiteCard({
               {cardLabels.details}
             </button>
 
-            {/* Primary: Start Booking Checkout flow (disabled if room is Dirty/Booked/Occupied/Maintenance) */}
+            {/* Primary action: locked & labeled with exact reason when room isn't bookable */}
             <button
               type="button"
               disabled={isUnavailable}
@@ -311,6 +328,8 @@ export function SuiteCard({
 export function ExperienceCard({ srv, t, isDark, currency, onOpen }) {
   const cardLabels = t?.cards || TRANSLATIONS.EN.cards;
   const coverImage = resolveImg(srv?.image);
+
+  // Category-specific pill color for quick visual scanning (Dining / Spa / Other)
   const catStyle =
     srv.category === "Dining"
       ? "bg-amber-600/90 text-white"
@@ -400,6 +419,7 @@ export function EditorialSuiteShowcaseCard({
   const coverImage = resolveImg(room?.gallery?.[0]?.url);
 
   return (
+    // Uses role="button" + Enter/Space handler so keyboard users can open the suite
     <div
       role="button"
       tabIndex={0}
@@ -425,7 +445,7 @@ export function EditorialSuiteShowcaseCard({
         <LuxuryTierBadge tier={room.tier} label={room.badge} />
       </div>
 
-      {/* Info panel: always visible on mobile; slides up smoothly on desktop hover */}
+      {/* Caption drawer stays visible on touch screens; slides up on desktop hover/focus */}
       <div className="absolute inset-x-0 bottom-0 z-20 bg-white/95 dark:bg-[#111c21]/95 backdrop-blur-md px-4 py-3.5 sm:px-6 sm:py-5 border-t border-stone-200/60 dark:border-white/10 will-change-transform translate-y-0 lg:translate-y-full lg:group-hover:translate-y-0 lg:group-focus-within:translate-y-0 transition-transform duration-[850ms] ease-[cubic-bezier(0.25,0.8,0.25,1)]">
         <div className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity duration-700 delay-75 ease-out">
           <div className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#9a7836] dark:text-[#E5C17B] truncate">
@@ -504,7 +524,7 @@ export function EditorialExperienceShowcaseCard({
         {srv.category}
       </span>
 
-      {/* Info panel: always visible on mobile; slides up smoothly on desktop hover */}
+      {/* Caption drawer stays visible on touch screens; slides up on desktop hover/focus */}
       <div className="absolute inset-x-0 bottom-0 z-20 bg-white/95 dark:bg-[#111c21]/95 backdrop-blur-md px-4 py-3.5 sm:px-6 sm:py-5 border-t border-stone-200/60 dark:border-white/10 will-change-transform translate-y-0 lg:translate-y-full lg:group-hover:translate-y-0 lg:group-focus-within:translate-y-0 transition-transform duration-[850ms] ease-[cubic-bezier(0.25,0.8,0.25,1)]">
         <div className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity duration-700 delay-75 ease-out">
           <div className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#9a7836] dark:text-[#E5C17B] truncate">

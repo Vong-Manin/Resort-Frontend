@@ -3,24 +3,31 @@
 /**
  * src/components/ResortApp.jsx
  * --------------------------------------------------------------------------
- * Reviewer Note:
+ * Reviewer Overview:
  * Root client orchestrator for Sea Breeze Resort (Guest / Admin / Owner portals).
- * - Bridges frontend state with Laravel + MySQL APIs for Notifications,
- *   Wishlist, Inquiries, Room Reservations, Service Reservations, and Live Chat.
- * - Hydrates live MySQL reservations on login and supports real guest
- *   cancellation via POST /api/reservations/{id}/cancel with room refresh.
- * - Passes `rooms` and `services` into `SiteHeader` -> `NotificationBellMenu`
- *   so booking and order notifications render real photo thumbnails.
+ *
+ * Responsibilities:
+ *   - Syncs Guest data with Laravel + MySQL APIs: Rooms, Services, Reservations,
+ *     Cancellation, Wishlist, Notifications, Contact Inquiries, and Live Chat.
+ *   - Holds static UI configs (nav links, translations, quick anchors) and
+ *     temporary Admin/Owner mock state (`mockOperations.js`) until those
+ *     portals are connected to the backend.
+ *   - Guards reservation state so no mock or previous-user bookings ever leak
+ *     into guest availability checks or the My Stays tab.
  * --------------------------------------------------------------------------
  */
 
 // === SECTION 1: IMPORTS ===
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { BookOpen, CheckCircle2, MessageCircle, Scale, X } from "lucide-react";
+
+// Static fallback catalogs used briefly before the live Laravel API responds
 import { INITIAL_ROOMS } from "../data/rooms";
 import { INITIAL_SERVICES } from "../data/services";
+
+// Temporary operational mock data held specifically for Admin / Owner modules
+// (INITIAL_RESERVATIONS is intentionally excluded so Guest stays are DB-only)
 import {
-  INITIAL_RESERVATIONS,
   INITIAL_SERVICE_BOOKINGS,
   INITIAL_REQUESTS,
   DEFAULT_STAFF,
@@ -28,9 +35,11 @@ import {
   DEFAULT_EXPENSES,
   DEFAULT_LOGS,
 } from "../data/mockOperations";
+
 import { TRANSLATIONS } from "../data/translations";
 import { notificationApi, resortApi, wishlistApi } from "../lib/api";
 
+// Shared layout shell and interactive modal / drawer components
 import { SiteHeader } from "./layout/SiteHeader";
 import { SiteFooter } from "./layout/SiteFooter";
 import { AuthSplitModal } from "./modals/AuthSplitModal";
@@ -40,6 +49,7 @@ import { MenuBookModal } from "./modals/MenuBookModal";
 import { ConciergeDrawer } from "./modals/ConciergeDrawer";
 import { LockScreenOverlay } from "./modals/LockScreenOverlay";
 
+// Portal views (Guest, Owner, Admin)
 import { GuestHome } from "../views/guest/GuestHome";
 import { GuestSuites } from "../views/guest/GuestSuites";
 import { GuestRoomDetail } from "../views/guest/GuestRoomDetail";
@@ -54,6 +64,9 @@ import { OwnerSuite } from "../views/owner/OwnerSuite";
 import { AdminDesk } from "../views/admin/AdminDesk";
 
 // === SECTION 2: ROUTE CONSTANTS & NAVIGATION HELPERS ===
+
+// Whitelist of URL slugs allowed in client-side history routing.
+// Using a Set gives O(1) lookups and falls back safely to "home" on unknown paths.
 const VALID_PAGES = new Set([
   "home",
   "suites",
@@ -65,9 +78,15 @@ const VALID_PAGES = new Set([
   "account",
 ]);
 
+// LocalStorage keys used to preserve a guest's wishlist cache across refreshes
+// (and hydrate immediately before the authenticated wishlist API completes).
 const STORAGE_FAV_ROOMS = "sbr_fav_rooms";
 const STORAGE_FAV_SERVICES = "sbr_fav_services";
 
+/**
+ * Normalizes Next.js catch-all slug params (string or array) into a valid page id.
+ * Why: Prevents invalid URLs from rendering an empty <main> screen.
+ */
 function resolvePageFromSlug(slug) {
   const first = Array.isArray(slug) ? slug[0] : slug;
   if (!first) return "home";
@@ -75,6 +94,11 @@ function resolvePageFromSlug(slug) {
   return VALID_PAGES.has(normalized) ? normalized : "home";
 }
 
+/**
+ * Forces an immediate scroll-to-top during route transitions even when global
+ * CSS enables `scroll-behavior: smooth`.
+ * Why: Prevents the jarring upward glide animation when switching pages.
+ */
 function jumpToTopInstant() {
   if (typeof window === "undefined") return;
   const html = document.documentElement;
@@ -93,6 +117,7 @@ function jumpToTopInstant() {
 
 // === SECTION 3: MAIN RESORT APP COMPONENT ===
 export function ResortApp({ initialSlug = [] }) {
+  // --- Global UI preferences (language, theme, currency, active portal & route) ---
   const [lang, setLang] = useState("EN");
   const [isDark, setIsDark] = useState(false);
   const [currency, setCurrency] = useState("USD");
@@ -100,17 +125,26 @@ export function ResortApp({ initialSlug = [] }) {
   const [page, setPage] = useState(() => resolvePageFromSlug(initialSlug));
   const [accountSection, setAccountSection] = useState("stays");
 
+  // --- Selection & booking handoff state shared between Guest views ---
+  // Kept at root level so users can move from Home -> Suites -> Detail -> Booking
+  // without losing their chosen room, search dates, or guest count.
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [selectedService, setSelectedService] = useState(null);
   const [menuBookOpen, setMenuBookOpen] = useState(false);
   const [bookingRoom, setBookingRoom] = useState(null);
   const [searchCriteria, setSearchCriteria] = useState(null);
 
+  // --- Wishlist state & hydration guard ---
+  // `unreadWishlistCount` tracks only newly saved items since the user last
+  // opened the Wishlist tab (1st save -> 1, open tab -> 0).
+  // `wishlistHydrated` prevents the initial empty `[]` from overwriting saved
+  // localStorage values before the first mount read finishes.
   const [favs, setFavs] = useState([]);
   const [favServices, setFavServices] = useState([]);
   const [unreadWishlistCount, setUnreadWishlistCount] = useState(0);
   const wishlistHydrated = useRef(false);
 
+  // --- Suite comparison bar, drawers, menus, lock screen & scroll states ---
   const [compareIds, setCompareIds] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [conciergeOpen, setConciergeOpen] = useState(false);
@@ -121,18 +155,27 @@ export function ResortApp({ initialSlug = [] }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [pendingAnchor, setPendingAnchor] = useState(null);
 
+  // --- Sliding navigation pill indicator refs and measured position ---
   const navContainerRef = useRef(null);
   const navBtnRefs = useRef({});
   const [pillStyle, setPillStyle] = useState({ left: 0, width: 0, opacity: 0 });
 
+  // --- Auth state & deferred intent queue ---
+  // `pendingAction` remembers what a signed-out guest clicked (Reserve room,
+  // open service, or open Menu Book) so we resume it automatically after login.
   const [currentUser, setCurrentUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState("");
   const [pendingAction, setPendingAction] = useState(null);
 
+  // --- Live Guest catalog & MySQL-backed reservation state ---
+  // `reservations` starts empty (`[]`) rather than mock rows so unauthenticated
+  // visitors and new guests never see fake bookings or false overlap blocks.
   const [rooms, setRooms] = useState(INITIAL_ROOMS);
   const [services, setServices] = useState(INITIAL_SERVICES);
-  const [reservations, setReservations] = useState(INITIAL_RESERVATIONS);
+  const [reservations, setReservations] = useState([]);
+
+  // --- Held Admin / Owner operational states (to be migrated next) ---
   const [serviceBookings, setServiceBookings] = useState(
     INITIAL_SERVICE_BOOKINGS,
   );
@@ -148,14 +191,19 @@ export function ResortApp({ initialSlug = [] }) {
     cancelBookings: true,
   });
   const [logs, setLogs] = useState(DEFAULT_LOGS);
+
+  // Notifications start empty so no stale mock badge flashes on page load.
   const [notifications, setNotifications] = useState([]);
   const [toast, setToast] = useState("");
 
+  // Resolve current UI dictionary (falls back to English if locale key is missing)
   const t = TRANSLATIONS[lang] || TRANSLATIONS.EN;
 
   // === SECTION 4: SIDE EFFECTS ===
 
-  // Restore saved session & guest wishlist cache from localStorage on first mount
+  // 4A. Restore saved user session and cached wishlist from localStorage on mount.
+  // Why: Runs in `useEffect` (not during initial state) to avoid Next.js SSR
+  // hydration mismatches since `localStorage` only exists in the browser.
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -165,6 +213,7 @@ export function ResortApp({ initialSlug = [] }) {
       try {
         setCurrentUser(JSON.parse(savedUser));
       } catch {
+        // Clear corrupted JSON instead of crashing the app on boot
         localStorage.removeItem("sbr_current_user");
       }
     }
@@ -182,10 +231,12 @@ export function ResortApp({ initialSlug = [] }) {
       localStorage.removeItem(STORAGE_FAV_ROOMS);
       localStorage.removeItem(STORAGE_FAV_SERVICES);
     } finally {
+      // Allow subsequent wishlist writes only after initial read completes
       wishlistHydrated.current = true;
     }
   }, []);
 
+  // 4B. Persist wishlist IDs back to localStorage whenever they change post-hydration.
   useEffect(() => {
     if (!wishlistHydrated.current || typeof window === "undefined") return;
     localStorage.setItem(STORAGE_FAV_ROOMS, JSON.stringify(favs));
@@ -196,7 +247,12 @@ export function ResortApp({ initialSlug = [] }) {
     localStorage.setItem(STORAGE_FAV_SERVICES, JSON.stringify(favServices));
   }, [favServices]);
 
-  // Normalize a MySQL reservation row into the frontend UI shape
+  /**
+   * Maps a raw Laravel/MySQL reservation row (snake_case) into the frontend UI
+   * shape (camelCase).
+   * Why: Centralizes column mapping (`total_amount` vs `total`, JSON string
+   * `services` vs array) so all Guest/Admin/Owner views read one consistent format.
+   */
   const mapApiReservation = useCallback((row) => {
     let parsedServices = [];
     if (Array.isArray(row.services)) {
@@ -212,7 +268,7 @@ export function ResortApp({ initialSlug = [] }) {
 
     return {
       id: row.booking_code || `SBR-${row.id}`,
-      dbId: row.id,
+      dbId: row.id, // Numeric primary key needed for backend PATCH/POST routes
       guestName: row.guest_name || "Resort Guest",
       guestEmail: row.guest_email || "",
       guestPhone: row.guest_phone || "",
@@ -231,7 +287,12 @@ export function ResortApp({ initialSlug = [] }) {
     };
   }, []);
 
-  // Refresh live rooms (including updated bookedDates & Dirty/Available status)
+  /**
+   * Re-fetches the live rooms catalog from Laravel.
+   * Why: Called after booking or cancellation so updated `bookedDates` and room
+   * statuses (`Available`, `Clean`, `Dirty`, `Maintenance`, `Occupied`) reflect
+   * immediately without requiring a full browser reload.
+   */
   const refreshRooms = useCallback(async () => {
     try {
       const roomsRes = await resortApi.getRooms();
@@ -239,11 +300,14 @@ export function ResortApp({ initialSlug = [] }) {
         setRooms(roomsRes.data);
       }
     } catch {
-      // Keep existing catalog if offline
+      // Preserve currently rendered catalog if the API request temporarily fails
     }
   }, []);
 
-  // Pull fresh notifications from Laravel + MySQL when authenticated
+  /**
+   * Re-fetches the authenticated user's notification feed from MySQL.
+   * Why: Keeps the header bell menu synchronized after bookings, orders, or cancellations.
+   */
   const refreshNotifications = useCallback(async () => {
     if (!currentUser || typeof window === "undefined") return;
     if (!localStorage.getItem("sb_token")) return;
@@ -254,14 +318,19 @@ export function ResortApp({ initialSlug = [] }) {
         setNotifications(res.data);
       }
     } catch {
-      // Keep existing feed if offline or token expired
+      // Preserve existing feed if offline or token expired
     }
   }, [currentUser]);
 
-  // Hydrate MySQL notifications, wishlist & reservations when a user signs in
+  // 4C. Hydrate MySQL notifications, wishlist, and reservations whenever auth state changes.
+  // Why `Promise.allSettled`: If one endpoint fails (e.g., temporary timeout),
+  // the other two still hydrate cleanly instead of rejecting everything.
+  // Why `active`: Prevents setting React state after unmount or rapid user switch.
   useEffect(() => {
     if (!currentUser || typeof window === "undefined") {
+      // Clear private user data immediately when logged out
       setNotifications([]);
+      setReservations([]);
       return;
     }
     if (!localStorage.getItem("sb_token")) return;
@@ -303,7 +372,8 @@ export function ResortApp({ initialSlug = [] }) {
     };
   }, [currentUser, mapApiReservation]);
 
-  // Hydrate live rooms & services catalogs from Laravel API
+  // 4D. Fetch public rooms and services catalogs once on mount so even signed-out
+  // visitors see live pricing, stock levels, and room availability from MySQL.
   useEffect(() => {
     let active = true;
 
@@ -334,6 +404,8 @@ export function ResortApp({ initialSlug = [] }) {
     };
   }, []);
 
+  // 4E. Sync dark-mode class and HTML `lang` attribute to document root
+  // so Tailwind `dark:` variants and Khmer typography (`km`) work globally.
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDark);
   }, [isDark]);
@@ -342,6 +414,8 @@ export function ResortApp({ initialSlug = [] }) {
     document.documentElement.lang = lang === "KH" ? "km" : lang.toLowerCase();
   }, [lang]);
 
+  // 4F. Track header scroll state with hysteresis (enter at >40px, exit at <=16px).
+  // Why hysteresis: Prevents rapid header flicker when scrolling around a single threshold.
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
@@ -352,6 +426,7 @@ export function ResortApp({ initialSlug = [] }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // 4G. Keep React page state aligned with browser Back / Forward buttons.
   useEffect(() => {
     const onPopState = () => {
       const path = window.location.pathname.replace(/^\/+|\/+$/g, "");
@@ -366,6 +441,7 @@ export function ResortApp({ initialSlug = [] }) {
     return () => window.removeEventListener("popstate", onPopState);
   }, [accountSection]);
 
+  // 4H. Close the header profile dropdown when clicking outside or pressing Escape.
   useEffect(() => {
     if (!profileOpen) return;
     const onOutside = (e) => {
@@ -384,6 +460,7 @@ export function ResortApp({ initialSlug = [] }) {
     };
   }, [profileOpen]);
 
+  // 4I. Global Escape key handler for active modals and drawers.
   useEffect(() => {
     if (!compareOpen && !selectedService && !menuBookOpen && !conciergeOpen)
       return;
@@ -399,8 +476,11 @@ export function ResortApp({ initialSlug = [] }) {
     return () => window.removeEventListener("keydown", onEsc);
   }, [compareOpen, selectedService, menuBookOpen, conciergeOpen]);
 
+  // Keep "Suites" nav tab highlighted while viewing a single suite detail page
   const activeNavId = page === "room-detail" ? "suites" : page;
 
+  // 4J. Measure active nav button bounds to position the animated sliding pill.
+  // Re-runs on route, language, scroll compact mode, portal change, or viewport resize.
   useEffect(() => {
     const updatePill = () => {
       const container = navContainerRef.current;
@@ -425,6 +505,8 @@ export function ResortApp({ initialSlug = [] }) {
     };
   }, [activeNavId, lang, isScrolled, portalMode]);
 
+  // 4K. Handle deferred anchor scrolling when navigating to a Home section from another page.
+  // The 90ms delay gives `GuestHome` time to mount its target section IDs first.
   useEffect(() => {
     if (page !== "home" || !pendingAnchor) return;
     const timer = setTimeout(() => {
@@ -439,6 +521,7 @@ export function ResortApp({ initialSlug = [] }) {
 
   // === SECTION 5: NAVIGATION, NOTIFICATION, TOAST & LOG HANDLERS ===
 
+  // Smooth-scrolls to a Home section immediately, or navigates Home first and scrolls after mount
   const jumpToHomeSection = (anchorId) => {
     setMobileMenu(false);
     if (page === "home") {
@@ -452,6 +535,7 @@ export function ResortApp({ initialSlug = [] }) {
     }
   };
 
+  // Static quick-jump anchor config shown in the header Home dropdown
   const homeQuickSections = [
     { id: "home-story", label: "Our Story & Highlights" },
     { id: "home-vip", label: "VIP Pool Villas" },
@@ -463,11 +547,14 @@ export function ResortApp({ initialSlug = [] }) {
     { id: "home-reviews", label: "Guest Impressions & Map" },
   ];
 
+  // Displays a temporary toast message; functional check ensures an older timer
+  // never clears a newer toast message shown within 3.2 seconds.
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast((cur) => (cur === msg ? "" : cur)), 3200);
   };
 
+  // Prepends an operational audit entry to local logs state (consumed by OwnerSuite)
   const logActivity = (actor, action, type = "ops") => {
     const todayLabel = new Date().toLocaleDateString("en-US", {
       month: "short",
@@ -497,13 +584,15 @@ export function ResortApp({ initialSlug = [] }) {
     ]);
   };
 
+  // --- Notification handlers (optimistic UI updates synced to MySQL) ---
+  // Why optimistic: Feels instant on click; delete/clear re-sync on API failure.
   const handleMarkNotificationsRead = async () => {
     setNotifications((p) => p.map((n) => ({ ...n, read: true })));
     if (currentUser && localStorage.getItem("sb_token")) {
       try {
         await notificationApi.markAllRead();
       } catch {
-        // Keep optimistic state
+        // Keep optimistic read state locally
       }
     }
   };
@@ -520,6 +609,7 @@ export function ResortApp({ initialSlug = [] }) {
       }
     }
 
+    // Deep-link directly to the relevant drawer, account tab, or page
     if (n.target === "chat") {
       setConciergeOpen(true);
     } else if (n.target === "account") {
@@ -551,7 +641,8 @@ export function ResortApp({ initialSlug = [] }) {
     }
   };
 
-  // Persist /contact inquiry to MySQL (Backend notifies Front Desk & Owner, not the guest)
+  // Persists /contact inquiry to MySQL (backend notifies Front Desk & Owner)
+  // and mirrors it into local `requests` state for immediate Admin view visibility.
   const handleContactInquiry = async ({ name, email, message }) => {
     await resortApi.createRequest({
       guest_name: name,
@@ -577,6 +668,8 @@ export function ResortApp({ initialSlug = [] }) {
     logActivity(name, "Submitted contact inquiry via website", "ops");
   };
 
+  // Updates active page state, scrolls to top, clears unread wishlist badge when
+  // viewing Wishlist, and updates the browser URL for clean shareable routes.
   const navigate = (p) => {
     jumpToTopInstant();
     if (p === "account" && accountSection === "wishlist") {
@@ -602,6 +695,8 @@ export function ResortApp({ initialSlug = [] }) {
 
   // === SECTION 6: AUTH, WISHLIST, COMPARE & BOOKING HANDLERS ===
 
+  // Requires authentication before entering the reservation wizard; queues the
+  // chosen room in `pendingAction` so login resumes checkout seamlessly.
   const requestReserve = (rm) => {
     if (!currentUser) {
       setPendingAction({ type: "room", room: rm });
@@ -615,6 +710,8 @@ export function ResortApp({ initialSlug = [] }) {
     navigate("booking");
   };
 
+  // Saves the authenticated user, routes Owner/Admin to their portals, or resumes
+  // any pending Guest action (booking, service modal, or full menu book).
   const handleLoginSuccess = (user) => {
     if (typeof window !== "undefined") {
       localStorage.setItem("sbr_current_user", JSON.stringify(user));
@@ -652,6 +749,8 @@ export function ResortApp({ initialSlug = [] }) {
     }
   };
 
+  // Clears Sanctum token, cached user profile, private notifications, and
+  // reservations so no previous-account data remains visible after sign-out.
   const handleSignOut = () => {
     if (currentUser) logActivity(currentUser.name, "Signed out", "security");
     if (typeof window !== "undefined") {
@@ -659,6 +758,7 @@ export function ResortApp({ initialSlug = [] }) {
       localStorage.removeItem("sbr_current_user");
     }
     setCurrentUser(null);
+    setReservations([]);
     setNotifications([]);
     setUnreadWishlistCount(0);
     setPortalMode("guest");
@@ -668,6 +768,8 @@ export function ResortApp({ initialSlug = [] }) {
     showToast("Signed out safely.");
   };
 
+  // Toggles a suite in the wishlist locally first, updates the unread badge,
+  // and persists the toggle to MySQL when the user is signed in.
   const toggleFav = async (roomId) => {
     const alreadySaved = favs.includes(roomId);
     setFavs((prev) =>
@@ -688,11 +790,12 @@ export function ResortApp({ initialSlug = [] }) {
       try {
         await wishlistApi.toggle("room", roomId);
       } catch {
-        // Keep local wishlist if backend toggle fails
+        // Keep local wishlist cache if backend toggle fails
       }
     }
   };
 
+  // Same toggle flow as `toggleFav`, scoped to dining, spa, and activity items
   const toggleServiceFav = async (serviceId) => {
     const alreadySaved = favServices.includes(serviceId);
     setFavServices((prev) =>
@@ -711,11 +814,12 @@ export function ResortApp({ initialSlug = [] }) {
       try {
         await wishlistApi.toggle("service", serviceId);
       } catch {
-        // Keep local wishlist if backend toggle fails
+        // Keep local wishlist cache if backend toggle fails
       }
     }
   };
 
+  // Manages suite IDs for the Compare Suites modal (capped at 3 for clean columns)
   const toggleCompare = (id) => {
     setCompareIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
@@ -727,6 +831,7 @@ export function ResortApp({ initialSlug = [] }) {
     });
   };
 
+  // Gates single-service reservation modal behind guest login
   const handleOpenService = (srv) => {
     if (!currentUser) {
       setPendingAction({ type: "service", service: srv });
@@ -737,6 +842,7 @@ export function ResortApp({ initialSlug = [] }) {
     setSelectedService(srv);
   };
 
+  // Gates multi-item digital Menu Book ordering behind guest login
   const handleOpenMenuBook = () => {
     if (!currentUser) {
       setPendingAction({ type: "menuBook" });
@@ -747,6 +853,8 @@ export function ResortApp({ initialSlug = [] }) {
     setMenuBookOpen(true);
   };
 
+  // Called by GuestBookingFlow after POST /api/reservations succeeds:
+  // updates local stays list, logs event, notifies user, and refreshes DB feeds.
   const handleBookingComplete = async (newRes) => {
     setReservations((prev) => [newRes, ...prev]);
     logActivity(
@@ -758,6 +866,9 @@ export function ResortApp({ initialSlug = [] }) {
     await Promise.allSettled([refreshNotifications(), refreshRooms()]);
   };
 
+  // Cancels a guest reservation via the dedicated guest endpoint
+  // (POST /api/reservations/{id}/cancel) so Admin role isn't required, then
+  // refreshes rooms to release the cancelled date range immediately.
   const handleCancelReservation = async (resId) => {
     const target = reservations.find((r) => r.id === resId || r.dbId === resId);
     const apiId = target?.dbId ?? resId;
@@ -780,6 +891,7 @@ export function ResortApp({ initialSlug = [] }) {
 
   // === SECTION 7: REUSABLE OVERLAYS ===
 
+  // Staff lock-screen overlay reused by both Owner and Admin portals
   const lockOverlay = (
     <LockScreenOverlay
       isLocked={screenLocked}
@@ -789,6 +901,7 @@ export function ResortApp({ initialSlug = [] }) {
     />
   );
 
+  // Floating toast feedback banner shared across all portals
   const toastBanner = toast && (
     <div className="fixed bottom-20 sm:bottom-5 left-1/2 -translate-x-1/2 z-[90] max-w-[calc(100vw-2rem)] px-4 sm:px-5 py-3 rounded-2xl bg-[#102A34] text-white border border-[#C89B4B]/40 shadow-2xl text-xs font-semibold flex items-center gap-2">
       <CheckCircle2 className="w-4 h-4 text-[#E5C17B] shrink-0" />
@@ -797,6 +910,7 @@ export function ResortApp({ initialSlug = [] }) {
   );
 
   // === SECTION 8: ROLE-BASED PORTAL ROUTING ===
+  // Enforces both `portalMode` AND `currentUser.role` before rendering staff UIs.
 
   if (portalMode === "owner" && currentUser?.role === "owner") {
     return (
@@ -872,6 +986,7 @@ export function ResortApp({ initialSlug = [] }) {
 
   // === SECTION 9: GUEST PORTAL LAYOUT & RENDER ===
 
+  // Static primary navigation items localized via `TRANSLATIONS`
   const navLinks = [
     { id: "home", label: t.nav.home },
     { id: "suites", label: t.nav.suites },
@@ -881,6 +996,7 @@ export function ResortApp({ initialSlug = [] }) {
     { id: "contact", label: t.nav.contact },
   ];
 
+  // Derived lists passed to Compare modal and Header Wishlist badge counter
   const comparedRooms = rooms.filter((r) => compareIds.includes(r.id));
   const allSavedItems = [...favs, ...favServices];
 
@@ -892,6 +1008,7 @@ export function ResortApp({ initialSlug = [] }) {
         isDark ? "bg-[#0b1215] text-slate-100" : "bg-[#FAF8F5] text-[#182026]"
       }`}
     >
+      {/* Persistent Top Header (Navigation, Currency, Lang, Theme, Notifications, Profile) */}
       <SiteHeader
         t={t}
         isDark={isDark}
@@ -937,6 +1054,7 @@ export function ResortApp({ initialSlug = [] }) {
         onSignOut={handleSignOut}
       />
 
+      {/* Dynamic Guest Page Viewport (`key={page}` forces clean mount transitions per route) */}
       <main key={page} className="flex-1">
         {page === "home" && (
           <GuestHome
@@ -1097,6 +1215,7 @@ export function ResortApp({ initialSlug = [] }) {
         )}
       </main>
 
+      {/* Floating bottom-left Suite Compare bar (appears when 1–3 suites are selected) */}
       {compareIds.length > 0 && (
         <div className="fixed bottom-4 left-3 sm:bottom-5 sm:left-5 z-40 max-w-[calc(100vw-5.25rem)] px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-[#102A34] text-white border border-[#C89B4B]/40 shadow-2xl flex items-center gap-2 sm:gap-3">
           <Scale className="w-4 h-4 text-[#E5C17B] shrink-0" />
@@ -1125,6 +1244,7 @@ export function ResortApp({ initialSlug = [] }) {
         </div>
       )}
 
+      {/* Floating bottom-right action stack (Full Menu on /restaurant + Concierge Help) */}
       <div className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 flex flex-col items-stretch gap-2.5 pointer-events-none">
         {page === "restaurant" && (
           <button
@@ -1153,6 +1273,7 @@ export function ResortApp({ initialSlug = [] }) {
         </button>
       </div>
 
+      {/* Persistent Global Footer */}
       <SiteFooter
         t={t}
         isDark={isDark}
@@ -1167,6 +1288,7 @@ export function ResortApp({ initialSlug = [] }) {
         }}
       />
 
+      {/* Side-by-side Suite Comparison Modal */}
       <CompareSuitesModal
         isOpen={compareOpen}
         onClose={() => setCompareOpen(false)}
@@ -1176,6 +1298,7 @@ export function ResortApp({ initialSlug = [] }) {
         onReserve={requestReserve}
       />
 
+      {/* Single Service Reservation Modal (Dining / Drinks / Spa / Activities) */}
       <ServiceReservationModal
         service={selectedService}
         onClose={() => setSelectedService(null)}
@@ -1185,11 +1308,19 @@ export function ResortApp({ initialSlug = [] }) {
           const qty = Math.max(1, Number(srv.quantity || 1));
 
           try {
+            // Decrement live stock atomically in MySQL via Laravel
             const res = await resortApi.reserveService(srv.id, qty);
             const remainingStock =
               res?.data?.remaining_stock ??
               Math.max(0, Number(srv.stock_quantity ?? 0) - qty);
 
+            // Use the guest's actual checked-in room number instead of a hardcoded room
+            const activeRoomLabel =
+              reservations.find(
+                (r) => String(r.status || "").toLowerCase() === "checked-in",
+              )?.roomNumber || "Guest Order";
+
+            // Sync updated stock immediately across Restaurant, Activities, and Menu Book
             setServices((prev) =>
               prev.map((item) =>
                 item.id === srv.id
@@ -1198,12 +1329,13 @@ export function ResortApp({ initialSlug = [] }) {
               ),
             );
 
+            // Record order entry in local operational list for Admin view continuity
             setServiceBookings((prev) => [
               {
                 id: `SB-${Date.now()}`,
                 time: "16:00",
                 guest: currentUser?.name || "Guest",
-                room: "V-101",
+                room: activeRoomLabel,
                 service: `${srv.name} (x${qty})`,
                 quantity: qty,
                 total: res?.data?.total_price ?? Number(srv.price || 0) * qty,
@@ -1225,6 +1357,7 @@ export function ResortApp({ initialSlug = [] }) {
         }}
       />
 
+      {/* Multi-Item Digital Menu Book Modal (Batch Reservation Transaction) */}
       <MenuBookModal
         isOpen={menuBookOpen}
         onClose={() => setMenuBookOpen(false)}
@@ -1237,9 +1370,17 @@ export function ResortApp({ initialSlug = [] }) {
               id,
               quantity,
             }));
+            // Batch endpoint validates stock and commits all items in one transaction
             const res = await resortApi.reserveServicesBatch(payload);
             const reservedList = res?.data?.items || [];
 
+            // Resolve active checked-in room rather than falling back to hardcoded "V-101"
+            const activeRoomLabel =
+              reservations.find(
+                (r) => String(r.status || "").toLowerCase() === "checked-in",
+              )?.roomNumber || "Guest Order";
+
+            // Apply returned remaining stock quantities to matching items in local state
             setServices((prev) =>
               prev.map((srv) => {
                 const match = reservedList.find((r) => r.id === srv.id);
@@ -1249,11 +1390,12 @@ export function ResortApp({ initialSlug = [] }) {
               }),
             );
 
+            // Push one operational record per reserved line item
             const newBookings = reservedList.map((r, idx) => ({
               id: `SB-${Date.now()}-${idx}`,
               time: "16:00",
               guest: currentUser?.name || "Guest",
-              room: "V-101",
+              room: activeRoomLabel,
               service: `${r.name} (x${r.quantity})`,
               quantity: r.quantity,
               total: r.total_price,
@@ -1278,6 +1420,7 @@ export function ResortApp({ initialSlug = [] }) {
         }}
       />
 
+      {/* Live MySQL-backed Guest <-> Front Desk Chat Drawer */}
       <ConciergeDrawer
         isOpen={conciergeOpen}
         onClose={() => setConciergeOpen(false)}
@@ -1289,6 +1432,7 @@ export function ResortApp({ initialSlug = [] }) {
         }}
       />
 
+      {/* Sanctum Sign-In / Sign-Up / Password Reset / 2FA Modal */}
       <AuthSplitModal
         isOpen={authOpen}
         onClose={() => setAuthOpen(false)}
