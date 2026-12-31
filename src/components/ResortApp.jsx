@@ -7,14 +7,10 @@
  * Root client orchestrator for Sea Breeze Resort (Guest / Admin / Owner portals).
  * - Bridges frontend state with Laravel + MySQL APIs for Notifications,
  *   Wishlist, Inquiries, Room Reservations, Service Reservations, and Live Chat.
+ * - Hydrates live MySQL reservations on login and supports real guest
+ *   cancellation via POST /api/reservations/{id}/cancel with room refresh.
  * - Passes `rooms` and `services` into `SiteHeader` -> `NotificationBellMenu`
  *   so booking and order notifications render real photo thumbnails.
- * - Tracks `unreadWishlistCount` ONLY for newly saved items since the last time
- *   the user opened Saved Wishlist (1st save -> 1, 2nd save -> 2, open -> 0,
- *   next save -> 1). Unsaving decrements only when an unread count exists.
- * - Uses empty initial notification state (`[]`) so no mock badge flashes on refresh.
- * - Supports smart deep-linking from notifications directly into GuestAccount tabs
- *   or the live Concierge Chat drawer.
  * --------------------------------------------------------------------------
  */
 
@@ -200,6 +196,53 @@ export function ResortApp({ initialSlug = [] }) {
     localStorage.setItem(STORAGE_FAV_SERVICES, JSON.stringify(favServices));
   }, [favServices]);
 
+  // Normalize a MySQL reservation row into the frontend UI shape
+  const mapApiReservation = useCallback((row) => {
+    let parsedServices = [];
+    if (Array.isArray(row.services)) {
+      parsedServices = row.services;
+    } else if (typeof row.services === "string" && row.services.trim()) {
+      try {
+        const parsed = JSON.parse(row.services);
+        parsedServices = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        parsedServices = [];
+      }
+    }
+
+    return {
+      id: row.booking_code || `SBR-${row.id}`,
+      dbId: row.id,
+      guestName: row.guest_name || "Resort Guest",
+      guestEmail: row.guest_email || "",
+      guestPhone: row.guest_phone || "",
+      roomId: row.room_id,
+      roomNumber: row.room_number || "",
+      roomName: row.room_name || "Suite",
+      checkIn: row.check_in,
+      checkOut: row.check_out,
+      nights: Number(row.nights || 1),
+      guests: Number(row.guests || 1),
+      services: parsedServices,
+      total: Number(row.total_amount ?? row.total ?? 0),
+      status: row.status || "Confirmed",
+      paymentStatus: row.payment_status || "Unpaid",
+      paymentMethod: row.payment_method || "Pay at Resort",
+    };
+  }, []);
+
+  // Refresh live rooms (including updated bookedDates & Dirty/Available status)
+  const refreshRooms = useCallback(async () => {
+    try {
+      const roomsRes = await resortApi.getRooms();
+      if (Array.isArray(roomsRes?.data) && roomsRes.data.length > 0) {
+        setRooms(roomsRes.data);
+      }
+    } catch {
+      // Keep existing catalog if offline
+    }
+  }, []);
+
   // Pull fresh notifications from Laravel + MySQL when authenticated
   const refreshNotifications = useCallback(async () => {
     if (!currentUser || typeof window === "undefined") return;
@@ -215,7 +258,7 @@ export function ResortApp({ initialSlug = [] }) {
     }
   }, [currentUser]);
 
-  // Hydrate MySQL notifications & wishlist when a user signs in or session restores
+  // Hydrate MySQL notifications, wishlist & reservations when a user signs in
   useEffect(() => {
     if (!currentUser || typeof window === "undefined") {
       setNotifications([]);
@@ -224,32 +267,41 @@ export function ResortApp({ initialSlug = [] }) {
     if (!localStorage.getItem("sb_token")) return;
 
     let active = true;
-    Promise.allSettled([notificationApi.getAll(), wishlistApi.getAll()]).then(
-      ([notifRes, wishRes]) => {
-        if (!active) return;
+    Promise.allSettled([
+      notificationApi.getAll(),
+      wishlistApi.getAll(),
+      resortApi.getReservations(),
+    ]).then(([notifRes, wishRes, resvRes]) => {
+      if (!active) return;
 
-        if (
-          notifRes.status === "fulfilled" &&
-          Array.isArray(notifRes.value?.data)
-        ) {
-          setNotifications(notifRes.value.data);
-        }
+      if (
+        notifRes.status === "fulfilled" &&
+        Array.isArray(notifRes.value?.data)
+      ) {
+        setNotifications(notifRes.value.data);
+      }
 
-        if (wishRes.status === "fulfilled" && wishRes.value?.data) {
-          if (Array.isArray(wishRes.value.data.rooms)) {
-            setFavs(wishRes.value.data.rooms);
-          }
-          if (Array.isArray(wishRes.value.data.services)) {
-            setFavServices(wishRes.value.data.services);
-          }
+      if (wishRes.status === "fulfilled" && wishRes.value?.data) {
+        if (Array.isArray(wishRes.value.data.rooms)) {
+          setFavs(wishRes.value.data.rooms);
         }
-      },
-    );
+        if (Array.isArray(wishRes.value.data.services)) {
+          setFavServices(wishRes.value.data.services);
+        }
+      }
+
+      if (
+        resvRes.status === "fulfilled" &&
+        Array.isArray(resvRes.value?.data)
+      ) {
+        setReservations(resvRes.value.data.map(mapApiReservation));
+      }
+    });
 
     return () => {
       active = false;
     };
-  }, [currentUser]);
+  }, [currentUser, mapApiReservation]);
 
   // Hydrate live rooms & services catalogs from Laravel API
   useEffect(() => {
@@ -621,7 +673,6 @@ export function ResortApp({ initialSlug = [] }) {
     setFavs((prev) =>
       alreadySaved ? prev.filter((x) => x !== roomId) : [...prev, roomId],
     );
-    // Increment unread count on new save; decrement only if unread saves are pending
     if (!alreadySaved) {
       setUnreadWishlistCount((c) => c + 1);
     } else {
@@ -647,7 +698,6 @@ export function ResortApp({ initialSlug = [] }) {
     setFavServices((prev) =>
       alreadySaved ? prev.filter((x) => x !== serviceId) : [...prev, serviceId],
     );
-    // Increment unread count on new save; decrement only if unread saves are pending
     if (!alreadySaved) {
       setUnreadWishlistCount((c) => c + 1);
     } else {
@@ -705,19 +755,26 @@ export function ResortApp({ initialSlug = [] }) {
       "ops",
     );
     showToast(`Reservation #${newRes.id} confirmed!`);
-    await refreshNotifications();
+    await Promise.allSettled([refreshNotifications(), refreshRooms()]);
   };
 
   const handleCancelReservation = async (resId) => {
-    setReservations((prev) =>
-      prev.map((r) => (r.id === resId ? { ...r, status: "Cancelled" } : r)),
-    );
-    showToast(`Reservation #${resId} cancelled.`);
+    const target = reservations.find((r) => r.id === resId || r.dbId === resId);
+    const apiId = target?.dbId ?? resId;
+
     try {
-      await resortApi.updateReservation(resId, { status: "Cancelled" });
-      await refreshNotifications();
-    } catch {
-      // Keep local update if backend rejects guest cancellation
+      await resortApi.cancelReservation(apiId);
+      setReservations((prev) =>
+        prev.map((r) =>
+          r.id === resId || r.dbId === resId
+            ? { ...r, status: "Cancelled" }
+            : r,
+        ),
+      );
+      showToast(`Reservation #${target?.id || resId} cancelled.`);
+      await Promise.allSettled([refreshNotifications(), refreshRooms()]);
+    } catch (err) {
+      showToast(err.message || "Could not cancel this reservation.");
     }
   };
 
@@ -851,7 +908,6 @@ export function ResortApp({ initialSlug = [] }) {
         setLang={setLang}
         currency={currency}
         setCurrency={setCurrency}
-        // Pass live rooms & services so NotificationBellMenu renders real item thumbnails
         rooms={rooms}
         services={services}
         notifications={notifications}

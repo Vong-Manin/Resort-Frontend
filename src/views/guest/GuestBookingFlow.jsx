@@ -6,11 +6,9 @@
  * Four-step guest reservation wizard — Editorial Open (Sea Breeze Resort)
  *   01. Dates & Suite   02. Experiences   03. Guest Details   04. Review & Confirm
  *
- * Step 2 ("Experiences") is organized as a categorized Editorial Experience
- * Book with:
- * - Chapter tabs (All, Dining & Drinks, Spa & Wellness, Excursions & Transfers)
- * - Live search & paginated spreads (6 items per page)
- * - Separate "Back", "Skip", and "Continue" buttons at the bottom
+ * - Blocks overlapping booked dates and Dirty/Maintenance same-day check-in
+ *   in Step 1 using live `room.bookedDates` from Laravel.
+ * - Maps MySQL `total_amount` cleanly into the confirmation voucher.
  * --------------------------------------------------------------------------
  */
 
@@ -261,6 +259,25 @@ export function GuestBookingFlow({
     return filteredExperiences.slice(start, start + ITEMS_PER_BOOK_PAGE);
   }, [filteredExperiences, safeBookPage]);
 
+  // Check if selected dates overlap any active booking or if room is Dirty/Maintenance
+  const dateConflictMessage = useMemo(() => {
+    if (!room) return "";
+    if (room.status === "Maintenance") {
+      return "This suite is currently under maintenance and cannot be booked.";
+    }
+    if (room.status === "Dirty" && checkIn === RESORT_TODAY_ISO) {
+      return "This suite is currently being cleaned and is not ready for check-in today. Please choose tomorrow or a later date.";
+    }
+    const bookedList = Array.isArray(room.bookedDates) ? room.bookedDates : [];
+    const conflict = bookedList.find(
+      (b) => b.check_in < checkOut && b.check_out > checkIn,
+    );
+    if (conflict) {
+      return `Already booked from ${formatShortDate(conflict.check_in)} to ${formatShortDate(conflict.check_out)}. Please select different dates.`;
+    }
+    return "";
+  }, [room, checkIn, checkOut]);
+
   // Empty catalog guard
   if (!room) {
     return (
@@ -415,7 +432,7 @@ export function GuestBookingFlow({
         nights: saved.nights || nights,
         guests: saved.guests || guests,
         services: srvObjs.map((s) => s.name),
-        total: Number(saved.total ?? total),
+        total: Number(saved.total_amount ?? saved.total ?? total),
         status: saved.status || "Confirmed",
         paymentStatus:
           saved.payment_status ||
@@ -435,7 +452,10 @@ export function GuestBookingFlow({
   };
 
   const handlePrimaryAction = () => {
-    if (step === 1) return goToStep(2);
+    if (step === 1) {
+      if (dateConflictMessage) return;
+      return goToStep(2);
+    }
     if (step === 2) return goToStep(3);
     if (step === 3) {
       if (!validateGuestDetails()) return;
@@ -853,6 +873,12 @@ export function GuestBookingFlow({
                   </div>
                 </div>
 
+                {dateConflictMessage && (
+                  <div className="px-5 sm:px-6 py-3 bg-rose-500/10 border-t border-rose-500/25 text-rose-600 dark:text-rose-400 text-xs sm:text-sm font-medium">
+                    {dateConflictMessage}
+                  </div>
+                )}
+
                 <div
                   className={`px-5 sm:px-6 py-4 border-t ${hairline} flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                     isDark ? "bg-white/[0.02]" : "bg-[#FAF8F5]/75"
@@ -866,8 +892,9 @@ export function GuestBookingFlow({
                   </div>
                   <button
                     type="button"
+                    disabled={Boolean(dateConflictMessage)}
                     onClick={handlePrimaryAction}
-                    className={`w-full sm:w-auto h-11 px-6 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+                    className={`w-full sm:w-auto h-11 px-6 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                       isDark
                         ? "bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217]"
                         : "bg-[#102A34] hover:bg-[#19404F] text-[#FAF8F5]"
@@ -884,7 +911,6 @@ export function GuestBookingFlow({
           {/* STEP 2: EDITORIAL EXPERIENCE BOOK (SEPARATE BACK, SKIP, CONTINUE) */}
           {step === 2 && (
             <div className={`rounded-2xl border p-5 sm:p-7 space-y-6 ${cardSurface}`}>
-              {/* Book Header */}
               <div className="flex flex-col gap-4">
                 <div className="space-y-1">
                   <div
@@ -903,7 +929,6 @@ export function GuestBookingFlow({
                   </p>
                 </div>
 
-                {/* Chapter Tabs + Search */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     {EXPERIENCE_CHAPTERS.map((ch) => {
@@ -962,7 +987,6 @@ export function GuestBookingFlow({
                 </div>
               </div>
 
-              {/* Selected Experiences Strip */}
               {srvObjs.length > 0 && (
                 <div
                   className={`p-3.5 rounded-xl border flex flex-wrap items-center gap-2 ${
@@ -999,7 +1023,6 @@ export function GuestBookingFlow({
                 </div>
               )}
 
-              {/* Book Spread Grid (6 items per page) */}
               {paginatedExperiences.length === 0 ? (
                 <div
                   className={`py-12 text-center rounded-xl border border-dashed ${hairline} space-y-2`}
@@ -1110,7 +1133,6 @@ export function GuestBookingFlow({
                 </div>
               )}
 
-              {/* Book Pagination Controls */}
               <div
                 className={`pt-4 border-t ${hairline} flex flex-wrap items-center justify-between gap-3`}
               >
@@ -1154,7 +1176,6 @@ export function GuestBookingFlow({
                 )}
               </div>
 
-              {/* Step Navigation: Back | Skip | Continue */}
               <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                 <button
                   type="button"

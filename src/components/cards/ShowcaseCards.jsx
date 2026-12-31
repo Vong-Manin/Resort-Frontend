@@ -5,7 +5,8 @@
  * --------------------------------------------------------------------------
  * Reusable room and experience card variants for Sea Breeze Resort:
  *   1. SuiteCard                       - Listing-page card (Compare + Wishlist
- *                                        ShoppingBag + Details + Reserve).
+ *                                        ShoppingBag + Details + Reserve) with
+ *                                        real MySQL status badges & blocking.
  *   2. ExperienceCard                  - Legacy listing card for services.
  *   3. EditorialSuiteShowcaseCard      - Home page hover-reveal suite card.
  *   4. EditorialExperienceShowcaseCard - Home page hover-reveal experience card.
@@ -26,6 +27,66 @@ import { TRANSLATIONS } from "../../data/translations";
 import { formatMoney, resolveImg } from "../../utils/helpers";
 import { LuxuryTierBadge, Tooltip } from "../common/UIPrimitives";
 import { WishlistButton } from "../common/WishlistButton";
+
+/**
+ * Maps a room's MySQL status into a clean badge label, pill color,
+ * and reserve-button availability flag.
+ */
+function getRoomStatusMeta(status) {
+  const normalized = String(status || "Available").toLowerCase();
+
+  if (normalized === "available") {
+    return {
+      isAvailable: true,
+      badgeLabel: "Available",
+      buttonLabel: null,
+      badgeClass: "bg-emerald-600/90 text-white",
+    };
+  }
+
+  if (normalized === "dirty") {
+    return {
+      isAvailable: false,
+      badgeLabel: "Cleaning",
+      buttonLabel: "Cleaning",
+      badgeClass: "bg-amber-600/90 text-white",
+    };
+  }
+
+  if (normalized === "maintenance") {
+    return {
+      isAvailable: false,
+      badgeLabel: "Maintenance",
+      buttonLabel: "Maintenance",
+      badgeClass: "bg-slate-600/90 text-white",
+    };
+  }
+
+  if (normalized === "occupied") {
+    return {
+      isAvailable: false,
+      badgeLabel: "Occupied",
+      buttonLabel: "Occupied",
+      badgeClass: "bg-rose-600/90 text-white",
+    };
+  }
+
+  if (normalized === "booked") {
+    return {
+      isAvailable: false,
+      badgeLabel: "Booked",
+      buttonLabel: "Booked",
+      badgeClass: "bg-rose-600/90 text-white",
+    };
+  }
+
+  return {
+    isAvailable: false,
+    badgeLabel: status || "Unavailable",
+    buttonLabel: "Unavailable",
+    badgeClass: "bg-slate-600/90 text-white",
+  };
+}
 
 /* ==========================================================================
  * SECTION 2: SUITE CARD (Suites Listing Page)
@@ -48,7 +109,8 @@ export function SuiteCard({
   const isCompared = compareIds.includes(room.id);
 
   const cardLabels = t?.cards || TRANSLATIONS.EN.cards;
-  const isBooked = room.status === "Booked" || room.status === "Occupied";
+  const statusMeta = getRoomStatusMeta(room.status);
+  const isUnavailable = !statusMeta.isAvailable;
   const coverImage = resolveImg(room?.gallery?.[0]?.url);
 
   return (
@@ -85,13 +147,9 @@ export function SuiteCard({
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <LuxuryTierBadge tier={room.tier} label={room.badge} />
             <span
-              className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ${
-                isBooked
-                  ? "bg-rose-600/90 text-white"
-                  : "bg-emerald-600/90 text-white"
-              }`}
+              className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ${statusMeta.badgeClass}`}
             >
-              {isBooked ? "Booked" : "Available"}
+              {statusMeta.badgeLabel}
             </span>
           </div>
 
@@ -215,21 +273,23 @@ export function SuiteCard({
               {cardLabels.details}
             </button>
 
-            {/* Primary: Start Booking Checkout flow */}
+            {/* Primary: Start Booking Checkout flow (disabled if room is Dirty/Booked/Occupied/Maintenance) */}
             <button
               type="button"
-              disabled={isBooked}
-              onClick={onReserve}
+              disabled={isUnavailable}
+              onClick={() => !isUnavailable && onReserve?.()}
               className={`group/btn h-9 px-4 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
-                isBooked
+                isUnavailable
                   ? "bg-stone-200 border-stone-200 text-stone-500 dark:bg-white/10 dark:border-white/10 dark:text-stone-400 cursor-not-allowed"
                   : isDark
                     ? "bg-transparent border-[#C89B4B]/60 text-white hover:bg-[#C89B4B] hover:text-[#091217] cursor-pointer"
                     : "bg-[#FAF8F5] border-[#C89B4B]/70 text-[#102A34] hover:bg-[#102A34] hover:border-[#102A34] hover:text-[#F1D399] cursor-pointer"
               }`}
             >
-              <span>{isBooked ? "Booked" : cardLabels.reserve}</span>
-              {!isBooked && (
+              <span>
+                {isUnavailable ? statusMeta.buttonLabel : cardLabels.reserve}
+              </span>
+              {!isUnavailable && (
                 <span
                   aria-hidden="true"
                   className="text-sm leading-none font-normal text-[#C89B4B] group-hover/btn:text-current transition-colors"

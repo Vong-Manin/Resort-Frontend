@@ -12,7 +12,8 @@
  *   3. profileApi            - Authenticated user profile update (name,
  *                              country, phone) synced with MySQL.
  *   4. resortApi             - Catalog, single/batch service reservation, room
- *                              reservations, inquiries, reviews, and analytics.
+ *                              reservations, cancel, clean, inquiries, reviews,
+ *                              and analytics.
  *   5. notificationApi       - Per-user notification feed CRUD synced with MySQL.
  *   6. wishlistApi           - Saved rooms & services synced with MySQL.
  *   7. chatApi               - Real Guest <-> Front Desk chat synced with MySQL.
@@ -92,6 +93,8 @@ export const profileApi = {
 export const resortApi = {
   getRooms: (params = "") => apiFetch(`/rooms${params ? `?${params}` : ""}`),
   getRoom: (idOrCode) => apiFetch(`/rooms/${idOrCode}`),
+  markRoomCleaned: (id) =>
+    apiFetch(`/rooms/${id}/clean`, { method: "PATCH" }),
 
   getServices: (category = "") =>
     apiFetch(
@@ -121,6 +124,8 @@ export const resortApi = {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
+  cancelReservation: (id) =>
+    apiFetch(`/reservations/${id}/cancel`, { method: "POST" }),
 
   createRequest: (payload) =>
     apiFetch("/requests", { method: "POST", body: JSON.stringify(payload) }),
