@@ -40,15 +40,19 @@ export function GuestAccount({
     if (initialSection) setSection(initialSection);
   }, [initialSection]);
 
-  // Note: Remove `.slice(0, 2)` fallback when going live with real MySQL bookings
+  // Show only reservations belonging to the signed-in guest (no mock/other-guest fallback)
   const list = useMemo(() => {
-    const myBookings = reservations.filter(
-      (r) =>
-        !currentUser ||
-        r.guestEmail === currentUser.email ||
-        r.guestName === currentUser.name
-    );
-    return myBookings.length > 0 ? myBookings : reservations.slice(0, 2);
+    if (!currentUser) return [];
+    const userEmail = String(currentUser.email || "").trim().toLowerCase();
+    const userName = String(currentUser.name || "").trim().toLowerCase();
+    return reservations.filter((r) => {
+      const rEmail = String(r.guestEmail || "").trim().toLowerCase();
+      const rName = String(r.guestName || "").trim().toLowerCase();
+      return (
+        (userEmail && rEmail === userEmail) ||
+        (!rEmail && userName && rName === userName)
+      );
+    });
   }, [reservations, currentUser]);
 
   const savedRooms = useMemo(

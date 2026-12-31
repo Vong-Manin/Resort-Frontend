@@ -1,10 +1,20 @@
 'use client';
 
 /**
- * Single suite detail page with image gallery slider, fullscreen lightbox,
- * amenities list, real room-status blocking, and sticky quick-booking sidebar.
+ * src/views/guest/GuestRoomDetail.jsx
+ * --------------------------------------------------------------------------
+ * Reviewer Overview:
+ * Single-suite detail view with photo carousel, fullscreen lightbox, amenities,
+ * dynamic availability blocking, and a sticky stay-cost estimator sidebar.
+ *
+ * Key Details:
+ *   - Uses `RESORT_TODAY_ISO` and `addDaysIso()` instead of hardcoded dates.
+ *   - Treats both `available` and `clean` statuses as bookable to stay synced
+ *     with `suitesConfig.js` and `ShowcaseCards.jsx`.
+ * --------------------------------------------------------------------------
  */
 
+// === SECTION 1: IMPORTS ===
 import React, { useState, useEffect } from 'react';
 import {
   Check,
@@ -22,26 +32,34 @@ import {
 } from '../../utils/helpers';
 import { LuxuryTierBadge, StatusBadge } from '../../components/common/UIPrimitives';
 
+// === SECTION 2: MAIN COMPONENT ===
 export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
+  // Defensive array checks so missing API fields never throw runtime errors
   const gallery = Array.isArray(room?.gallery) && room.gallery.length > 0 ? room.gallery : [];
   const amenities = Array.isArray(room?.amenities) ? room.amenities : [];
   const galleryLength = gallery.length;
 
+  // --- Gallery, lightbox & estimator form state ---
   const [imgIdx, setImgIdx] = useState(0);
   const [lightbox, setLightbox] = useState(false);
+  // Dynamic local dates prevent expired hardcoded defaults over time
   const [checkIn, setCheckIn] = useState(RESORT_TODAY_ISO);
   const [checkOut, setCheckOut] = useState(addDaysIso(RESORT_TODAY_ISO, 2));
   const [guests, setGuests] = useState(Math.min(2, Number(room?.capacity || 2)));
+
+  // Minimum 1 night prevents zero/negative totals if dates match
   const nights = Math.max(1, Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000) || 1);
 
+  // Clamp carousel index safely in case a different room has fewer photos
   const safeIdx = galleryLength > 0 ? Math.min(imgIdx, galleryLength - 1) : 0;
   const currentImg = gallery[safeIdx] || null;
   const roomPrice = Number(room?.price ?? room?.price_per_night ?? 0);
   const maxCapacity = Number(room?.capacity || 2);
 
-  // Determine real availability from room status
+  // --- Real DB status check (matches Available Only filter & SuiteCard) ---
+  // Why: Prevents guests from clicking Reserve on Dirty, Maintenance, or Occupied rooms
   const normalizedStatus = String(room?.status || 'Available').toLowerCase();
-  const isAvailable = normalizedStatus === 'available';
+  const isAvailable = normalizedStatus === 'available' || normalizedStatus === 'clean';
   const unavailableLabel =
     normalizedStatus === 'dirty'
       ? 'Currently Cleaning — Unavailable'
@@ -51,10 +69,14 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
           ? 'Currently Occupied — Unavailable'
           : 'Currently Unavailable';
 
+  // === SECTION 3: SIDE EFFECTS ===
+
+  // Reset image slider back to cover photo whenever the user inspects a new suite
   useEffect(() => {
     setImgIdx(0);
   }, [room?.id]);
 
+  // Keyboard navigation (ArrowLeft / ArrowRight for photos, Escape to close lightbox)
   useEffect(() => {
     const onKey = (e) => {
       if (galleryLength > 1) {
@@ -67,17 +89,21 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [galleryLength]);
 
+  // Guard clause if navigated without a selected room
   if (!room) return null;
 
+  // === SECTION 4: RENDER ===
   return (
     <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6 sm:space-y-8">
       <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#C89B4B] cursor-pointer">
         <ChevronLeft className="w-4 h-4" /> Back to Suites
       </button>
 
+      {/* --- 4A. Hero Gallery Carousel & Thumbnail Strip --- */}
       {galleryLength > 0 && (
         <>
           <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden aspect-[4/3] sm:aspect-[16/9] bg-black">
+            {/* Horizontal track shifted via CSS translateX for smooth GPU-accelerated slides */}
             <div
               className="flex h-full transition-transform duration-700"
               style={{ transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)', transform: `translateX(-${safeIdx * 100}%)` }}
@@ -140,6 +166,7 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
         </>
       )}
 
+      {/* --- 4B. Two-Column Details (Left) & Sticky Estimator Sidebar (Right) --- */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
         <div className="lg:col-span-8 space-y-5 sm:space-y-6">
           <div className="space-y-2">
@@ -150,12 +177,16 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
             <h1 className="font-luxury text-3xl sm:text-5xl font-semibold leading-tight">{room.name}</h1>
             <p className={`text-sm sm:text-base leading-relaxed ${isDark ? 'text-slate-300' : 'text-[#4A5560]'}`}>{room.description}</p>
           </div>
+
+          {/* Core suite specifications */}
           <div className={`grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 p-4 sm:p-5 rounded-2xl border ${isDark ? 'bg-[#111c21] border-white/10' : 'bg-white border-[#E5DFD5]'}`}>
             <div><div className="text-[11px] sm:text-xs opacity-60">Suite Area</div><div className="font-bold text-sm sm:text-base mt-0.5">{room.size} m²</div></div>
             <div><div className="text-[11px] sm:text-xs opacity-60">Bedding</div><div className="font-bold text-sm sm:text-base mt-0.5">{room.bed}</div></div>
             <div><div className="text-[11px] sm:text-xs opacity-60">Max Guests</div><div className="font-bold text-sm sm:text-base mt-0.5">{maxCapacity} Guests</div></div>
             <div><div className="text-[11px] sm:text-xs opacity-60">View</div><div className="font-bold text-sm sm:text-base mt-0.5">{room.view}</div></div>
           </div>
+
+          {/* Included amenities list from room JSON/array */}
           {amenities.length > 0 && (
             <div className="space-y-3">
               <h3 className="font-luxury text-xl sm:text-2xl font-semibold">Included Amenities</h3>
@@ -170,6 +201,7 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
           )}
         </div>
 
+        {/* Sticky Stay Price Estimator & Status-Locked Reserve CTA */}
         <div className="lg:col-span-4">
           <div className={`lg:sticky lg:top-24 p-5 sm:p-6 rounded-3xl border space-y-4 ${isDark ? 'bg-[#111c21] border-white/10' : 'bg-white border-[#E5DFD5] shadow-lg'}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -179,6 +211,7 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
               </div>
               <StatusBadge status={room.status} isDark={isDark} />
             </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-[11px] font-bold uppercase opacity-70">Check-In</label>
@@ -189,6 +222,7 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
                   onChange={(e) => {
                     const nextIn = e.target.value;
                     setCheckIn(nextIn);
+                    // Automatically push check-out forward 1 day if it would precede check-in
                     if (checkOut <= nextIn) setCheckOut(addDaysIso(nextIn, 1));
                   }}
                   className={`w-full h-10 px-3 mt-1 rounded-xl border text-xs font-mono-code ${isDark ? 'bg-[#0b1215] border-white/15' : 'bg-[#FAF8F5] border-[#DCD5C9]'}`}
@@ -205,6 +239,8 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
                 />
               </div>
             </div>
+
+            {/* Guest count stepper clamped between 1 and suite `maxCapacity` */}
             <div>
               <label className="text-[11px] font-bold uppercase opacity-70">Guests (Max {maxCapacity})</label>
               <div className="flex items-center justify-between h-11 px-4 mt-1 rounded-xl border border-slate-500/20">
@@ -213,6 +249,8 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
                 <button type="button" onClick={() => setGuests((g) => Math.min(maxCapacity, g + 1))} className="p-1 cursor-pointer"><Plus className="w-4 h-4" /></button>
               </div>
             </div>
+
+            {/* Estimated pricing summary including 10% Coastal VAT */}
             <div className="pt-3 border-t border-slate-500/15 space-y-1.5 text-sm">
               <div className="flex justify-between gap-2">
                 <span className="opacity-70">{nights} nights × {formatMoney(roomPrice, currency)}</span>
@@ -227,6 +265,8 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
                 <span className="font-mono-code text-[#C89B4B] shrink-0">{formatMoney(nights * roomPrice * 1.1, currency)}</span>
               </div>
             </div>
+
+            {/* Disabled when suite status is not `Available` or `Clean` */}
             <button
               type="button"
               disabled={!isAvailable}
@@ -243,8 +283,10 @@ export function GuestRoomDetail({ room, isDark, currency, onBack, onReserve }) {
         </div>
       </div>
 
+      {/* --- 4C. Fullscreen Lightbox Overlay --- */}
       {lightbox && galleryLength > 0 && (
         <div onClick={() => setLightbox(false)} className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-3 sm:p-4">
+          {/* stopPropagation prevents clicks inside the viewer from dismissing the overlay */}
           <div onClick={(e) => e.stopPropagation()} className="relative max-w-5xl w-full space-y-3">
             <div className="flex justify-between items-center text-white text-xs sm:text-sm gap-2">
               <span className="font-semibold truncate">{room.name} — {currentImg?.label || room.name} ({safeIdx + 1}/{galleryLength})</span>

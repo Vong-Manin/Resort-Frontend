@@ -3,12 +3,17 @@
 /**
  * src/views/guest/GuestBookingFlow.jsx
  * --------------------------------------------------------------------------
- * Four-step guest reservation wizard — Editorial Open (Sea Breeze Resort)
+ * Reviewer Overview:
+ * Four-step guest reservation wizard — Editorial Open (Sea Breeze Resort):
  *   01. Dates & Suite   02. Experiences   03. Guest Details   04. Review & Confirm
  *
- * - Blocks overlapping booked dates and Dirty/Maintenance same-day check-in
- *   in Step 1 using live `room.bookedDates` from Laravel.
- * - Maps MySQL `total_amount` cleanly into the confirmation voucher.
+ * Key Safety & Data Guarantees:
+ *   - Uses live `room.status` and `room.bookedDates` from Laravel in Step 1 so
+ *     conflicts (Maintenance, Dirty today, or overlapping stays) block progress
+ *     before guests reach guest details or final confirmation.
+ *   - Initializes `guestPhone` from the user's real profile (`""` if absent)
+ *     instead of a hardcoded phone number.
+ *   - Maps MySQL `total_amount` cleanly into the confirmation voucher.
  * --------------------------------------------------------------------------
  */
 
@@ -49,6 +54,8 @@ import { LuxuryTierBadge } from "../../components/common/UIPrimitives";
 import { LuxuryReceiptVoucher } from "../../components/common/LuxuryReceiptVoucher";
 
 // === SECTION 2: CONSTANTS & HELPERS ===
+
+// Static wizard step definitions for the top progress bar (desktop & mobile)
 const BOOKING_STEPS = [
   { n: 1, code: "01", label: "Dates & Suite" },
   { n: 2, code: "02", label: "Experiences" },
@@ -56,6 +63,7 @@ const BOOKING_STEPS = [
   { n: 4, code: "04", label: "Review & Confirm" },
 ];
 
+// Static chapter tabs used to organize optional add-ons inside Step 2
 const EXPERIENCE_CHAPTERS = [
   { id: "all", label: "All Chapters" },
   { id: "dining", label: "Dining & Drinks" },
@@ -63,10 +71,13 @@ const EXPERIENCE_CHAPTERS = [
   { id: "excursions", label: "Excursions & Transfers" },
 ];
 
+// Keeps each Step 2 spread balanced in a 2-column grid (3 rows x 2 columns)
 const ITEMS_PER_BOOK_PAGE = 6;
 
 /**
- * Classifies a service item into one of the editorial book chapters.
+ * Classifies a backend service record into one of the 3 editorial book chapters
+ * using keyword matching across category, unit type, and name.
+ * Why: Keeps Step 2 browsable even when database categories vary slightly.
  */
 function classifyExperienceChapter(srv) {
   const raw = `${srv?.category || ""} ${srv?.unit_type || ""} ${srv?.name || ""}`.toLowerCase();
@@ -101,6 +112,7 @@ function classifyExperienceChapter(srv) {
   return "dining";
 }
 
+// Formats YYYY-MM-DD into a full readable date label (e.g., "Thu, Dec 31, 2026")
 function formatFullDate(iso) {
   const dt = parseIsoDate(iso);
   if (!dt) return "Select date";
@@ -112,6 +124,7 @@ function formatFullDate(iso) {
   });
 }
 
+// Formats a compact stay range for the sticky summary sidebar (e.g., "Dec 31 – Jan 2")
 function formatCompactRange(checkInIso, checkOutIso) {
   const start = parseIsoDate(checkInIso);
   const end = parseIsoDate(checkOutIso);
@@ -123,6 +136,7 @@ function formatCompactRange(checkInIso, checkOutIso) {
   return `${fmt.format(start)} – ${fmt.format(end)}`;
 }
 
+// Shows a free-cancellation cutoff 2 days prior to check-in when still in the future
 function getCancellationCopy(checkInIso) {
   const cutoffIso = addDaysIso(checkInIso, -2);
   if (cutoffIso && cutoffIso > RESORT_TODAY_ISO) {
@@ -131,6 +145,7 @@ function getCancellationCopy(checkInIso) {
   return "Flexible pay-at-resort reservation";
 }
 
+// Safely resolves the lead cover image URL for a room regardless of payload shape
 function getRoomImage(rm) {
   const first = Array.isArray(rm?.gallery) ? rm.gallery[0] : null;
   const raw =
@@ -140,6 +155,7 @@ function getRoomImage(rm) {
   return resolveImg(raw);
 }
 
+// Safely resolves an optional experience thumbnail URL from backend service fields
 function getServiceImage(srv) {
   const raw = srv?.image || srv?.photo || srv?.thumbnail || null;
   return resolveImg(raw);
@@ -158,6 +174,7 @@ export function GuestBookingFlow({
   onComplete,
   onCancel,
 }) {
+  // Derive initial room, maximum allowed guests, and pre-filled guest count
   const defaultRoom = initialRoom || rooms[0];
   const initialCapacity = Math.max(1, Number(defaultRoom?.capacity) || 2);
   const initialGuests = searchCriteria
@@ -170,7 +187,7 @@ export function GuestBookingFlow({
   const [room, setRoom] = useState(defaultRoom);
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  // --- Stay Dates & Guest Count State ---
+  // --- Stay Dates & Guest Count State (clamped to current suite capacity) ---
   const [checkIn, setCheckIn] = useState(
     searchCriteria?.checkIn || RESORT_TODAY_ISO,
   );
@@ -181,31 +198,33 @@ export function GuestBookingFlow({
     Math.max(1, Math.min(initialGuests || 2, initialCapacity)),
   );
 
-  // --- Experience Book State (Chapters, Search, Pagination) ---
+  // --- Step 2 Experience Book State (selected IDs, chapter tab, search, page) ---
   const [selectedSrvs, setSelectedSrvs] = useState([]);
   const [activeChapter, setActiveChapter] = useState("all");
   const [expSearch, setExpSearch] = useState("");
   const [bookPage, setBookPage] = useState(1);
 
-  // --- Guest Info & Submission State ---
+  // --- Step 3 Guest Contact & Submission State ---
+  // Pre-fills from the authenticated user only; leaves phone empty if unset
+  // so no hardcoded mock phone number ever enters MySQL.
   const [guestName, setGuestName] = useState(currentUser?.name || "");
   const [guestEmail, setGuestEmail] = useState(currentUser?.email || "");
-  const [guestPhone, setGuestPhone] = useState(
-    currentUser?.phone || "+855 12 880 412",
-  );
+  const [guestPhone, setGuestPhone] = useState(currentUser?.phone || "");
   const [paymentMethod, setPaymentMethod] = useState("Pay at Resort");
   const [specialRequest, setSpecialRequest] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
 
+  // Request lifecycle & post-confirmation voucher record
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [confirmed, setConfirmed] = useState(null);
 
+  // Refs for scroll-to-wizard-top on step changes and programmatic native date pickers
   const topRef = useRef(null);
   const checkInRef = useRef(null);
   const checkOutRef = useRef(null);
 
-  // Dismiss suite picker modal on Escape
+  // Close the "Choose Your Suite" modal when pressing Escape
   useEffect(() => {
     if (!pickerOpen) return;
     const onKeyDown = (e) => {
@@ -215,16 +234,19 @@ export function GuestBookingFlow({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [pickerOpen]);
 
-  // Reset book pagination when chapter or search query changes
+  // Reset pagination to page 1 whenever chapter filter or search query changes
+  // so the user never lands on an empty high page number after narrowing results.
   useEffect(() => {
     setBookPage(1);
   }, [activeChapter, expSearch]);
 
+  // Exclude deactivated services before counting or filtering chapters
   const activeServices = useMemo(
     () => services.filter((s) => s && s.active !== false),
     [services],
   );
 
+  // Pre-compute badge counts for every chapter tab in a single pass
   const chapterCounts = useMemo(() => {
     const counts = { all: activeServices.length, dining: 0, spa: 0, excursions: 0 };
     for (const s of activeServices) {
@@ -234,6 +256,7 @@ export function GuestBookingFlow({
     return counts;
   }, [activeServices]);
 
+  // Filter experiences by selected chapter and free-text query across key fields
   const filteredExperiences = useMemo(() => {
     const q = expSearch.trim().toLowerCase();
     return activeServices.filter((s) => {
@@ -249,6 +272,7 @@ export function GuestBookingFlow({
     });
   }, [activeServices, activeChapter, expSearch]);
 
+  // Slice filtered items into fixed-size spreads for Step 2 pagination
   const totalBookPages = Math.max(
     1,
     Math.ceil(filteredExperiences.length / ITEMS_PER_BOOK_PAGE),
@@ -259,7 +283,12 @@ export function GuestBookingFlow({
     return filteredExperiences.slice(start, start + ITEMS_PER_BOOK_PAGE);
   }, [filteredExperiences, safeBookPage]);
 
-  // Check if selected dates overlap any active booking or if room is Dirty/Maintenance
+  /**
+   * Real-time availability guard for Step 1.
+   * Why: Prevents guests from filling out Steps 2–4 only to fail at MySQL insert.
+   * Overlap uses a half-open interval (`bookedStart < reqEnd && bookedEnd > reqStart`)
+   * so same-day checkout -> new check-in turnover remains allowed.
+   */
   const dateConflictMessage = useMemo(() => {
     if (!room) return "";
     if (room.status === "Maintenance") {
@@ -278,7 +307,7 @@ export function GuestBookingFlow({
     return "";
   }, [room, checkIn, checkOut]);
 
-  // Empty catalog guard
+  // Guard clause if the user navigates to booking with no loaded rooms
   if (!room) {
     return (
       <div className="max-w-xl mx-auto px-4 pt-28 pb-20 text-center space-y-4">
@@ -296,7 +325,7 @@ export function GuestBookingFlow({
     );
   }
 
-  // --- Derived Pricing & Display Values ---
+  // --- Derived Pricing Breakdown (10% Coastal VAT applied on suite + add-ons) ---
   const maxGuests = Math.max(1, Number(room.capacity) || 2);
   const nights = calculateNights(checkIn, checkOut);
   const roomPrice = Number(room.price) || 0;
@@ -316,7 +345,7 @@ export function GuestBookingFlow({
   const roomImgUrl = getRoomImage(room);
   const cancellationCopy = getCancellationCopy(checkIn);
 
-  // --- Editorial Surface & Typography Tokens ---
+  // --- Shared theme tokens (light / dark editorial surface palette) ---
   const hairline = isDark ? "border-white/10" : "border-[#E3DCD0]";
   const mutedText = isDark ? "text-slate-400" : "text-[#5E6C72]";
   const goldText = isDark ? "text-[#DEC083]" : "text-[#9A7430]";
@@ -334,7 +363,7 @@ export function GuestBookingFlow({
           : "bg-[#FAF8F5] border-[#DDD5C7] text-[#102A34] placeholder:text-slate-400"
     }`;
 
-  // --- Step & Input Handlers ---
+  // --- Step navigation & form handlers ---
   const goToStep = (nextStep) => {
     setStep(nextStep);
     if (typeof window !== "undefined" && topRef.current) {
@@ -342,6 +371,7 @@ export function GuestBookingFlow({
     }
   };
 
+  // Keeps check-out at least 1 night after check-in whenever check-in advances
   const handleCheckInChange = (e) => {
     const nextIn = e.target.value;
     if (!nextIn || !parseIsoDate(nextIn)) return;
@@ -357,6 +387,7 @@ export function GuestBookingFlow({
     setCheckOut(nextOut <= checkIn ? addDaysIso(checkIn, 1) : nextOut);
   };
 
+  // Triggers the native browser date picker when clicking anywhere on the date card
   const openDatePicker = (inputRef) => {
     try {
       inputRef.current?.showPicker?.();
@@ -373,6 +404,7 @@ export function GuestBookingFlow({
     );
   };
 
+  // Validates required primary guest contact fields before entering Step 4 Review
   const validateGuestDetails = () => {
     const errors = {};
     if (!guestName.trim()) {
@@ -388,11 +420,17 @@ export function GuestBookingFlow({
     return Object.keys(errors).length === 0;
   };
 
+  /**
+   * Submits the reservation to Laravel (`POST /api/reservations`) and normalizes
+   * the saved response into the voucher format consumed by LuxuryReceiptVoucher
+   * and GuestAccount -> My Stays.
+   */
   const confirmBooking = async () => {
-    if (submitting) return;
+    if (submitting) return; // Guard against accidental double-clicks
     setSubmitting(true);
     setSubmitError("");
 
+    // Combine selected optional experiences and guest notes for staff visibility
     const noteParts = [];
     if (srvObjs.length > 0) {
       noteParts.push(
@@ -432,6 +470,7 @@ export function GuestBookingFlow({
         nights: saved.nights || nights,
         guests: saved.guests || guests,
         services: srvObjs.map((s) => s.name),
+        // Read backend `total_amount` first so voucher matches the MySQL row exactly
         total: Number(saved.total_amount ?? saved.total ?? total),
         status: saved.status || "Confirmed",
         paymentStatus:
@@ -451,8 +490,10 @@ export function GuestBookingFlow({
     }
   };
 
+  // Single dispatcher for the active step's primary CTA button
   const handlePrimaryAction = () => {
     if (step === 1) {
+      // Block progression when selected dates overlap or suite is unavailable
       if (dateConflictMessage) return;
       return goToStep(2);
     }
@@ -465,6 +506,7 @@ export function GuestBookingFlow({
     if (step === 4) confirmBooking();
   };
 
+  // Contextual button text per wizard step
   const primaryCtaLabel =
     step === 1
       ? "Continue to Experiences"
@@ -479,6 +521,7 @@ export function GuestBookingFlow({
             : "Confirm Reservation";
 
   // === SECTION 4: INSTANT CONFIRMATION VIEW ===
+  // Rendered after a successful POST /api/reservations response.
   if (confirmed) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-24 sm:pb-16 space-y-8">
@@ -501,6 +544,7 @@ export function GuestBookingFlow({
           </p>
         </div>
 
+        {/* Printable official booking voucher with QR code */}
         <LuxuryReceiptVoucher
           reservation={confirmed}
           room={room}
@@ -544,7 +588,9 @@ export function GuestBookingFlow({
       className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-24 sm:pb-16 space-y-8 sm:space-y-10 scroll-mt-32"
     >
       {/* --- 5A. Minimalist Hairline Stepper (01–04) --- */}
+      {/* Users can jump back to completed steps only, preventing skipped validation */}
       <div className={`border-b ${hairline}`}>
+        {/* Mobile compact progress bar */}
         <div className="sm:hidden pb-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-baseline gap-2 min-w-0">
@@ -588,6 +634,7 @@ export function GuestBookingFlow({
           </div>
         </div>
 
+        {/* Desktop 4-column horizontal stepper */}
         <nav
           aria-label="Reservation Progress"
           className="hidden sm:grid sm:grid-cols-4 gap-6"
@@ -646,11 +693,11 @@ export function GuestBookingFlow({
         </nav>
       </div>
 
-      {/* --- 5B. Main Two-Column Editorial Layout --- */}
+      {/* --- 5B. Main Two-Column Editorial Layout (Left: Active Step | Right: Summary) --- */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-9 items-start">
-        {/* Left Column */}
+        {/* Left Column: Active wizard step content */}
         <div className="lg:col-span-8 min-w-0 space-y-6">
-          {/* STEP 1: DATES & SUITE */}
+          {/* STEP 1: DATES, GUEST COUNT & SELECTED SUITE */}
           {step === 1 && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -672,6 +719,7 @@ export function GuestBookingFlow({
                 </button>
               </div>
 
+              {/* Selected Suite Preview Card */}
               <div className={`rounded-2xl border p-5 sm:p-6 ${cardSurface}`}>
                 <div className="flex flex-col md:flex-row gap-5 md:gap-6 items-start md:items-center">
                   <button
@@ -729,6 +777,7 @@ export function GuestBookingFlow({
                 </div>
               </div>
 
+              {/* Check-in / Check-out / Guest Count Selector & Conflict Guard */}
               <div className={`rounded-2xl border overflow-hidden ${cardSurface}`}>
                 <div
                   className={`grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x ${
@@ -736,6 +785,7 @@ export function GuestBookingFlow({
                   }`}
                 >
                   <div className="md:col-span-8 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    {/* Invisible native date input overlaid so entire block is clickable */}
                     <div
                       onClick={() => openDatePicker(checkInRef)}
                       className="relative flex-1 min-w-0 cursor-pointer group"
@@ -815,6 +865,7 @@ export function GuestBookingFlow({
                     </div>
                   </div>
 
+                  {/* Guest Stepper (bounded between 1 and suite `maxGuests`) */}
                   <div className="md:col-span-4 p-5 sm:p-6 flex flex-col justify-center">
                     <div
                       className={`text-[11px] font-bold uppercase tracking-[0.16em] ${goldText}`}
@@ -873,12 +924,14 @@ export function GuestBookingFlow({
                   </div>
                 </div>
 
+                {/* Inline warning banner displayed when dates overlap or suite isn't ready today */}
                 {dateConflictMessage && (
                   <div className="px-5 sm:px-6 py-3 bg-rose-500/10 border-t border-rose-500/25 text-rose-600 dark:text-rose-400 text-xs sm:text-sm font-medium">
                     {dateConflictMessage}
                   </div>
                 )}
 
+                {/* Step 1 Footer Bar: disables Continue until dates are conflict-free */}
                 <div
                   className={`px-5 sm:px-6 py-4 border-t ${hairline} flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                     isDark ? "bg-white/[0.02]" : "bg-[#FAF8F5]/75"
@@ -908,7 +961,7 @@ export function GuestBookingFlow({
             </>
           )}
 
-          {/* STEP 2: EDITORIAL EXPERIENCE BOOK (SEPARATE BACK, SKIP, CONTINUE) */}
+          {/* STEP 2: EDITORIAL EXPERIENCE BOOK (Optional add-ons, Back | Skip | Continue) */}
           {step === 2 && (
             <div className={`rounded-2xl border p-5 sm:p-7 space-y-6 ${cardSurface}`}>
               <div className="flex flex-col gap-4">
@@ -929,6 +982,7 @@ export function GuestBookingFlow({
                   </p>
                 </div>
 
+                {/* Chapter Tabs + Live Experience Search Input */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     {EXPERIENCE_CHAPTERS.map((ch) => {
@@ -987,6 +1041,7 @@ export function GuestBookingFlow({
                 </div>
               </div>
 
+              {/* Removable pill summary of currently selected optional add-ons */}
               {srvObjs.length > 0 && (
                 <div
                   className={`p-3.5 rounded-xl border flex flex-wrap items-center gap-2 ${
@@ -1023,6 +1078,7 @@ export function GuestBookingFlow({
                 </div>
               )}
 
+              {/* Empty state vs paginated 2-column selectable experience cards */}
               {paginatedExperiences.length === 0 ? (
                 <div
                   className={`py-12 text-center rounded-xl border border-dashed ${hairline} space-y-2`}
@@ -1049,6 +1105,7 @@ export function GuestBookingFlow({
                       s.stock_quantity !== undefined &&
                       s.stock_quantity !== null;
                     const avail = hasStockField ? getAvailabilityInfo(s) : null;
+                    // Out-of-stock items are disabled unless already picked (so guest can unpick)
                     const disabled = Boolean(avail?.isOutOfStock) && !picked;
                     const srvImg = getServiceImage(s);
                     const chapterLabel =
@@ -1133,6 +1190,7 @@ export function GuestBookingFlow({
                 </div>
               )}
 
+              {/* Spread pagination bar */}
               <div
                 className={`pt-4 border-t ${hairline} flex flex-wrap items-center justify-between gap-3`}
               >
@@ -1176,6 +1234,7 @@ export function GuestBookingFlow({
                 )}
               </div>
 
+              {/* Separate Back | Skip | Continue action controls */}
               <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                 <button
                   type="button"
@@ -1220,7 +1279,7 @@ export function GuestBookingFlow({
             </div>
           )}
 
-          {/* STEP 3: GUEST DETAILS & PAYMENT */}
+          {/* STEP 3: PRIMARY GUEST CONTACT DETAILS, PAYMENT CHOICE & NOTES */}
           {step === 3 && (
             <div className={`rounded-2xl border p-6 sm:p-8 space-y-6 ${cardSurface}`}>
               <div className="space-y-1">
@@ -1234,6 +1293,7 @@ export function GuestBookingFlow({
                 </p>
               </div>
 
+              {/* Contact inputs with inline validation error clearing on edit */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label
@@ -1306,6 +1366,7 @@ export function GuestBookingFlow({
                 </div>
               </div>
 
+              {/* Radio-style payment preference cards */}
               <div className={`pt-5 border-t ${hairline} space-y-3`}>
                 <div
                   className={`text-xs font-semibold uppercase tracking-[0.14em] ${goldText}`}
@@ -1374,6 +1435,7 @@ export function GuestBookingFlow({
                 </div>
               </div>
 
+              {/* Free-text special requests appended to reservation notes */}
               <div className={`pt-5 border-t ${hairline} space-y-2`}>
                 <label
                   htmlFor="booking-special-request"
@@ -1424,7 +1486,7 @@ export function GuestBookingFlow({
             </div>
           )}
 
-          {/* STEP 4: REVIEW & CONFIRM */}
+          {/* STEP 4: FINAL REVIEW & API SUBMISSION */}
           {step === 4 && (
             <div className={`rounded-2xl border p-6 sm:p-8 space-y-6 ${cardSurface}`}>
               <div className="space-y-1">
@@ -1438,6 +1500,7 @@ export function GuestBookingFlow({
                 </p>
               </div>
 
+              {/* Editable review summary rows linking directly back to Steps 1–3 */}
               <div
                 className={`divide-y ${
                   isDark ? "divide-white/10" : "divide-[#E5DDD0]"
@@ -1528,6 +1591,7 @@ export function GuestBookingFlow({
                 </div>
               </div>
 
+              {/* Displays backend validation or race-condition conflict messages */}
               {submitError && (
                 <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm font-medium">
                   {submitError}
@@ -1566,7 +1630,7 @@ export function GuestBookingFlow({
           )}
         </div>
 
-        {/* Right Column: Sticky Reservation Summary */}
+        {/* Right Column: Sticky Live Price & Reservation Summary */}
         <aside className="lg:col-span-4 min-w-0">
           <div
             className={`lg:sticky lg:top-28 rounded-2xl border p-6 space-y-5 ${cardSurface}`}
@@ -1608,6 +1672,7 @@ export function GuestBookingFlow({
               </div>
             </button>
 
+            {/* Line-item breakdown: Suite + removable experiences + Subtotal + 10% VAT */}
             <div className={`pt-4 border-t ${hairline} space-y-3 text-sm`}>
               <div className="flex items-baseline justify-between gap-2">
                 <span className={mutedText}>
@@ -1713,7 +1778,8 @@ export function GuestBookingFlow({
         </aside>
       </div>
 
-      {/* --- SECTION 6: SUITE PICKER MODAL --- */}
+      {/* === SECTION 6: SUITE PICKER MODAL === */}
+      {/* Lets guests switch suites inside Step 1 while clamping guest count to capacity */}
       {pickerOpen && (
         <div
           onClick={() => setPickerOpen(false)}
