@@ -1,24 +1,29 @@
-'use client';
+"use client";
 
-import React from 'react';
+/**
+ * RestaurantFilterSidebar.jsx
+ * --------------------------------------------------------------------------
+ * Responsive dining filter sidebar:
+ * - Scrollable category chips on Mobile/Tablet
+ * - Sticky filter panel on Desktop (stays visible while scrolling)
+ * --------------------------------------------------------------------------
+ */
+
+import React from "react";
 import {
   ChevronDown,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
   Wallet,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   BUDGET_OPTIONS,
   CATEGORY_OPTIONS,
   SORT_OPTIONS,
   isDrinkCategory,
-} from './restaurantConfig';
+} from "./restaurantConfig";
 
-/**
- * Responsive dining filter sidebar: scrollable category chips on Mobile/Tablet,
- * sticky filter panel on Desktop.
- */
 export function RestaurantFilterSidebar({
   isDark,
   category,
@@ -32,19 +37,20 @@ export function RestaurantFilterSidebar({
   onSortChange,
   onResetAll,
 }) {
+  // Shared pill styles for active and idle filter buttons
   const activePill =
-    'bg-[#102A34] text-[#F1D399] border-[#102A34] dark:bg-[#C89B4B] dark:text-[#091217] dark:border-[#C89B4B] shadow-sm';
+    "bg-[#102A34] text-[#F1D399] border-[#102A34] dark:bg-[#C89B4B] dark:text-[#091217] dark:border-[#C89B4B] shadow-sm";
   const idlePill = isDark
-    ? 'bg-[#0b1215] border-white/15 text-slate-200 hover:border-[#C89B4B]'
-    : 'bg-white border-stone-300/90 text-[#182026] hover:border-[#102A34]/60';
+    ? "bg-[#0b1215] border-white/15 text-slate-200 hover:border-[#C89B4B]"
+    : "bg-white border-stone-300/90 text-[#182026] hover:border-[#102A34]/60";
 
   return (
     <aside className="w-full lg:w-72 shrink-0 min-w-0 lg:sticky lg:top-24 self-start z-10">
       <div
         className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border space-y-5 ${
           isDark
-            ? 'bg-[#111c21] border-white/12'
-            : 'bg-white border-stone-200/90 shadow-[0_8px_30px_rgb(15,23,42,0.06)]'
+            ? "bg-[#111c21] border-white/12"
+            : "bg-white border-stone-200/90 shadow-[0_8px_30px_rgb(15,23,42,0.06)]"
         }`}
       >
         {/* Header & Reset */}
@@ -71,7 +77,7 @@ export function RestaurantFilterSidebar({
           </p>
         </div>
 
-        {/* 1. Category */}
+        {/* 1. Category Filter Chips */}
         <div className="space-y-2">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-700 dark:text-slate-300">
             <Sparkles className="w-3.5 h-3.5 text-[#9a6f1d] dark:text-[#E5C17B]" />
@@ -81,11 +87,12 @@ export function RestaurantFilterSidebar({
             {CATEGORY_OPTIONS.map((opt) => {
               const active = category === opt.id;
               const count =
-                opt.id === 'all'
+                opt.id === "all"
                   ? allItems.length
-                  : opt.id === 'drinks'
+                  : opt.id === "drinks"
                     ? allItems.filter((i) => isDrinkCategory(i.category)).length
-                    : allItems.filter((i) => !isDrinkCategory(i.category)).length;
+                    : allItems.filter((i) => !isDrinkCategory(i.category))
+                        .length;
               return (
                 <button
                   key={opt.id}
@@ -99,10 +106,10 @@ export function RestaurantFilterSidebar({
                   <span
                     className={`text-[11px] font-mono-code px-1.5 py-0.5 rounded-md ${
                       active
-                        ? 'bg-[#F1D399]/20 text-[#F1D399] dark:bg-[#091217]/20 dark:text-[#091217]'
+                        ? "bg-[#F1D399]/20 text-[#F1D399] dark:bg-[#091217]/20 dark:text-[#091217]"
                         : isDark
-                          ? 'bg-white/10 text-slate-300'
-                          : 'bg-stone-100 text-slate-700'
+                          ? "bg-white/10 text-slate-300"
+                          : "bg-stone-100 text-slate-700"
                     }`}
                   >
                     {count}
@@ -113,7 +120,7 @@ export function RestaurantFilterSidebar({
           </div>
         </div>
 
-        {/* 2. Price Tier */}
+        {/* 2. Price Tier Filter */}
         <div className="space-y-2 pt-2 border-t border-stone-200 dark:border-white/10">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-700 dark:text-slate-300">
             <Wallet className="w-3.5 h-3.5 text-[#9a6f1d] dark:text-[#E5C17B]" />
@@ -135,7 +142,7 @@ export function RestaurantFilterSidebar({
           </div>
         </div>
 
-        {/* 3. Sort & Count */}
+        {/* 3. Sort & Result Count */}
         <div className="space-y-2 pt-2 border-t border-stone-200 dark:border-white/10">
           <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.16em] text-slate-700 dark:text-slate-300">
             <span>Sort By</span>
@@ -149,8 +156,8 @@ export function RestaurantFilterSidebar({
               onChange={(e) => onSortChange(e.target.value)}
               className={`w-full h-10 pl-3.5 pr-10 rounded-xl border text-xs font-semibold outline-none appearance-none cursor-pointer ${
                 isDark
-                  ? 'bg-[#0b1215] border-white/15 text-slate-100 focus:border-[#C89B4B]'
-                  : 'bg-white border-stone-300/90 text-[#182026] focus:border-[#102A34]'
+                  ? "bg-[#0b1215] border-white/15 text-slate-100 focus:border-[#C89B4B]"
+                  : "bg-white border-stone-300/90 text-[#182026] focus:border-[#102A34]"
               }`}
             >
               {SORT_OPTIONS.map((opt) => (

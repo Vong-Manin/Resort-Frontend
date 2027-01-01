@@ -1,10 +1,10 @@
-CREATE DATABASE  IF NOT EXISTS `sea_breeze_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
-USE `sea_breeze_db`;
+CREATE DATABASE  IF NOT EXISTS `strapi_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+USE `strapi_db`;
 -- MySQL dump 10.13  Distrib 8.0.44, for macos15 (arm64)
 --
--- Host: 127.0.0.1    Database: sea_breeze_db
+-- Host: 127.0.0.1    Database: strapi_db
 -- ------------------------------------------------------
--- Server version	8.0.44
+-- Server version	8.4.7
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -18,632 +18,1876 @@ USE `sea_breeze_db`;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
 --
--- Table structure for table `audit_logs`
+-- Table structure for table `abouts`
 --
 
-DROP TABLE IF EXISTS `audit_logs`;
+DROP TABLE IF EXISTS `abouts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `audit_logs` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `user_email` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `action` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `details` text COLLATE utf8mb4_unicode_ci,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `audit_logs`
---
-
-LOCK TABLES `audit_logs` WRITE;
-/*!40000 ALTER TABLE `audit_logs` DISABLE KEYS */;
-INSERT INTO `audit_logs` VALUES (1,'owner@seabreeze.com','Signed in via 2-step security verification','Sovannarith Chan (Owner) · Mac · Chrome · Phnom Penh · Today — Dec 17, 2026 09:05 AM','2026-12-20 05:08:09','2026-12-20 05:08:09'),(2,'rathana@seabreeze.com','Updated Suite V-101 status to Clean & Ready','Rathana Keo (Front Desk) · Windows · Edge · Kep Front Desk · Today — Dec 17, 2026 08:40 AM','2026-12-20 05:08:09','2026-12-20 05:08:09'),(3,'system@seabreeze.com','Automated daily encrypted backup completed','System Guard (System) · Cloud Server · SG-1 · Today — Dec 17, 2026 08:15 AM','2026-12-20 05:08:09','2026-12-20 05:08:09'),(4,'owner@seabreeze.com','Updated Front-Desk Payment Recording permission','Sovannarith Chan (Owner) · Mac · Chrome · Phnom Penh · Yesterday — Dec 16, 2026 06:20 PM','2026-12-20 05:08:09','2026-12-20 05:08:09');
-/*!40000 ALTER TABLE `audit_logs` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `cache`
---
-
-DROP TABLE IF EXISTS `cache`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `cache` (
-  `key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `value` mediumtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `expiration` bigint NOT NULL,
-  PRIMARY KEY (`key`),
-  KEY `cache_expiration_index` (`expiration`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `cache`
---
-
-LOCK TABLES `cache` WRITE;
-/*!40000 ALTER TABLE `cache` DISABLE KEYS */;
-/*!40000 ALTER TABLE `cache` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `cache_locks`
---
-
-DROP TABLE IF EXISTS `cache_locks`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `cache_locks` (
-  `key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `owner` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `expiration` bigint NOT NULL,
-  PRIMARY KEY (`key`),
-  KEY `cache_locks_expiration_index` (`expiration`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `cache_locks`
---
-
-LOCK TABLES `cache_locks` WRITE;
-/*!40000 ALTER TABLE `cache_locks` DISABLE KEYS */;
-/*!40000 ALTER TABLE `cache_locks` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `expenses`
---
-
-DROP TABLE IF EXISTS `expenses`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `expenses` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `expense_date` date NOT NULL,
-  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `category` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `vendor` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `amount` decimal(10,2) NOT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `expenses`
---
-
-LOCK TABLES `expenses` WRITE;
-/*!40000 ALTER TABLE `expenses` DISABLE KEYS */;
-INSERT INTO `expenses` VALUES (1,'2026-12-15','Fresh Kep Crab & Seafood Supply','Dining Supplies','Kep Bay Fisheries',860.00,'2026-12-19 21:32:28','2026-12-19 21:32:28'),(2,'2026-12-12','Pool Filtration & Salt Service','Maintenance','Coastal AquaTech',640.00,'2026-12-19 21:32:28','2026-12-19 21:32:28'),(3,'2026-12-10','Electricity & Solar Grid','Utilities','EDC Kep',940.00,'2026-12-19 21:32:28','2026-12-19 21:32:28');
-/*!40000 ALTER TABLE `expenses` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `failed_jobs`
---
-
-DROP TABLE IF EXISTS `failed_jobs`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `failed_jobs` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `uuid` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `connection` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `queue` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `payload` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `exception` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `failed_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `failed_jobs_uuid_unique` (`uuid`),
-  KEY `failed_jobs_connection_queue_failed_at_index` (`connection`,`queue`,`failed_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `failed_jobs`
---
-
-LOCK TABLES `failed_jobs` WRITE;
-/*!40000 ALTER TABLE `failed_jobs` DISABLE KEYS */;
-/*!40000 ALTER TABLE `failed_jobs` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `guest_requests`
---
-
-DROP TABLE IF EXISTS `guest_requests`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `guest_requests` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `request_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `room_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `guest_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `department` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `priority` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Normal',
-  `message` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `assigned_to` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Open',
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `guest_requests_request_code_unique` (`request_code`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `guest_requests`
---
-
-LOCK TABLES `guest_requests` WRITE;
-/*!40000 ALTER TABLE `guest_requests` DISABLE KEYS */;
-INSERT INTO `guest_requests` VALUES (1,'REQ-1','V-102','Claire Moreau','Housekeeping','Urgent','Extra hypoallergenic pillows & fresh pool towels','Bopha N.','Open','2026-12-19 21:32:28','2026-12-20 05:05:00'),(2,'REQ-2','V-101','Sophea Sok','Front Desk','High','Confirm airport SUV pickup time for Dec 16','Rathana K.','In Progress','2026-12-19 21:32:28','2026-12-20 05:05:00'),(3,'REQ-3','S-201','David Chen','F&B','Normal','Chilled coconut water & Kampot fruit basket','Vichea M.','Open','2026-12-19 21:32:28','2026-12-20 05:05:00');
-/*!40000 ALTER TABLE `guest_requests` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `inventory`
---
-
-DROP TABLE IF EXISTS `inventory`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `inventory` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `code` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `item_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `category` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `quantity` int NOT NULL DEFAULT '0',
-  `threshold` int NOT NULL DEFAULT '10',
-  `unit` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pcs',
-  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'In Stock',
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `inventory`
---
-
-LOCK TABLES `inventory` WRITE;
-/*!40000 ALTER TABLE `inventory` DISABLE KEYS */;
-INSERT INTO `inventory` VALUES (1,NULL,'Organic Cotton Bath Towels','Housekeeping',48,10,'pcs','In Stock','2026-12-20 05:08:59','2026-12-20 05:08:59'),(2,NULL,'Wild Lemongrass Massage Oil','Spa',9,10,'bottles','Low Stock','2026-12-20 05:08:59','2026-12-20 05:08:59'),(3,NULL,'Sparkling Mineral Water','Minibar',34,10,'boxes','In Stock','2026-12-20 05:08:59','2026-12-20 05:08:59'),(4,NULL,'Egyptian Cotton King Duvet Sets','Housekeeping',14,10,'sets','Low Stock','2026-12-20 05:08:59','2026-12-20 05:08:59');
-/*!40000 ALTER TABLE `inventory` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `job_batches`
---
-
-DROP TABLE IF EXISTS `job_batches`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `job_batches` (
-  `id` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `total_jobs` int NOT NULL,
-  `pending_jobs` int NOT NULL,
-  `failed_jobs` int NOT NULL,
-  `failed_job_ids` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `options` mediumtext COLLATE utf8mb4_unicode_ci,
-  `cancelled_at` int DEFAULT NULL,
-  `created_at` int NOT NULL,
-  `finished_at` int DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `job_batches`
---
-
-LOCK TABLES `job_batches` WRITE;
-/*!40000 ALTER TABLE `job_batches` DISABLE KEYS */;
-/*!40000 ALTER TABLE `job_batches` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `jobs`
---
-
-DROP TABLE IF EXISTS `jobs`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `jobs` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `queue` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `payload` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `attempts` smallint unsigned NOT NULL,
-  `reserved_at` int unsigned DEFAULT NULL,
-  `available_at` int unsigned NOT NULL,
-  `created_at` int unsigned NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `jobs_queue_index` (`queue`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `jobs`
---
-
-LOCK TABLES `jobs` WRITE;
-/*!40000 ALTER TABLE `jobs` DISABLE KEYS */;
-/*!40000 ALTER TABLE `jobs` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `migrations`
---
-
-DROP TABLE IF EXISTS `migrations`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `migrations` (
+CREATE TABLE `abouts` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `batch` int NOT NULL,
+  `document_id` varchar(255) DEFAULT NULL,
+  `title` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `abouts_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `abouts_created_by_id_fk` (`created_by_id`),
+  KEY `abouts_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `abouts_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `abouts_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `abouts`
+--
+
+LOCK TABLES `abouts` WRITE;
+/*!40000 ALTER TABLE `abouts` DISABLE KEYS */;
+INSERT INTO `abouts` VALUES (1,'r93k9m6npzmrcedximzbfqxy','Resort','2026-06-22 10:22:56.466000','2026-06-23 21:28:52.960000','2026-06-23 21:28:52.943000',NULL,1,NULL);
+/*!40000 ALTER TABLE `abouts` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `abouts_cmps`
+--
+
+DROP TABLE IF EXISTS `abouts_cmps`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `abouts_cmps` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `entity_id` int unsigned DEFAULT NULL,
+  `cmp_id` int unsigned DEFAULT NULL,
+  `component_type` varchar(255) DEFAULT NULL,
+  `field` varchar(255) DEFAULT NULL,
+  `order` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `abouts_uq` (`entity_id`,`cmp_id`,`field`,`component_type`),
+  KEY `abouts_field_idx` (`field`),
+  KEY `abouts_component_type_idx` (`component_type`),
+  KEY `abouts_entity_fk` (`entity_id`),
+  CONSTRAINT `abouts_entity_fk` FOREIGN KEY (`entity_id`) REFERENCES `abouts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `abouts_cmps`
+--
+
+LOCK TABLES `abouts_cmps` WRITE;
+/*!40000 ALTER TABLE `abouts_cmps` DISABLE KEYS */;
+INSERT INTO `abouts_cmps` VALUES (4,1,6,'shared.quote','blocks',1),(5,1,11,'shared.rich-text','blocks',2),(6,1,6,'shared.media','blocks',3),(7,1,12,'shared.rich-text','blocks',4);
+/*!40000 ALTER TABLE `abouts_cmps` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `admin_permissions`
+--
+
+DROP TABLE IF EXISTS `admin_permissions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `admin_permissions` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `action` varchar(255) DEFAULT NULL,
+  `action_parameters` json DEFAULT NULL,
+  `subject` varchar(255) DEFAULT NULL,
+  `properties` json DEFAULT NULL,
+  `conditions` json DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `admin_permissions_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `admin_permissions_created_by_id_fk` (`created_by_id`),
+  KEY `admin_permissions_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `admin_permissions_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `admin_permissions_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=147 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `admin_permissions`
+--
+
+LOCK TABLES `admin_permissions` WRITE;
+/*!40000 ALTER TABLE `admin_permissions` DISABLE KEYS */;
+INSERT INTO `admin_permissions` VALUES (1,'be12kvuahes6v5o3k4uet6y3','plugin::content-manager.explorer.create','{}','api::about.about','{\"fields\": [\"title\", \"blocks\"]}','[]','2026-06-22 10:22:54.145000','2026-06-22 10:22:54.145000','2026-06-22 10:22:54.145000',NULL,NULL,NULL),(2,'hci2dshrer7twv2gofy13bi4','plugin::content-manager.explorer.create','{}','api::article.article','{\"fields\": [\"title\", \"description\", \"slug\", \"cover\", \"author\", \"category\", \"blocks\"]}','[]','2026-06-22 10:22:54.148000','2026-06-22 10:22:54.148000','2026-06-22 10:22:54.149000',NULL,NULL,NULL),(3,'c2ur1wg5f61em8qpk0d56j13','plugin::content-manager.explorer.create','{}','api::author.author','{\"fields\": [\"name\", \"avatar\", \"email\", \"articles\"]}','[]','2026-06-22 10:22:54.150000','2026-06-22 10:22:54.150000','2026-06-22 10:22:54.150000',NULL,NULL,NULL),(4,'nln3w3yoip6b65owgy1hwjwh','plugin::content-manager.explorer.create','{}','api::category.category','{\"fields\": [\"name\", \"slug\", \"articles\", \"description\"]}','[]','2026-06-22 10:22:54.152000','2026-06-22 10:22:54.152000','2026-06-22 10:22:54.152000',NULL,NULL,NULL),(5,'vigmcwtbncvlamcx4170t5qj','plugin::content-manager.explorer.create','{}','api::global.global','{\"fields\": [\"siteName\", \"favicon\", \"siteDescription\", \"defaultSeo.metaTitle\", \"defaultSeo.metaDescription\", \"defaultSeo.shareImage\"]}','[]','2026-06-22 10:22:54.153000','2026-06-22 10:22:54.153000','2026-06-22 10:22:54.153000',NULL,NULL,NULL),(6,'i6zpma6xgvp11vilsvss47f0','plugin::content-manager.explorer.read','{}','api::about.about','{\"fields\": [\"title\", \"blocks\"]}','[]','2026-06-22 10:22:54.155000','2026-06-22 10:22:54.155000','2026-06-22 10:22:54.155000',NULL,NULL,NULL),(7,'jz2nqie35r55zxo47a5a0kfx','plugin::content-manager.explorer.read','{}','api::article.article','{\"fields\": [\"title\", \"description\", \"slug\", \"cover\", \"author\", \"category\", \"blocks\"]}','[]','2026-06-22 10:22:54.156000','2026-06-22 10:22:54.156000','2026-06-22 10:22:54.156000',NULL,NULL,NULL),(8,'mgda8lk8uod7swvjpn103hyt','plugin::content-manager.explorer.read','{}','api::author.author','{\"fields\": [\"name\", \"avatar\", \"email\", \"articles\"]}','[]','2026-06-22 10:22:54.158000','2026-06-22 10:22:54.158000','2026-06-22 10:22:54.158000',NULL,NULL,NULL),(9,'g58cfdplcrkpce4hps0b0psz','plugin::content-manager.explorer.read','{}','api::category.category','{\"fields\": [\"name\", \"slug\", \"articles\", \"description\"]}','[]','2026-06-22 10:22:54.159000','2026-06-22 10:22:54.159000','2026-06-22 10:22:54.159000',NULL,NULL,NULL),(10,'w51uhntuqgghrsdxhydoae56','plugin::content-manager.explorer.read','{}','api::global.global','{\"fields\": [\"siteName\", \"favicon\", \"siteDescription\", \"defaultSeo.metaTitle\", \"defaultSeo.metaDescription\", \"defaultSeo.shareImage\"]}','[]','2026-06-22 10:22:54.161000','2026-06-22 10:22:54.161000','2026-06-22 10:22:54.161000',NULL,NULL,NULL),(11,'cezhrenfz4esre0cv21b51tn','plugin::content-manager.explorer.update','{}','api::about.about','{\"fields\": [\"title\", \"blocks\"]}','[]','2026-06-22 10:22:54.162000','2026-06-22 10:22:54.162000','2026-06-22 10:22:54.162000',NULL,NULL,NULL),(12,'s8cpg4mq06wwj716a6k4bqmg','plugin::content-manager.explorer.update','{}','api::article.article','{\"fields\": [\"title\", \"description\", \"slug\", \"cover\", \"author\", \"category\", \"blocks\"]}','[]','2026-06-22 10:22:54.164000','2026-06-22 10:22:54.164000','2026-06-22 10:22:54.164000',NULL,NULL,NULL),(13,'e4gw92bawuwxtw3wzyh6ut7e','plugin::content-manager.explorer.update','{}','api::author.author','{\"fields\": [\"name\", \"avatar\", \"email\", \"articles\"]}','[]','2026-06-22 10:22:54.166000','2026-06-22 10:22:54.166000','2026-06-22 10:22:54.166000',NULL,NULL,NULL),(14,'gi8q4je1fjx50u70jnhximez','plugin::content-manager.explorer.update','{}','api::category.category','{\"fields\": [\"name\", \"slug\", \"articles\", \"description\"]}','[]','2026-06-22 10:22:54.167000','2026-06-22 10:22:54.167000','2026-06-22 10:22:54.167000',NULL,NULL,NULL),(15,'klzqsikmw0bauyuiv5v09zhk','plugin::content-manager.explorer.update','{}','api::global.global','{\"fields\": [\"siteName\", \"favicon\", \"siteDescription\", \"defaultSeo.metaTitle\", \"defaultSeo.metaDescription\", \"defaultSeo.shareImage\"]}','[]','2026-06-22 10:22:54.168000','2026-06-22 10:22:54.168000','2026-06-22 10:22:54.168000',NULL,NULL,NULL),(16,'yyk2dd7apl9xghoqbcz2xcno','plugin::content-manager.explorer.delete','{}','api::about.about','{}','[]','2026-06-22 10:22:54.170000','2026-06-22 10:22:54.170000','2026-06-22 10:22:54.170000',NULL,NULL,NULL),(17,'qxf737r0ttfrnino6w8i4y0c','plugin::content-manager.explorer.delete','{}','api::article.article','{}','[]','2026-06-22 10:22:54.171000','2026-06-22 10:22:54.171000','2026-06-22 10:22:54.171000',NULL,NULL,NULL),(18,'fseb20xh0h8vh1cdpy05kt1x','plugin::content-manager.explorer.delete','{}','api::author.author','{}','[]','2026-06-22 10:22:54.172000','2026-06-22 10:22:54.172000','2026-06-22 10:22:54.172000',NULL,NULL,NULL),(19,'v6kb0os4jbdc549kyghqee01','plugin::content-manager.explorer.delete','{}','api::category.category','{}','[]','2026-06-22 10:22:54.173000','2026-06-22 10:22:54.173000','2026-06-22 10:22:54.173000',NULL,NULL,NULL),(20,'xurg62ozo8j9evpsitg94gik','plugin::content-manager.explorer.delete','{}','api::global.global','{}','[]','2026-06-22 10:22:54.175000','2026-06-22 10:22:54.175000','2026-06-22 10:22:54.175000',NULL,NULL,NULL),(21,'emx0o1ikcy1xnmfc5k309dzu','plugin::content-manager.explorer.publish','{}','api::about.about','{}','[]','2026-06-22 10:22:54.176000','2026-06-22 10:22:54.176000','2026-06-22 10:22:54.176000',NULL,NULL,NULL),(22,'hjrokegwuobb04bg8uixxba2','plugin::content-manager.explorer.publish','{}','api::article.article','{}','[]','2026-06-22 10:22:54.177000','2026-06-22 10:22:54.177000','2026-06-22 10:22:54.177000',NULL,NULL,NULL),(23,'hefgb6806u4fe909iq4mqi6n','plugin::content-manager.explorer.publish','{}','api::author.author','{}','[]','2026-06-22 10:22:54.179000','2026-06-22 10:22:54.179000','2026-06-22 10:22:54.179000',NULL,NULL,NULL),(24,'tgp656224d1uswyumt7u3rv9','plugin::content-manager.explorer.publish','{}','api::category.category','{}','[]','2026-06-22 10:22:54.180000','2026-06-22 10:22:54.180000','2026-06-22 10:22:54.180000',NULL,NULL,NULL),(25,'vmzzmyq8go9tk5y801jfwpt1','plugin::content-manager.explorer.publish','{}','api::global.global','{}','[]','2026-06-22 10:22:54.181000','2026-06-22 10:22:54.181000','2026-06-22 10:22:54.181000',NULL,NULL,NULL),(26,'es4colbpoe01n69dgnvkzql7','plugin::upload.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.182000','2026-06-22 10:22:54.182000','2026-06-22 10:22:54.182000',NULL,NULL,NULL),(27,'j7bocwvce4jwwflp08rp8ar1','plugin::upload.configure-view','{}',NULL,'{}','[]','2026-06-22 10:22:54.183000','2026-06-22 10:22:54.183000','2026-06-22 10:22:54.183000',NULL,NULL,NULL),(28,'wtgywa4cbtjbq8ffslr862rz','plugin::upload.assets.create','{}',NULL,'{}','[]','2026-06-22 10:22:54.184000','2026-06-22 10:22:54.184000','2026-06-22 10:22:54.184000',NULL,NULL,NULL),(29,'g55hhgn4n6lvd0lhpc7f318u','plugin::upload.assets.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.186000','2026-06-22 10:22:54.186000','2026-06-22 10:22:54.186000',NULL,NULL,NULL),(30,'svexg1mrkntncwickn6vae1x','plugin::upload.assets.download','{}',NULL,'{}','[]','2026-06-22 10:22:54.187000','2026-06-22 10:22:54.187000','2026-06-22 10:22:54.187000',NULL,NULL,NULL),(31,'w2bxbcijd3c5wsj64hmqw8lb','plugin::upload.assets.copy-link','{}',NULL,'{}','[]','2026-06-22 10:22:54.188000','2026-06-22 10:22:54.188000','2026-06-22 10:22:54.188000',NULL,NULL,NULL),(32,'a0d6793o5ajew21fn472pgvx','plugin::content-manager.explorer.create','{}','api::about.about','{\"fields\": [\"title\", \"blocks\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.191000','2026-06-22 10:22:54.191000','2026-06-22 10:22:54.191000',NULL,NULL,NULL),(33,'hm9xpliq9fjsuhsc6j9ml3i6','plugin::content-manager.explorer.create','{}','api::article.article','{\"fields\": [\"title\", \"description\", \"slug\", \"cover\", \"author\", \"category\", \"blocks\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.193000','2026-06-22 10:22:54.193000','2026-06-22 10:22:54.193000',NULL,NULL,NULL),(34,'ffcr5c0t1xqavsc13gq812e8','plugin::content-manager.explorer.create','{}','api::author.author','{\"fields\": [\"name\", \"avatar\", \"email\", \"articles\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.195000','2026-06-22 10:22:54.195000','2026-06-22 10:22:54.195000',NULL,NULL,NULL),(35,'ivkac4yq00f0y1cq6wlimdo1','plugin::content-manager.explorer.create','{}','api::category.category','{\"fields\": [\"name\", \"slug\", \"articles\", \"description\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.198000','2026-06-22 10:22:54.198000','2026-06-22 10:22:54.198000',NULL,NULL,NULL),(36,'ctf0qx5lamlvpofyhz83pgq1','plugin::content-manager.explorer.create','{}','api::global.global','{\"fields\": [\"siteName\", \"favicon\", \"siteDescription\", \"defaultSeo.metaTitle\", \"defaultSeo.metaDescription\", \"defaultSeo.shareImage\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.201000','2026-06-22 10:22:54.201000','2026-06-22 10:22:54.201000',NULL,NULL,NULL),(37,'gbtzc6rl1l77xpkajh95x1vr','plugin::content-manager.explorer.read','{}','api::about.about','{\"fields\": [\"title\", \"blocks\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.203000','2026-06-22 10:22:54.203000','2026-06-22 10:22:54.203000',NULL,NULL,NULL),(38,'n00ceijt8hv2qd5w1fp33xqi','plugin::content-manager.explorer.read','{}','api::article.article','{\"fields\": [\"title\", \"description\", \"slug\", \"cover\", \"author\", \"category\", \"blocks\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.206000','2026-06-22 10:22:54.206000','2026-06-22 10:22:54.206000',NULL,NULL,NULL),(39,'i6bv3yidxohpv2dbxxpjo0f8','plugin::content-manager.explorer.read','{}','api::author.author','{\"fields\": [\"name\", \"avatar\", \"email\", \"articles\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.209000','2026-06-22 10:22:54.209000','2026-06-22 10:22:54.209000',NULL,NULL,NULL),(40,'zcaxjsx15sr68qi98bmmpmd4','plugin::content-manager.explorer.read','{}','api::category.category','{\"fields\": [\"name\", \"slug\", \"articles\", \"description\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.211000','2026-06-22 10:22:54.211000','2026-06-22 10:22:54.211000',NULL,NULL,NULL),(41,'o02xhf7r8nsfblniqhotfstu','plugin::content-manager.explorer.read','{}','api::global.global','{\"fields\": [\"siteName\", \"favicon\", \"siteDescription\", \"defaultSeo.metaTitle\", \"defaultSeo.metaDescription\", \"defaultSeo.shareImage\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.213000','2026-06-22 10:22:54.213000','2026-06-22 10:22:54.213000',NULL,NULL,NULL),(42,'xdat150jqnd767zda75q9gvp','plugin::content-manager.explorer.update','{}','api::about.about','{\"fields\": [\"title\", \"blocks\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.216000','2026-06-22 10:22:54.216000','2026-06-22 10:22:54.216000',NULL,NULL,NULL),(43,'p8hjj90ua50zvma0b8gj7u0z','plugin::content-manager.explorer.update','{}','api::article.article','{\"fields\": [\"title\", \"description\", \"slug\", \"cover\", \"author\", \"category\", \"blocks\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.219000','2026-06-22 10:22:54.219000','2026-06-22 10:22:54.219000',NULL,NULL,NULL),(44,'z8g9yxke23939st4ja1i36mf','plugin::content-manager.explorer.update','{}','api::author.author','{\"fields\": [\"name\", \"avatar\", \"email\", \"articles\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.222000','2026-06-22 10:22:54.222000','2026-06-22 10:22:54.222000',NULL,NULL,NULL),(45,'clolwjuoqgulasrdbdumb3ca','plugin::content-manager.explorer.update','{}','api::category.category','{\"fields\": [\"name\", \"slug\", \"articles\", \"description\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.224000','2026-06-22 10:22:54.224000','2026-06-22 10:22:54.224000',NULL,NULL,NULL),(46,'sf68st9ndit4cq75qgl1vmfx','plugin::content-manager.explorer.update','{}','api::global.global','{\"fields\": [\"siteName\", \"favicon\", \"siteDescription\", \"defaultSeo.metaTitle\", \"defaultSeo.metaDescription\", \"defaultSeo.shareImage\"]}','[\"admin::is-creator\"]','2026-06-22 10:22:54.226000','2026-06-22 10:22:54.226000','2026-06-22 10:22:54.226000',NULL,NULL,NULL),(47,'dfvlsvv7mzm38duz07zds57n','plugin::content-manager.explorer.delete','{}','api::about.about','{}','[\"admin::is-creator\"]','2026-06-22 10:22:54.228000','2026-06-22 10:22:54.228000','2026-06-22 10:22:54.228000',NULL,NULL,NULL),(48,'dxm9lwslo57xfumiyqg6l5r6','plugin::content-manager.explorer.delete','{}','api::article.article','{}','[\"admin::is-creator\"]','2026-06-22 10:22:54.231000','2026-06-22 10:22:54.231000','2026-06-22 10:22:54.231000',NULL,NULL,NULL),(49,'h47yztn312ogyjom3x83e13e','plugin::content-manager.explorer.delete','{}','api::author.author','{}','[\"admin::is-creator\"]','2026-06-22 10:22:54.233000','2026-06-22 10:22:54.233000','2026-06-22 10:22:54.233000',NULL,NULL,NULL),(50,'edpm1dd9uxye1xkfj2cde52g','plugin::content-manager.explorer.delete','{}','api::category.category','{}','[\"admin::is-creator\"]','2026-06-22 10:22:54.235000','2026-06-22 10:22:54.235000','2026-06-22 10:22:54.236000',NULL,NULL,NULL),(51,'jhli6fsezus515z1yauppbdn','plugin::content-manager.explorer.delete','{}','api::global.global','{}','[\"admin::is-creator\"]','2026-06-22 10:22:54.238000','2026-06-22 10:22:54.238000','2026-06-22 10:22:54.238000',NULL,NULL,NULL),(52,'ay8bocgfr1r0rm5hij0w83pg','plugin::upload.read','{}',NULL,'{}','[\"admin::is-creator\"]','2026-06-22 10:22:54.241000','2026-06-22 10:22:54.241000','2026-06-22 10:22:54.241000',NULL,NULL,NULL),(53,'wj1u68n6a7yo570xkuh3sdn7','plugin::upload.configure-view','{}',NULL,'{}','[]','2026-06-22 10:22:54.243000','2026-06-22 10:22:54.243000','2026-06-22 10:22:54.243000',NULL,NULL,NULL),(54,'icu3pqy0zlovgxs31zb7ysdm','plugin::upload.assets.create','{}',NULL,'{}','[]','2026-06-22 10:22:54.246000','2026-06-22 10:22:54.246000','2026-06-22 10:22:54.246000',NULL,NULL,NULL),(55,'p12attivlwmu4x3texn5ho7m','plugin::upload.assets.update','{}',NULL,'{}','[\"admin::is-creator\"]','2026-06-22 10:22:54.249000','2026-06-22 10:22:54.249000','2026-06-22 10:22:54.249000',NULL,NULL,NULL),(56,'gp9d72u4fa71n4fzl277cr4p','plugin::upload.assets.download','{}',NULL,'{}','[]','2026-06-22 10:22:54.251000','2026-06-22 10:22:54.251000','2026-06-22 10:22:54.251000',NULL,NULL,NULL),(57,'fec3sxpneiq4iai7jgesm2g5','plugin::upload.assets.copy-link','{}',NULL,'{}','[]','2026-06-22 10:22:54.254000','2026-06-22 10:22:54.254000','2026-06-22 10:22:54.254000',NULL,NULL,NULL),(58,'jmrex9k2qu9is3wvqh04vom6','plugin::content-manager.explorer.create','{}','plugin::users-permissions.user','{\"fields\": [\"username\", \"email\", \"provider\", \"password\", \"resetPasswordToken\", \"confirmationToken\", \"confirmed\", \"blocked\", \"role\"]}','[]','2026-06-22 10:22:54.272000','2026-06-22 10:22:54.272000','2026-06-22 10:22:54.272000',NULL,NULL,NULL),(59,'ll4342kqjmj9yl32pjc11zn5','plugin::content-manager.explorer.create','{}','api::about.about','{\"fields\": [\"title\", \"blocks\"]}','[]','2026-06-22 10:22:54.275000','2026-06-22 10:22:54.275000','2026-06-22 10:22:54.275000',NULL,NULL,NULL),(60,'m5chkbjq3odrwsqazlwjp00o','plugin::content-manager.explorer.create','{}','api::article.article','{\"fields\": [\"title\", \"description\", \"slug\", \"cover\", \"author\", \"category\", \"blocks\"]}','[]','2026-06-22 10:22:54.278000','2026-06-22 10:22:54.278000','2026-06-22 10:22:54.278000',NULL,NULL,NULL),(61,'kc9ud3iwn2b49io9o5vas8ln','plugin::content-manager.explorer.create','{}','api::author.author','{\"fields\": [\"name\", \"avatar\", \"email\", \"articles\"]}','[]','2026-06-22 10:22:54.280000','2026-06-22 10:22:54.280000','2026-06-22 10:22:54.280000',NULL,NULL,NULL),(62,'tjzjt7fq7t39og8q8vcqktj2','plugin::content-manager.explorer.create','{}','api::category.category','{\"fields\": [\"name\", \"slug\", \"articles\", \"description\"]}','[]','2026-06-22 10:22:54.283000','2026-06-22 10:22:54.283000','2026-06-22 10:22:54.283000',NULL,NULL,NULL),(63,'odfmk0dlwzdkvz5mitr84rw1','plugin::content-manager.explorer.create','{}','api::global.global','{\"fields\": [\"siteName\", \"favicon\", \"siteDescription\", \"defaultSeo.metaTitle\", \"defaultSeo.metaDescription\", \"defaultSeo.shareImage\"]}','[]','2026-06-22 10:22:54.285000','2026-06-22 10:22:54.285000','2026-06-22 10:22:54.285000',NULL,NULL,NULL),(64,'jpfradd3y8gnli5q1kdaiio5','plugin::content-manager.explorer.read','{}','plugin::users-permissions.user','{\"fields\": [\"username\", \"email\", \"provider\", \"password\", \"resetPasswordToken\", \"confirmationToken\", \"confirmed\", \"blocked\", \"role\"]}','[]','2026-06-22 10:22:54.288000','2026-06-22 10:22:54.288000','2026-06-22 10:22:54.288000',NULL,NULL,NULL),(65,'f5hag2y89ge9v4dx0f186zkl','plugin::content-manager.explorer.read','{}','api::about.about','{\"fields\": [\"title\", \"blocks\"]}','[]','2026-06-22 10:22:54.291000','2026-06-22 10:22:54.291000','2026-06-22 10:22:54.291000',NULL,NULL,NULL),(66,'u7imginszd3kqm6196nhvjj5','plugin::content-manager.explorer.read','{}','api::article.article','{\"fields\": [\"title\", \"description\", \"slug\", \"cover\", \"author\", \"category\", \"blocks\"]}','[]','2026-06-22 10:22:54.292000','2026-06-22 10:22:54.292000','2026-06-22 10:22:54.292000',NULL,NULL,NULL),(67,'asuvh0vgim200exk7f616l59','plugin::content-manager.explorer.read','{}','api::author.author','{\"fields\": [\"name\", \"avatar\", \"email\", \"articles\"]}','[]','2026-06-22 10:22:54.294000','2026-06-22 10:22:54.294000','2026-06-22 10:22:54.294000',NULL,NULL,NULL),(68,'eoiv2559jfm7nw1jra1czm75','plugin::content-manager.explorer.read','{}','api::category.category','{\"fields\": [\"name\", \"slug\", \"articles\", \"description\"]}','[]','2026-06-22 10:22:54.295000','2026-06-22 10:22:54.295000','2026-06-22 10:22:54.295000',NULL,NULL,NULL),(69,'w3pjclczhq33clpq3vkxth4h','plugin::content-manager.explorer.read','{}','api::global.global','{\"fields\": [\"siteName\", \"favicon\", \"siteDescription\", \"defaultSeo.metaTitle\", \"defaultSeo.metaDescription\", \"defaultSeo.shareImage\"]}','[]','2026-06-22 10:22:54.297000','2026-06-22 10:22:54.297000','2026-06-22 10:22:54.297000',NULL,NULL,NULL),(70,'cowt17ovmvv0czidwmjex5f1','plugin::content-manager.explorer.update','{}','plugin::users-permissions.user','{\"fields\": [\"username\", \"email\", \"provider\", \"password\", \"resetPasswordToken\", \"confirmationToken\", \"confirmed\", \"blocked\", \"role\"]}','[]','2026-06-22 10:22:54.298000','2026-06-22 10:22:54.298000','2026-06-22 10:22:54.298000',NULL,NULL,NULL),(71,'xeivale3g2r9sd22gjeallbv','plugin::content-manager.explorer.update','{}','api::about.about','{\"fields\": [\"title\", \"blocks\"]}','[]','2026-06-22 10:22:54.300000','2026-06-22 10:22:54.300000','2026-06-22 10:22:54.300000',NULL,NULL,NULL),(72,'nvm1sjzjg3rz6bv475ljqfxc','plugin::content-manager.explorer.update','{}','api::article.article','{\"fields\": [\"title\", \"description\", \"slug\", \"cover\", \"author\", \"category\", \"blocks\"]}','[]','2026-06-22 10:22:54.301000','2026-06-22 10:22:54.301000','2026-06-22 10:22:54.301000',NULL,NULL,NULL),(73,'axpkucdjqoq2e56rffrn4x1l','plugin::content-manager.explorer.update','{}','api::author.author','{\"fields\": [\"name\", \"avatar\", \"email\", \"articles\"]}','[]','2026-06-22 10:22:54.303000','2026-06-22 10:22:54.303000','2026-06-22 10:22:54.303000',NULL,NULL,NULL),(74,'d276l63pxad9z5e3x5evzqap','plugin::content-manager.explorer.update','{}','api::category.category','{\"fields\": [\"name\", \"slug\", \"articles\", \"description\"]}','[]','2026-06-22 10:22:54.304000','2026-06-22 10:22:54.304000','2026-06-22 10:22:54.304000',NULL,NULL,NULL),(75,'n0ig4z99q3ormnh4vpbn29rk','plugin::content-manager.explorer.update','{}','api::global.global','{\"fields\": [\"siteName\", \"favicon\", \"siteDescription\", \"defaultSeo.metaTitle\", \"defaultSeo.metaDescription\", \"defaultSeo.shareImage\"]}','[]','2026-06-22 10:22:54.306000','2026-06-22 10:22:54.306000','2026-06-22 10:22:54.306000',NULL,NULL,NULL),(76,'baib8fp0upzsabn1v437crr7','plugin::content-manager.explorer.delete','{}','plugin::users-permissions.user','{}','[]','2026-06-22 10:22:54.308000','2026-06-22 10:22:54.308000','2026-06-22 10:22:54.308000',NULL,NULL,NULL),(77,'g4m02vwf6hdxizqwu17iv260','plugin::content-manager.explorer.delete','{}','api::about.about','{}','[]','2026-06-22 10:22:54.309000','2026-06-22 10:22:54.309000','2026-06-22 10:22:54.309000',NULL,NULL,NULL),(78,'un64fm4h4s7gnn495euyijfy','plugin::content-manager.explorer.delete','{}','api::article.article','{}','[]','2026-06-22 10:22:54.311000','2026-06-22 10:22:54.311000','2026-06-22 10:22:54.311000',NULL,NULL,NULL),(79,'d0yf8eucrx2dz1n3yj69ni3u','plugin::content-manager.explorer.delete','{}','api::author.author','{}','[]','2026-06-22 10:22:54.313000','2026-06-22 10:22:54.313000','2026-06-22 10:22:54.313000',NULL,NULL,NULL),(80,'q67s9pp3fhnbaxyhrk29tzw4','plugin::content-manager.explorer.delete','{}','api::category.category','{}','[]','2026-06-22 10:22:54.314000','2026-06-22 10:22:54.314000','2026-06-22 10:22:54.314000',NULL,NULL,NULL),(81,'omm46lruv43xsgx3xxsd8ifj','plugin::content-manager.explorer.delete','{}','api::global.global','{}','[]','2026-06-22 10:22:54.315000','2026-06-22 10:22:54.315000','2026-06-22 10:22:54.315000',NULL,NULL,NULL),(82,'y9nszceioochd739xlqxl9s0','plugin::content-manager.explorer.publish','{}','plugin::users-permissions.user','{}','[]','2026-06-22 10:22:54.317000','2026-06-22 10:22:54.317000','2026-06-22 10:22:54.317000',NULL,NULL,NULL),(83,'gdmjnj3ya6adnnea05woj936','plugin::content-manager.explorer.publish','{}','api::about.about','{}','[]','2026-06-22 10:22:54.318000','2026-06-22 10:22:54.318000','2026-06-22 10:22:54.318000',NULL,NULL,NULL),(84,'ej6r45sxg5tgjlsek33i789y','plugin::content-manager.explorer.publish','{}','api::article.article','{}','[]','2026-06-22 10:22:54.319000','2026-06-22 10:22:54.319000','2026-06-22 10:22:54.319000',NULL,NULL,NULL),(85,'ac4yc27b2bupirvnt6ftpxun','plugin::content-manager.explorer.publish','{}','api::author.author','{}','[]','2026-06-22 10:22:54.321000','2026-06-22 10:22:54.321000','2026-06-22 10:22:54.321000',NULL,NULL,NULL),(86,'fg1lykcd9q93c1jdqk5fxcwu','plugin::content-manager.explorer.publish','{}','api::category.category','{}','[]','2026-06-22 10:22:54.322000','2026-06-22 10:22:54.322000','2026-06-22 10:22:54.322000',NULL,NULL,NULL),(87,'fzefejnbmm0nnoej129qfyll','plugin::content-manager.explorer.publish','{}','api::global.global','{}','[]','2026-06-22 10:22:54.323000','2026-06-22 10:22:54.323000','2026-06-22 10:22:54.323000',NULL,NULL,NULL),(88,'km70rouf7n1mol4vbcrfz3z1','plugin::content-manager.single-types.configure-view','{}',NULL,'{}','[]','2026-06-22 10:22:54.325000','2026-06-22 10:22:54.325000','2026-06-22 10:22:54.325000',NULL,NULL,NULL),(89,'iplrfaf0a44a1m36tjcouswd','plugin::content-manager.collection-types.configure-view','{}',NULL,'{}','[]','2026-06-22 10:22:54.326000','2026-06-22 10:22:54.326000','2026-06-22 10:22:54.326000',NULL,NULL,NULL),(90,'q7yj8t8rcp26ix4xb71ftmvs','plugin::content-manager.components.configure-layout','{}',NULL,'{}','[]','2026-06-22 10:22:54.327000','2026-06-22 10:22:54.327000','2026-06-22 10:22:54.328000',NULL,NULL,NULL),(91,'o94r3mnilos0banbkt6ahkad','plugin::content-type-builder.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.329000','2026-06-22 10:22:54.329000','2026-06-22 10:22:54.329000',NULL,NULL,NULL),(92,'mzrkyazdhtxr70y9iwwsfalx','plugin::email.settings.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.331000','2026-06-22 10:22:54.331000','2026-06-22 10:22:54.331000',NULL,NULL,NULL),(93,'fe3e6ntoyx4cqj2b6zep2lia','plugin::upload.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.333000','2026-06-22 10:22:54.333000','2026-06-22 10:22:54.333000',NULL,NULL,NULL),(94,'dlc87j1kzd7yoagne1zvbugi','plugin::upload.assets.create','{}',NULL,'{}','[]','2026-06-22 10:22:54.334000','2026-06-22 10:22:54.334000','2026-06-22 10:22:54.334000',NULL,NULL,NULL),(95,'a8p3oig2c2nn7gx4t66ik5du','plugin::upload.assets.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.335000','2026-06-22 10:22:54.335000','2026-06-22 10:22:54.335000',NULL,NULL,NULL),(96,'gkmrcvshu3lrc0gsjt77m8xx','plugin::upload.assets.download','{}',NULL,'{}','[]','2026-06-22 10:22:54.337000','2026-06-22 10:22:54.337000','2026-06-22 10:22:54.337000',NULL,NULL,NULL),(97,'i9iye0h6xqe6k7ttb6umzkxw','plugin::upload.assets.copy-link','{}',NULL,'{}','[]','2026-06-22 10:22:54.338000','2026-06-22 10:22:54.338000','2026-06-22 10:22:54.338000',NULL,NULL,NULL),(98,'qhyt8frrknsdmfs4hfz6wgb2','plugin::upload.configure-view','{}',NULL,'{}','[]','2026-06-22 10:22:54.339000','2026-06-22 10:22:54.339000','2026-06-22 10:22:54.339000',NULL,NULL,NULL),(99,'xxicm48odqp2p23stky3uqdv','plugin::upload.settings.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.340000','2026-06-22 10:22:54.340000','2026-06-22 10:22:54.340000',NULL,NULL,NULL),(100,'q7tph1p6vfyp0cg9bty5sels','plugin::i18n.locale.create','{}',NULL,'{}','[]','2026-06-22 10:22:54.342000','2026-06-22 10:22:54.342000','2026-06-22 10:22:54.342000',NULL,NULL,NULL),(101,'m2ujx70qh14px6i7bb9gy7wa','plugin::i18n.locale.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.343000','2026-06-22 10:22:54.343000','2026-06-22 10:22:54.343000',NULL,NULL,NULL),(102,'us4kbo05ieq8erjxatublepl','plugin::i18n.locale.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.344000','2026-06-22 10:22:54.344000','2026-06-22 10:22:54.344000',NULL,NULL,NULL),(103,'c9fct96p8t9k4xdtkblnmaqc','plugin::i18n.locale.delete','{}',NULL,'{}','[]','2026-06-22 10:22:54.345000','2026-06-22 10:22:54.345000','2026-06-22 10:22:54.345000',NULL,NULL,NULL),(104,'a87ohfzz0q6ytqhw6fdl2g4k','plugin::users-permissions.roles.create','{}',NULL,'{}','[]','2026-06-22 10:22:54.347000','2026-06-22 10:22:54.347000','2026-06-22 10:22:54.347000',NULL,NULL,NULL),(105,'sla6m2jkh9nat9mli676nph1','plugin::users-permissions.roles.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.348000','2026-06-22 10:22:54.348000','2026-06-22 10:22:54.348000',NULL,NULL,NULL),(106,'hvcxynnetsvqxcr07xv35yzc','plugin::users-permissions.roles.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.350000','2026-06-22 10:22:54.350000','2026-06-22 10:22:54.350000',NULL,NULL,NULL),(107,'v31h60zw6h3api6zjtovr9ox','plugin::users-permissions.roles.delete','{}',NULL,'{}','[]','2026-06-22 10:22:54.351000','2026-06-22 10:22:54.351000','2026-06-22 10:22:54.351000',NULL,NULL,NULL),(108,'yg9544tk1u03jz0bh9ll0rrm','plugin::users-permissions.providers.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.352000','2026-06-22 10:22:54.352000','2026-06-22 10:22:54.352000',NULL,NULL,NULL),(109,'zs2coyrc39ole0t02umt0m56','plugin::users-permissions.providers.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.354000','2026-06-22 10:22:54.354000','2026-06-22 10:22:54.354000',NULL,NULL,NULL),(110,'i35i2dwnjk1gglw5stb6ee8j','plugin::users-permissions.email-templates.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.356000','2026-06-22 10:22:54.356000','2026-06-22 10:22:54.356000',NULL,NULL,NULL),(111,'zqpw63395naai2ghjq10glia','plugin::users-permissions.email-templates.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.357000','2026-06-22 10:22:54.357000','2026-06-22 10:22:54.357000',NULL,NULL,NULL),(112,'zuhfvjh3ikqhl3wyql6sylfc','plugin::users-permissions.advanced-settings.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.358000','2026-06-22 10:22:54.358000','2026-06-22 10:22:54.358000',NULL,NULL,NULL),(113,'l32bcogabqc83itx9z1nm3kx','plugin::users-permissions.advanced-settings.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.359000','2026-06-22 10:22:54.359000','2026-06-22 10:22:54.359000',NULL,NULL,NULL),(114,'zwdydg9v4gu9ryguf4n6v712','admin::marketplace.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.361000','2026-06-22 10:22:54.361000','2026-06-22 10:22:54.361000',NULL,NULL,NULL),(115,'ukamrucalwpq7vx9k28vcuzy','admin::webhooks.create','{}',NULL,'{}','[]','2026-06-22 10:22:54.362000','2026-06-22 10:22:54.362000','2026-06-22 10:22:54.362000',NULL,NULL,NULL),(116,'z9fy4uihhxsawygq0gwwfwgz','admin::webhooks.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.363000','2026-06-22 10:22:54.363000','2026-06-22 10:22:54.363000',NULL,NULL,NULL),(117,'ratx931v7lbsah7a02bumq4m','admin::webhooks.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.364000','2026-06-22 10:22:54.364000','2026-06-22 10:22:54.364000',NULL,NULL,NULL),(118,'djyr13s2dmmnjpcd2gk949vj','admin::webhooks.delete','{}',NULL,'{}','[]','2026-06-22 10:22:54.365000','2026-06-22 10:22:54.365000','2026-06-22 10:22:54.365000',NULL,NULL,NULL),(119,'yq1tmzgnu9ifolx16lcjbhjz','admin::users.create','{}',NULL,'{}','[]','2026-06-22 10:22:54.367000','2026-06-22 10:22:54.367000','2026-06-22 10:22:54.367000',NULL,NULL,NULL),(120,'cox2wpf30f1smkl6iwvw5vlq','admin::users.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.368000','2026-06-22 10:22:54.368000','2026-06-22 10:22:54.368000',NULL,NULL,NULL),(121,'zrvm3czd30emamjkg2fo873y','admin::users.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.369000','2026-06-22 10:22:54.369000','2026-06-22 10:22:54.369000',NULL,NULL,NULL),(122,'dcwkasl38ud4wl1f68e9o0nm','admin::users.delete','{}',NULL,'{}','[]','2026-06-22 10:22:54.371000','2026-06-22 10:22:54.371000','2026-06-22 10:22:54.371000',NULL,NULL,NULL),(123,'o27y701qi5xjokpegfsigrse','admin::roles.create','{}',NULL,'{}','[]','2026-06-22 10:22:54.372000','2026-06-22 10:22:54.372000','2026-06-22 10:22:54.372000',NULL,NULL,NULL),(124,'vxkpbrv9jwasr3bck395ta0k','admin::roles.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.373000','2026-06-22 10:22:54.373000','2026-06-22 10:22:54.373000',NULL,NULL,NULL),(125,'mnjq9nysyxp1l6c5h929h9gv','admin::roles.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.374000','2026-06-22 10:22:54.374000','2026-06-22 10:22:54.374000',NULL,NULL,NULL),(126,'qdw8tdjzg37po222f767ae8z','admin::roles.delete','{}',NULL,'{}','[]','2026-06-22 10:22:54.375000','2026-06-22 10:22:54.375000','2026-06-22 10:22:54.375000',NULL,NULL,NULL),(127,'s2cb17dz3r0p8hf1fzjt8y67','admin::api-tokens.access','{}',NULL,'{}','[]','2026-06-22 10:22:54.376000','2026-06-22 10:22:54.376000','2026-06-22 10:22:54.376000',NULL,NULL,NULL),(128,'eo2o0eu4d7wwlf9vmhmqivm7','admin::admin-tokens.access','{}',NULL,'{}','[]','2026-06-22 10:22:54.378000','2026-06-22 10:22:54.378000','2026-06-22 10:22:54.378000',NULL,NULL,NULL),(129,'f7c5j9emrhsrbklrmva6dx02','admin::admin-tokens.create','{}',NULL,'{}','[]','2026-06-22 10:22:54.379000','2026-06-22 10:22:54.379000','2026-06-22 10:22:54.379000',NULL,NULL,NULL),(130,'tqy5qzlthdpku395ka24n8jj','admin::admin-tokens.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.380000','2026-06-22 10:22:54.380000','2026-06-22 10:22:54.380000',NULL,NULL,NULL),(131,'sp09ytrge9yy0oq58b6dlrpu','admin::admin-tokens.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.383000','2026-06-22 10:22:54.383000','2026-06-22 10:22:54.383000',NULL,NULL,NULL),(132,'fl1fcb0ww8xy7k7nrxx7hzej','admin::admin-tokens.regenerate','{}',NULL,'{}','[]','2026-06-22 10:22:54.384000','2026-06-22 10:22:54.384000','2026-06-22 10:22:54.384000',NULL,NULL,NULL),(133,'ldtu3f5mw81tdja7zs2dvhzx','admin::admin-tokens.delete','{}',NULL,'{}','[]','2026-06-22 10:22:54.385000','2026-06-22 10:22:54.385000','2026-06-22 10:22:54.385000',NULL,NULL,NULL),(134,'cphu3up7bgwtm6bdbhulzgpr','admin::api-tokens.create','{}',NULL,'{}','[]','2026-06-22 10:22:54.386000','2026-06-22 10:22:54.386000','2026-06-22 10:22:54.386000',NULL,NULL,NULL),(135,'dxgwf67qkq6re5wk22l03x9f','admin::api-tokens.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.388000','2026-06-22 10:22:54.388000','2026-06-22 10:22:54.388000',NULL,NULL,NULL),(136,'bv2n3zqt0fbhg142l7r7hk4w','admin::api-tokens.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.389000','2026-06-22 10:22:54.389000','2026-06-22 10:22:54.389000',NULL,NULL,NULL),(137,'lt73koijsmzite71ju9iztve','admin::api-tokens.regenerate','{}',NULL,'{}','[]','2026-06-22 10:22:54.390000','2026-06-22 10:22:54.390000','2026-06-22 10:22:54.390000',NULL,NULL,NULL),(138,'syn8d1dgfr67rcwmigelwmg1','admin::api-tokens.delete','{}',NULL,'{}','[]','2026-06-22 10:22:54.391000','2026-06-22 10:22:54.391000','2026-06-22 10:22:54.391000',NULL,NULL,NULL),(139,'u48evgt9rwr8gcatny2oez60','admin::project-settings.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.392000','2026-06-22 10:22:54.392000','2026-06-22 10:22:54.392000',NULL,NULL,NULL),(140,'mwde4rn2oznhbwpaix56juzj','admin::project-settings.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.394000','2026-06-22 10:22:54.394000','2026-06-22 10:22:54.394000',NULL,NULL,NULL),(141,'mx9uivpxyqllu9jkzkrp4lpz','admin::transfer.tokens.access','{}',NULL,'{}','[]','2026-06-22 10:22:54.395000','2026-06-22 10:22:54.395000','2026-06-22 10:22:54.395000',NULL,NULL,NULL),(142,'wvd1uysrb851asekcy3ptg1f','admin::transfer.tokens.create','{}',NULL,'{}','[]','2026-06-22 10:22:54.396000','2026-06-22 10:22:54.396000','2026-06-22 10:22:54.396000',NULL,NULL,NULL),(143,'tp67kf4ux0qy27ixr4hlod48','admin::transfer.tokens.read','{}',NULL,'{}','[]','2026-06-22 10:22:54.397000','2026-06-22 10:22:54.397000','2026-06-22 10:22:54.397000',NULL,NULL,NULL),(144,'ls2bnf60fr0i102yfke3xp10','admin::transfer.tokens.update','{}',NULL,'{}','[]','2026-06-22 10:22:54.398000','2026-06-22 10:22:54.398000','2026-06-22 10:22:54.398000',NULL,NULL,NULL),(145,'eask3z57qgmvwbha44mov9oj','admin::transfer.tokens.regenerate','{}',NULL,'{}','[]','2026-06-22 10:22:54.399000','2026-06-22 10:22:54.399000','2026-06-22 10:22:54.399000',NULL,NULL,NULL),(146,'xtu17267us4gho3f3164kota','admin::transfer.tokens.delete','{}',NULL,'{}','[]','2026-06-22 10:22:54.400000','2026-06-22 10:22:54.400000','2026-06-22 10:22:54.401000',NULL,NULL,NULL);
+/*!40000 ALTER TABLE `admin_permissions` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `admin_permissions_api_token_lnk`
+--
+
+DROP TABLE IF EXISTS `admin_permissions_api_token_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `admin_permissions_api_token_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `permission_id` int unsigned DEFAULT NULL,
+  `api_token_id` int unsigned DEFAULT NULL,
+  `permission_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `admin_permissions_api_token_lnk_uq` (`permission_id`,`api_token_id`),
+  KEY `admin_permissions_api_token_lnk_fk` (`permission_id`),
+  KEY `admin_permissions_api_token_lnk_ifk` (`api_token_id`),
+  KEY `admin_permissions_api_token_lnk_oifk` (`permission_ord`),
+  CONSTRAINT `admin_permissions_api_token_lnk_fk` FOREIGN KEY (`permission_id`) REFERENCES `admin_permissions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `admin_permissions_api_token_lnk_ifk` FOREIGN KEY (`api_token_id`) REFERENCES `strapi_api_tokens` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `admin_permissions_api_token_lnk`
+--
+
+LOCK TABLES `admin_permissions_api_token_lnk` WRITE;
+/*!40000 ALTER TABLE `admin_permissions_api_token_lnk` DISABLE KEYS */;
+/*!40000 ALTER TABLE `admin_permissions_api_token_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `admin_permissions_role_lnk`
+--
+
+DROP TABLE IF EXISTS `admin_permissions_role_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `admin_permissions_role_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `permission_id` int unsigned DEFAULT NULL,
+  `role_id` int unsigned DEFAULT NULL,
+  `permission_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `admin_permissions_role_lnk_uq` (`permission_id`,`role_id`),
+  KEY `admin_permissions_role_lnk_fk` (`permission_id`),
+  KEY `admin_permissions_role_lnk_ifk` (`role_id`),
+  KEY `admin_permissions_role_lnk_oifk` (`permission_ord`),
+  CONSTRAINT `admin_permissions_role_lnk_fk` FOREIGN KEY (`permission_id`) REFERENCES `admin_permissions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `admin_permissions_role_lnk_ifk` FOREIGN KEY (`role_id`) REFERENCES `admin_roles` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=147 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `admin_permissions_role_lnk`
+--
+
+LOCK TABLES `admin_permissions_role_lnk` WRITE;
+/*!40000 ALTER TABLE `admin_permissions_role_lnk` DISABLE KEYS */;
+INSERT INTO `admin_permissions_role_lnk` VALUES (1,1,2,1),(2,2,2,2),(3,3,2,3),(4,4,2,4),(5,5,2,5),(6,6,2,6),(7,7,2,7),(8,8,2,8),(9,9,2,9),(10,10,2,10),(11,11,2,11),(12,12,2,12),(13,13,2,13),(14,14,2,14),(15,15,2,15),(16,16,2,16),(17,17,2,17),(18,18,2,18),(19,19,2,19),(20,20,2,20),(21,21,2,21),(22,22,2,22),(23,23,2,23),(24,24,2,24),(25,25,2,25),(26,26,2,26),(27,27,2,27),(28,28,2,28),(29,29,2,29),(30,30,2,30),(31,31,2,31),(32,32,3,1),(33,33,3,2),(34,34,3,3),(35,35,3,4),(36,36,3,5),(37,37,3,6),(38,38,3,7),(39,39,3,8),(40,40,3,9),(41,41,3,10),(42,42,3,11),(43,43,3,12),(44,44,3,13),(45,45,3,14),(46,46,3,15),(47,47,3,16),(48,48,3,17),(49,49,3,18),(50,50,3,19),(51,51,3,20),(52,52,3,21),(53,53,3,22),(54,54,3,23),(55,55,3,24),(56,56,3,25),(57,57,3,26),(58,58,1,1),(59,59,1,2),(60,60,1,3),(61,61,1,4),(62,62,1,5),(63,63,1,6),(64,64,1,7),(65,65,1,8),(66,66,1,9),(67,67,1,10),(68,68,1,11),(69,69,1,12),(70,70,1,13),(71,71,1,14),(72,72,1,15),(73,73,1,16),(74,74,1,17),(75,75,1,18),(76,76,1,19),(77,77,1,20),(78,78,1,21),(79,79,1,22),(80,80,1,23),(81,81,1,24),(82,82,1,25),(83,83,1,26),(84,84,1,27),(85,85,1,28),(86,86,1,29),(87,87,1,30),(88,88,1,31),(89,89,1,32),(90,90,1,33),(91,91,1,34),(92,92,1,35),(93,93,1,36),(94,94,1,37),(95,95,1,38),(96,96,1,39),(97,97,1,40),(98,98,1,41),(99,99,1,42),(100,100,1,43),(101,101,1,44),(102,102,1,45),(103,103,1,46),(104,104,1,47),(105,105,1,48),(106,106,1,49),(107,107,1,50),(108,108,1,51),(109,109,1,52),(110,110,1,53),(111,111,1,54),(112,112,1,55),(113,113,1,56),(114,114,1,57),(115,115,1,58),(116,116,1,59),(117,117,1,60),(118,118,1,61),(119,119,1,62),(120,120,1,63),(121,121,1,64),(122,122,1,65),(123,123,1,66),(124,124,1,67),(125,125,1,68),(126,126,1,69),(127,127,1,70),(128,128,1,71),(129,129,1,72),(130,130,1,73),(131,131,1,74),(132,132,1,75),(133,133,1,76),(134,134,1,77),(135,135,1,78),(136,136,1,79),(137,137,1,80),(138,138,1,81),(139,139,1,82),(140,140,1,83),(141,141,1,84),(142,142,1,85),(143,143,1,86),(144,144,1,87),(145,145,1,88),(146,146,1,89);
+/*!40000 ALTER TABLE `admin_permissions_role_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `admin_roles`
+--
+
+DROP TABLE IF EXISTS `admin_roles`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `admin_roles` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `code` varchar(255) DEFAULT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `admin_roles_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `admin_roles_created_by_id_fk` (`created_by_id`),
+  KEY `admin_roles_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `admin_roles_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `admin_roles_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `admin_roles`
+--
+
+LOCK TABLES `admin_roles` WRITE;
+/*!40000 ALTER TABLE `admin_roles` DISABLE KEYS */;
+INSERT INTO `admin_roles` VALUES (1,'z7ky2hanabo598c1vjmtb8ra','Super Admin','strapi-super-admin','Super Admins can access and manage all features and settings.','2026-06-22 10:22:54.135000','2026-06-22 10:22:54.135000','2026-06-22 10:22:54.135000',NULL,NULL,NULL),(2,'dwphl8tci96cokpnyn3wkh9z','Editor','strapi-editor','Editors can manage and publish contents including those of other users.','2026-06-22 10:22:54.139000','2026-06-22 10:22:54.139000','2026-06-22 10:22:54.139000',NULL,NULL,NULL),(3,'cq55rdtgbx0rdnicdmaq0ceg','Author','strapi-author','Authors can manage the content they have created.','2026-06-22 10:22:54.140000','2026-06-22 10:22:54.140000','2026-06-22 10:22:54.140000',NULL,NULL,NULL);
+/*!40000 ALTER TABLE `admin_roles` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `admin_users`
+--
+
+DROP TABLE IF EXISTS `admin_users`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `admin_users` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `firstname` varchar(255) DEFAULT NULL,
+  `lastname` varchar(255) DEFAULT NULL,
+  `username` varchar(255) DEFAULT NULL,
+  `email` varchar(255) DEFAULT NULL,
+  `password` varchar(255) DEFAULT NULL,
+  `reset_password_token` varchar(255) DEFAULT NULL,
+  `registration_token` varchar(255) DEFAULT NULL,
+  `is_active` tinyint(1) DEFAULT NULL,
+  `blocked` tinyint(1) DEFAULT NULL,
+  `prefered_language` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `admin_users_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `admin_users_created_by_id_fk` (`created_by_id`),
+  KEY `admin_users_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `admin_users_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `admin_users_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `admin_users`
+--
+
+LOCK TABLES `admin_users` WRITE;
+/*!40000 ALTER TABLE `admin_users` DISABLE KEYS */;
+INSERT INTO `admin_users` VALUES (1,'fhqhqrcn8qfntklha2ruuk2i','Ra','Daro',NULL,'ra.daro.2824@rupp.edu.kh','$2a$10$YT7jvR858lXkLru3ExRYGuDwVGem1TBJMQljlHW7qhvTXat5Y0g8m',NULL,NULL,1,0,NULL,'2026-06-23 21:13:15.979000','2026-06-23 21:13:15.979000','2026-06-23 21:13:15.979000',NULL,NULL,NULL);
+/*!40000 ALTER TABLE `admin_users` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `admin_users_roles_lnk`
+--
+
+DROP TABLE IF EXISTS `admin_users_roles_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `admin_users_roles_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int unsigned DEFAULT NULL,
+  `role_id` int unsigned DEFAULT NULL,
+  `role_ord` double unsigned DEFAULT NULL,
+  `user_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `admin_users_roles_lnk_uq` (`user_id`,`role_id`),
+  KEY `admin_users_roles_lnk_fk` (`user_id`),
+  KEY `admin_users_roles_lnk_ifk` (`role_id`),
+  KEY `admin_users_roles_lnk_ofk` (`role_ord`),
+  KEY `admin_users_roles_lnk_oifk` (`user_ord`),
+  CONSTRAINT `admin_users_roles_lnk_fk` FOREIGN KEY (`user_id`) REFERENCES `admin_users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `admin_users_roles_lnk_ifk` FOREIGN KEY (`role_id`) REFERENCES `admin_roles` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `admin_users_roles_lnk`
+--
+
+LOCK TABLES `admin_users_roles_lnk` WRITE;
+/*!40000 ALTER TABLE `admin_users_roles_lnk` DISABLE KEYS */;
+INSERT INTO `admin_users_roles_lnk` VALUES (1,1,1,1,1);
+/*!40000 ALTER TABLE `admin_users_roles_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `articles`
+--
+
+DROP TABLE IF EXISTS `articles`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `articles` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `title` varchar(255) DEFAULT NULL,
+  `description` longtext,
+  `slug` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `articles_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `articles_created_by_id_fk` (`created_by_id`),
+  KEY `articles_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `articles_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `articles_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `articles`
+--
+
+LOCK TABLES `articles` WRITE;
+/*!40000 ALTER TABLE `articles` DISABLE KEYS */;
+INSERT INTO `articles` VALUES (1,'c121opnnnpe0ufovebe37p4d','The internet\'s Own boy','Follow the story of Aaron Swartz, the boy who could change the world','the-internet-s-own-boy','2026-06-22 10:22:55.880000','2026-06-22 10:22:55.880000',NULL,NULL,NULL,NULL),(2,'c6tcso4obd4m2rglmkek4eil','This shrimp is awesome','Mantis shrimps, or stomatopods, are marine crustaceans of the order Stomatopoda.','this-shrimp-is-awesome','2026-06-22 10:22:55.967000','2026-06-22 10:22:55.967000',NULL,NULL,NULL,NULL),(3,'qbehrjt5jsrb4hyn38rcwtcm','A bug is becoming a meme on the internet','How a bug on MySQL is becoming a meme on the internet','a-bug-is-becoming-a-meme-on-the-internet','2026-06-22 10:22:56.056000','2026-06-22 10:22:56.056000',NULL,NULL,NULL,NULL),(4,'g1869po4pb5ch2dtxxvs0dlp','Beautiful picture','Description of a beautiful picture','beautiful-picture','2026-06-22 10:22:56.159000','2026-06-22 10:22:56.159000',NULL,NULL,NULL,NULL),(5,'t7fn2ux71xq95o1v3h9i93dz','What\'s inside a Black Hole','Maybe the answer is in this article, or not...','what-s-inside-a-black-hole','2026-06-22 10:22:56.212000','2026-06-22 10:22:56.212000',NULL,NULL,NULL,NULL);
+/*!40000 ALTER TABLE `articles` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `articles_author_lnk`
+--
+
+DROP TABLE IF EXISTS `articles_author_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `articles_author_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `article_id` int unsigned DEFAULT NULL,
+  `author_id` int unsigned DEFAULT NULL,
+  `article_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `articles_author_lnk_uq` (`article_id`,`author_id`),
+  KEY `articles_author_lnk_fk` (`article_id`),
+  KEY `articles_author_lnk_ifk` (`author_id`),
+  KEY `articles_author_lnk_oifk` (`article_ord`),
+  CONSTRAINT `articles_author_lnk_fk` FOREIGN KEY (`article_id`) REFERENCES `articles` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `articles_author_lnk_ifk` FOREIGN KEY (`author_id`) REFERENCES `authors` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `articles_author_lnk`
+--
+
+LOCK TABLES `articles_author_lnk` WRITE;
+/*!40000 ALTER TABLE `articles_author_lnk` DISABLE KEYS */;
+INSERT INTO `articles_author_lnk` VALUES (1,1,1,1),(2,2,1,2),(3,3,2,1),(4,4,2,2),(5,5,2,3);
+/*!40000 ALTER TABLE `articles_author_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `articles_category_lnk`
+--
+
+DROP TABLE IF EXISTS `articles_category_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `articles_category_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `article_id` int unsigned DEFAULT NULL,
+  `category_id` int unsigned DEFAULT NULL,
+  `article_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `articles_category_lnk_uq` (`article_id`,`category_id`),
+  KEY `articles_category_lnk_fk` (`article_id`),
+  KEY `articles_category_lnk_ifk` (`category_id`),
+  KEY `articles_category_lnk_oifk` (`article_ord`),
+  CONSTRAINT `articles_category_lnk_fk` FOREIGN KEY (`article_id`) REFERENCES `articles` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `articles_category_lnk_ifk` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `articles_category_lnk`
+--
+
+LOCK TABLES `articles_category_lnk` WRITE;
+/*!40000 ALTER TABLE `articles_category_lnk` DISABLE KEYS */;
+INSERT INTO `articles_category_lnk` VALUES (1,1,5,1),(2,2,4,1),(3,3,2,1),(4,4,4,2),(5,5,1,1);
+/*!40000 ALTER TABLE `articles_category_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `articles_cmps`
+--
+
+DROP TABLE IF EXISTS `articles_cmps`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `articles_cmps` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `entity_id` int unsigned DEFAULT NULL,
+  `cmp_id` int unsigned DEFAULT NULL,
+  `component_type` varchar(255) DEFAULT NULL,
+  `field` varchar(255) DEFAULT NULL,
+  `order` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `articles_uq` (`entity_id`,`cmp_id`,`field`,`component_type`),
+  KEY `articles_field_idx` (`field`),
+  KEY `articles_component_type_idx` (`component_type`),
+  KEY `articles_entity_fk` (`entity_id`),
+  CONSTRAINT `articles_entity_fk` FOREIGN KEY (`entity_id`) REFERENCES `articles` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `articles_cmps`
+--
+
+LOCK TABLES `articles_cmps` WRITE;
+/*!40000 ALTER TABLE `articles_cmps` DISABLE KEYS */;
+INSERT INTO `articles_cmps` VALUES (1,1,1,'shared.rich-text','blocks',1),(2,1,1,'shared.quote','blocks',2),(3,1,1,'shared.media','blocks',3),(4,1,2,'shared.rich-text','blocks',4),(5,1,1,'shared.slider','blocks',5),(6,2,3,'shared.rich-text','blocks',1),(7,2,2,'shared.quote','blocks',2),(8,2,2,'shared.media','blocks',3),(9,2,4,'shared.rich-text','blocks',4),(10,2,2,'shared.slider','blocks',5),(11,3,5,'shared.rich-text','blocks',1),(12,3,3,'shared.quote','blocks',2),(13,3,3,'shared.media','blocks',3),(14,3,6,'shared.rich-text','blocks',4),(15,3,3,'shared.slider','blocks',5),(16,4,7,'shared.rich-text','blocks',1),(17,4,4,'shared.quote','blocks',2),(18,4,4,'shared.media','blocks',3),(19,4,8,'shared.rich-text','blocks',4),(20,4,4,'shared.slider','blocks',5),(21,5,9,'shared.rich-text','blocks',1),(22,5,5,'shared.quote','blocks',2),(23,5,5,'shared.media','blocks',3),(24,5,10,'shared.rich-text','blocks',4),(25,5,5,'shared.slider','blocks',5);
+/*!40000 ALTER TABLE `articles_cmps` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `authors`
+--
+
+DROP TABLE IF EXISTS `authors`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `authors` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `email` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `authors_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `authors_created_by_id_fk` (`created_by_id`),
+  KEY `authors_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `authors_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `authors_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `authors`
+--
+
+LOCK TABLES `authors` WRITE;
+/*!40000 ALTER TABLE `authors` DISABLE KEYS */;
+INSERT INTO `authors` VALUES (1,'hkuyjmv20f75nv4uw9pvds69','David Doe','daviddoe@strapi.io','2026-06-22 10:22:55.488000','2026-06-22 10:22:55.488000','2026-06-22 10:22:55.485000',NULL,NULL,NULL),(2,'upqtmwit1nwdhlcdo4xla152','Sarah Baker','sarahbaker@strapi.io','2026-06-22 10:22:55.624000','2026-06-22 10:22:55.624000','2026-06-22 10:22:55.623000',NULL,NULL,NULL);
+/*!40000 ALTER TABLE `authors` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `categories`
+--
+
+DROP TABLE IF EXISTS `categories`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `categories` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `slug` varchar(255) DEFAULT NULL,
+  `description` longtext,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `categories_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `categories_created_by_id_fk` (`created_by_id`),
+  KEY `categories_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `categories_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `categories_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `categories`
+--
+
+LOCK TABLES `categories` WRITE;
+/*!40000 ALTER TABLE `categories` DISABLE KEYS */;
+INSERT INTO `categories` VALUES (1,'z3eqsolvy0itmh17nxfxmira','news','news',NULL,'2026-06-22 10:22:54.471000','2026-06-22 10:22:54.471000','2026-06-22 10:22:54.467000',NULL,NULL,NULL),(2,'qm7yehltj2k7sjp9g9whquyf','tech','tech',NULL,'2026-06-22 10:22:54.477000','2026-06-22 10:22:54.477000','2026-06-22 10:22:54.475000',NULL,NULL,NULL),(3,'u09um88ng86f8fmtw3xz5vk4','food','food',NULL,'2026-06-22 10:22:54.480000','2026-06-22 10:22:54.480000','2026-06-22 10:22:54.479000',NULL,NULL,NULL),(4,'gvom8bsvh4hczb73etopk625','nature','nature',NULL,'2026-06-22 10:22:54.483000','2026-06-22 10:22:54.483000','2026-06-22 10:22:54.482000',NULL,NULL,NULL),(5,'cdlxrww2tasknel9mo9jdutt','story','story',NULL,'2026-06-22 10:22:54.486000','2026-06-22 10:22:54.486000','2026-06-22 10:22:54.485000',NULL,NULL,NULL);
+/*!40000 ALTER TABLE `categories` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `components_shared_media`
+--
+
+DROP TABLE IF EXISTS `components_shared_media`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `components_shared_media` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `migrations`
+-- Dumping data for table `components_shared_media`
 --
 
-LOCK TABLES `migrations` WRITE;
-/*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_12_19_151750_create_personal_access_tokens_table',1),(5,'2026_12_19_153419_create_resort_tables',1),(6,'2026_12_20_043950_add_details_to_rooms_table',2);
-/*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
+LOCK TABLES `components_shared_media` WRITE;
+/*!40000 ALTER TABLE `components_shared_media` DISABLE KEYS */;
+INSERT INTO `components_shared_media` VALUES (1),(2),(3),(4),(5),(6);
+/*!40000 ALTER TABLE `components_shared_media` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
--- Table structure for table `password_reset_tokens`
+-- Table structure for table `components_shared_quotes`
 --
 
-DROP TABLE IF EXISTS `password_reset_tokens`;
+DROP TABLE IF EXISTS `components_shared_quotes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `password_reset_tokens` (
-  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `token` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`email`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `password_reset_tokens`
---
-
-LOCK TABLES `password_reset_tokens` WRITE;
-/*!40000 ALTER TABLE `password_reset_tokens` DISABLE KEYS */;
-/*!40000 ALTER TABLE `password_reset_tokens` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `personal_access_tokens`
---
-
-DROP TABLE IF EXISTS `personal_access_tokens`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `personal_access_tokens` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `tokenable_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `tokenable_id` bigint unsigned NOT NULL,
-  `name` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `token` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `abilities` text COLLATE utf8mb4_unicode_ci,
-  `last_used_at` timestamp NULL DEFAULT NULL,
-  `expires_at` timestamp NULL DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `personal_access_tokens_token_unique` (`token`),
-  KEY `personal_access_tokens_tokenable_type_tokenable_id_index` (`tokenable_type`,`tokenable_id`),
-  KEY `personal_access_tokens_expires_at_index` (`expires_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `personal_access_tokens`
---
-
-LOCK TABLES `personal_access_tokens` WRITE;
-/*!40000 ALTER TABLE `personal_access_tokens` DISABLE KEYS */;
-/*!40000 ALTER TABLE `personal_access_tokens` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `reservations`
---
-
-DROP TABLE IF EXISTS `reservations`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `reservations` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `booking_code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `room_id` bigint unsigned NOT NULL,
-  `guest_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `guest_email` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `guest_phone` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `check_in` date NOT NULL,
-  `check_out` date NOT NULL,
-  `nights` int unsigned NOT NULL DEFAULT '1',
-  `guests` int NOT NULL DEFAULT '2',
-  `services` json DEFAULT NULL,
-  `total_amount` decimal(10,2) NOT NULL,
-  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Confirmed',
-  `payment_status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Paid',
-  `payment_method` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `reservations_booking_code_unique` (`booking_code`),
-  KEY `reservations_room_id_foreign` (`room_id`),
-  CONSTRAINT `reservations_room_id_foreign` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `reservations`
---
-
-LOCK TABLES `reservations` WRITE;
-/*!40000 ALTER TABLE `reservations` DISABLE KEYS */;
-INSERT INTO `reservations` VALUES (1,'SBR-2026-1042',1,'Sophea Sok','sophea@example.com',NULL,'2026-12-13','2026-12-16',1,2,NULL,1177.00,'Confirmed','Paid',NULL,'2026-12-20 04:59:19','2026-12-20 05:03:46'),(2,'SBR-2026-1043',2,'Claire Moreau','claire@example.com',NULL,'2026-12-12','2026-12-16',1,3,NULL,1545.50,'Checked-In','Paid',NULL,'2026-12-20 04:59:19','2026-12-20 05:03:46'),(3,'SBR-2026-1044',3,'David Chen','david@example.com',NULL,'2026-12-15','2026-12-17',1,2,NULL,484.00,'Confirmed','Pending',NULL,'2026-12-20 04:59:19','2026-12-20 05:03:46'),(4,'SBR-2026-1045',9,'Vannak Pich','vannak@example.com',NULL,'2026-12-10','2026-12-13',1,2,NULL,572.00,'Checked-Out','Paid',NULL,'2026-12-20 04:59:19','2026-12-20 05:03:46');
-/*!40000 ALTER TABLE `reservations` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `reviews`
---
-
-DROP TABLE IF EXISTS `reviews`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `reviews` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `code` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `initials` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `quote` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `author` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `country` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `suite` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `rating` tinyint unsigned NOT NULL DEFAULT '5',
-  `review_date` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `categories` json DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `code` (`code`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `reviews`
---
-
-LOCK TABLES `reviews` WRITE;
-/*!40000 ALTER TABLE `reviews` DISABLE KEYS */;
-INSERT INTO `reviews` VALUES (1,'REV-1','CM','Waking up to the Gulf breeze on our limestone terrace was unforgettable. The butler team remembered our morning coffee ritual without ever being intrusive.','Claire Moreau','Paris, France','Coastal Cliff Pool Villa',5,'Dec 2026','[\"VIP Villas\", \"Dining & Spa\"]','2026-12-23 01:19:14','2026-12-23 01:19:14'),(2,'REV-2','SS','Calm architecture, extraordinary Kep blue crab tasting by lantern light, and effortless QR check-in right from the private beach deck.','Sophea Sok','Phnom Penh, Cambodia','Oceanfront Horizon Villa',5,'Dec 2026','[\"VIP Villas\", \"Dining & Spa\"]','2026-12-23 01:19:14','2026-12-23 01:19:14'),(3,'REV-3','KT','The sunken reading lounge and frangipani courtyard felt like a private architectural museum. Quietest sleep we have had all year.','Kenji Takahashi','Tokyo, Japan','Limestone Garden Suite',5,'Nov 2026','[\"Signature Suites\"]','2026-12-23 01:19:14','2026-12-23 01:19:14'),(4,'REV-4','EV','We chartered the resort yacht to Koh Tonsay in the morning and returned for a basalt stone massage overlooking the sunset tide. Pure five-star serenity.','Elena & Marcus Vance','Zurich, Switzerland','Sea Breeze Terrace Suite',5,'Nov 2026','[\"Signature Suites\", \"Dining & Spa\"]','2026-12-23 01:19:14','2026-12-23 01:19:14'),(5,'REV-5','DC','The culinary team elevated local Kampot peppercorn and fresh bay seafood to Michelin-level finesse. Worth the journey for the dining alone.','David Chen','Singapore','Botanical Courtyard Suite',5,'Nov 2026','[\"Signature Suites\", \"Dining & Spa\"]','2026-12-23 01:19:14','2026-12-23 01:19:14'),(6,'REV-6','VP','Spotless modern coastal finishes, warm oak accents, and genuine Khmer hospitality from arrival SUV pickup to departure.','Vannak Pich','Siem Reap, Cambodia','Coastal Deluxe King',5,'Oct 2026','[\"VIP Villas\", \"Signature Suites\"]','2026-12-23 01:19:14','2026-12-23 01:19:14');
-/*!40000 ALTER TABLE `reviews` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `rooms`
---
-
-DROP TABLE IF EXISTS `rooms`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `rooms` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `category` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Villa',
-  `tier` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `badge` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `price_per_night` decimal(10,2) NOT NULL,
-  `rating` decimal(3,2) NOT NULL DEFAULT '0.00',
-  `view` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `capacity` int NOT NULL DEFAULT '2',
-  `beds` tinyint unsigned NOT NULL DEFAULT '1',
-  `bed` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `size` int unsigned NOT NULL DEFAULT '0',
-  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Available',
-  `description` text COLLATE utf8mb4_unicode_ci,
-  `amenities` json DEFAULT NULL,
-  `gallery` json DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `rooms_code_unique` (`code`)
-) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `rooms`
---
-
-LOCK TABLES `rooms` WRITE;
-/*!40000 ALTER TABLE `rooms` DISABLE KEYS */;
-INSERT INTO `rooms` VALUES (1,'V-101','Oceanfront Horizon Villa','Villa','vip','VIP Collection',320.00,5.00,'Panoramic Gulf View',2,1,'1 Super King Bed',84,'Clean','Perched directly above the limestone shoreline with floor-to-ceiling teak glass and a private salt-plunge terrace.','[\"Private Plunge Pool\", \"Oceanfront Deck\", \"Outdoor Rain Shower\", \"Butler Service\", \"Espresso Bar\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Oceanfront Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Master Bedroom\"}, {\"url\": \"https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Private Terrace\"}]','2026-12-19 21:32:28','2026-12-20 04:49:52'),(2,'V-102','Coastal Cliff Pool Villa','Villa','vip','VIP Collection',380.00,5.00,'Western Sunset Cliff',4,2,'2 King Beds',108,'Occupied','Elevated along the western headland for golden-hour sunsets, featuring an infinity plunge pool and shaded dining loggia.','[\"Infinity Plunge Pool\", \"Sunset Dining Loggia\", \"Soaking Stone Tub\", \"Private Wine Fridge\", \"Sound System\", \"Complimentary Transfers\"]','[{\"url\": \"https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Infinity Pool Villa\"}, {\"url\": \"https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1200&q=80\", \"label\": \"King Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Sunset Deck\"}]','2026-12-19 21:32:28','2026-12-20 04:49:52'),(3,'S-201','Limestone Garden Suite','Suite','suite','Signature Suite',220.00,4.90,'Botanical Courtyard',2,1,'1 King Bed',62,'Clean','Framed by native frangipani trees and carved local stone, offering a sunken reading lounge and private veranda.','[\"Private Garden Veranda\", \"Sunken Reading Lounge\", \"Deep Soaking Tub\", \"Artisan Tea Set\", \"Climate Control\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1602002418082-a4443e081dd1?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Coastal Residence\"}, {\"url\": \"https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Living Lounge\"}, {\"url\": \"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Resort View\"}]','2026-12-19 21:32:28','2026-12-20 04:49:52'),(4,'V-103','Presidential Sunset Residence','Villa','vip','VIP Collection',520.00,5.00,'270° Ocean & Island View',6,3,'3 King Bedrooms',156,'Clean','Our flagship three-bedroom coastal residence with a 12-meter private infinity pool, dedicated butler pantry, and private beach steps.','[\"12m Infinity Pool\", \"Private Beach Steps\", \"Dedicated Butler\", \"Full Chef Kitchen\", \"3 En-Suite Baths\", \"Sunset Pavilion\"]','[{\"url\": \"https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Lagoon Villa\"}, {\"url\": \"https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Interior Lounge\"}, {\"url\": \"https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Poolside Deck\"}]','2026-12-20 04:49:52','2026-12-20 04:49:52'),(5,'V-104','Sanctuary Lagoon Villa','Villa','vip','VIP Collection',440.00,5.00,'Private Tidal Lagoon',4,2,'1 King + 1 Queen Bed',112,'Maintenance','Secluded over-water deck framed by tropical palms with direct kayak access and tranquil architectural reflection ponds.','[\"Private Lagoon Deck\", \"Double Rain Shower\", \"Sunken Lounge\", \"Kayak Access\", \"Organic Bath Rituals\", \"Espresso Bar\"]','[{\"url\": \"https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Signature Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1595576508898-0ad5c879a061?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Teak Bedroom\"}, {\"url\": \"https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Bay Balcony\"}]','2026-12-20 04:49:52','2026-12-20 04:49:52'),(6,'S-202','Sea Breeze Terrace Suite','Suite','suite','Signature Suite',250.00,4.90,'Elevated Sea View',4,2,'2 Queen Beds',74,'Clean','Expansive teak wrap-around balcony designed to catch the afternoon sea breeze with bespoke woven textiles.','[\"Wrap-Around Sea Terrace\", \"Dual Vanity Bath\", \"Lounging Daybed\", \"Curated Minibar\", \"Bluetooth Audio\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Deluxe Coastal Room\"}, {\"url\": \"https://images.unsplash.com/photo-1590490359683-658d3d23f972?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Oak Interior\"}, {\"url\": \"https://images.unsplash.com/photo-1584132915807-fd1f5fbc078f?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Garden Patio\"}]','2026-12-20 04:49:52','2026-12-20 04:49:52'),(7,'S-203','Panoramic Family Suite','Suite','suite','Signature Suite',295.00,4.90,'Bay & Horizon View',6,3,'1 King + 2 Twin Beds',96,'Dirty','Thoughtfully proportioned family sanctuary with interconnecting bedrooms, dining table, and panoramic ocean windows.','[\"Interconnecting Rooms\", \"Family Dining Area\", \"Ocean Balcony\", \"Two Bathrooms\", \"Smart TV\", \"Kids Welcome Kit\"]','[{\"url\": \"https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Panoramic Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Master Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Ocean Horizon\"}]','2026-12-20 04:49:52','2026-12-20 04:49:52'),(8,'S-204','Botanical Courtyard Suite','Suite','suite','Signature Suite',235.00,4.90,'Lotus Pond & Palms',2,1,'1 King Bed',64,'Clean','Quiet ground-level retreat opening onto private lotus ponds with natural cedar louvers and hand-glazed ceramics.','[\"Private Lotus Patio\", \"Outdoor Daybed\", \"Rain Shower\", \"Yoga Mats\", \"Organic Linens\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Sanctuary Pavilion\"}, {\"url\": \"https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Private Veranda\"}, {\"url\": \"https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Sunset Pool\"}]','2026-12-20 04:49:52','2026-12-20 04:49:52'),(9,'D-301','Coastal Deluxe King','Deluxe','best','Best Price',165.00,4.90,'Partial Ocean & Palm',2,1,'1 King Bed',46,'Clean','Sun-filled modern coastal room with warm oak finishes, private Juliet balcony, and direct walkway to the infinity pool.','[\"Juliet Balcony\", \"Walk-In Rain Shower\", \"Work Desk\", \"Espresso Machine\", \"In-Room Safe\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Oceanfront Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Master Bedroom\"}, {\"url\": \"https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Private Terrace\"}]','2026-12-20 04:49:52','2026-12-20 04:49:52'),(10,'D-302','Coastal Deluxe Twin','Deluxe','best','Best Price',175.00,4.90,'Coastal Promenade',4,2,'2 Queen Twin Beds',52,'Clean','Bathed in soft morning light with bespoke rattan accents, acoustic insulation, and two plush queen beds.','[\"Two Queen Beds\", \"Garden Balcony\", \"Rain Shower\", \"Tea & Coffee Station\", \"Smart TV\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Infinity Pool Villa\"}, {\"url\": \"https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1200&q=80\", \"label\": \"King Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Sunset Deck\"}]','2026-12-20 04:49:52','2026-12-20 04:49:52'),(11,'D-303','Garden Breeze Deluxe','Deluxe','best','Best Price',145.00,4.90,'Tropical Orchard',2,1,'1 King Bed',42,'Clean','Our best-value coastal escape surrounded by fragrant mango and frangipani groves, steps from the wellness pavilion.','[\"Orchard Terrace\", \"Natural Stone Bath\", \"Organic Toiletries\", \"Climate Control\", \"In-Room Safe\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1602002418082-a4443e081dd1?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Coastal Residence\"}, {\"url\": \"https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Living Lounge\"}, {\"url\": \"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Resort View\"}]','2026-12-20 04:49:52','2026-12-20 04:49:52'),(12,'D-304','Coral View Trio Room','Deluxe','best','Best Price',195.00,4.90,'Coral Bay & Pool',6,3,'3 Single / Queen Beds',60,'Clean','Smart, airy coastal room designed for friends or families traveling together with generous lounge seating.','[\"Three Comfortable Beds\", \"Poolside Access\", \"Dual Sink Bath\", \"Mini Fridge\", \"High-Speed Wi-Fi\", \"Daily Housekeeping\"]','[{\"url\": \"https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Lagoon Villa\"}, {\"url\": \"https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Interior Lounge\"}, {\"url\": \"https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Poolside Deck\"}]','2026-12-20 04:49:52','2026-12-20 04:49:52'),(16,'V-105','Kep Limestone Ridge Villa','Villa','vip','VIP Collection',410.00,4.97,'Phu Quoc & Palm View',4,2,'2 King Beds',132,'Available','Elevated above tropical palms with an outdoor rain shower, private lap pool, and sweeping views toward Phu Quoc.','[\"Private Plunge Pool\", \"Oceanfront Deck\", \"Outdoor Rain Shower\", \"Butler Service\", \"Espresso Bar\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Sanctuary Pavilion\"}, {\"url\": \"https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Private Veranda\"}, {\"url\": \"https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Sunset Pool\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04'),(17,'V-106','Golden Horizon Cliff Residence','Villa','vip','VIP Collection',465.00,4.99,'Headland Horizon View',2,1,'1 Super King Bed',104,'Available','Intimate one-bedroom headland residence with a cantilevered infinity pool, private wine cellar, and butler deck.','[\"Private Plunge Pool\", \"Oceanfront Deck\", \"Outdoor Rain Shower\", \"Butler Service\", \"Espresso Bar\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Oceanfront Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Master Bedroom\"}, {\"url\": \"https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Private Terrace\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04'),(18,'V-107','Royal Sanctuary 3-Bed Estate','Villa','vip','VIP Collection',640.00,4.98,'Private Beachfront',6,3,'3 King Bedrooms',215,'Available','Expansive coastal estate with three en-suite bedrooms, sunken courtyard lounge, and private beachfront cabana.','[\"Private Plunge Pool\", \"Oceanfront Deck\", \"Outdoor Rain Shower\", \"Butler Service\", \"Espresso Bar\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Infinity Pool Villa\"}, {\"url\": \"https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1200&q=80\", \"label\": \"King Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Sunset Deck\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04'),(19,'V-108','Tidepool Overwater Pavilion','Villa','vip','VIP Collection',395.00,4.96,'Emerald Bay View',2,1,'1 King Bed',98,'Available','Direct ladder access into calm emerald water, teak sun deck, and outdoor soaking tub overlooking the bay.','[\"Private Plunge Pool\", \"Oceanfront Deck\", \"Outdoor Rain Shower\", \"Butler Service\", \"Espresso Bar\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1602002418082-a4443e081dd1?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Coastal Residence\"}, {\"url\": \"https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Living Lounge\"}, {\"url\": \"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Resort View\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04'),(20,'S-205','Coral Breeze Corner Suite','Suite','suite','Signature Suite',265.00,4.94,'Morning Sea Breeze',3,1,'1 King Bed',76,'Available','Wrap-around teak balcony catching morning sea breezes, soaking tub, and curated Khmer artisanal minibar.','[\"Private Sea Terrace\", \"Dual Vanity Bath\", \"Lounging Daybed\", \"Curated Minibar\", \"Climate Control\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Lagoon Villa\"}, {\"url\": \"https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Interior Lounge\"}, {\"url\": \"https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Poolside Deck\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04'),(21,'S-206','Sunset Veranda 2-Bed Suite','Suite','suite','Signature Suite',335.00,4.95,'Ocean Reflection View',4,2,'2 King Beds',118,'Available','Dual-aspect coastal suite with generous dining terrace, artisan ceramics, and calming ocean reflections.','[\"Private Sea Terrace\", \"Dual Vanity Bath\", \"Lounging Daybed\", \"Curated Minibar\", \"Climate Control\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Signature Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1595576508898-0ad5c879a061?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Teak Bedroom\"}, {\"url\": \"https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Bay Balcony\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04'),(22,'S-207','Kep Heritage Penthouse Suite','Suite','suite','Signature Suite',480.00,4.93,'Panoramic Rooftop',6,3,'3 King Bedrooms',165,'Available','Top-floor architectural suite offering three bedrooms, panoramic roof lounge, and bespoke concierge service.','[\"Private Sea Terrace\", \"Dual Vanity Bath\", \"Lounging Daybed\", \"Curated Minibar\", \"Climate Control\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Deluxe Coastal Room\"}, {\"url\": \"https://images.unsplash.com/photo-1590490359683-658d3d23f972?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Oak Interior\"}, {\"url\": \"https://images.unsplash.com/photo-1584132915807-fd1f5fbc078f?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Garden Patio\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04'),(23,'S-208','Palm Lagoon Junior Suite','Suite','suite','Signature Suite',240.00,4.91,'Reflection Pool View',2,1,'1 King Bed',68,'Available','Warm limestone walls, handwoven textiles, and a private daybed overlooking the resort reflection pools.','[\"Private Sea Terrace\", \"Dual Vanity Bath\", \"Lounging Daybed\", \"Curated Minibar\", \"Climate Control\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Panoramic Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Master Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Ocean Horizon\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04'),(24,'D-305','Garden Courtyard Deluxe','Deluxe','best','Best Price',165.00,4.88,'Frangipani Garden',2,1,'1 King Bed',54,'Available','Quiet ground-floor sanctuary framed by frangipani trees, steps from the lap pool and morning espresso bar.','[\"Garden Patio\", \"Walk-In Rain Shower\", \"Tea & Coffee Station\", \"In-Room Safe\", \"Smart TV\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Sanctuary Pavilion\"}, {\"url\": \"https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Private Veranda\"}, {\"url\": \"https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Sunset Pool\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04'),(25,'D-306','Family Bay Twin Room','Deluxe','best','Best Price',195.00,4.90,'Coastal Terrace',4,2,'2 Queen Twin Beds',62,'Available','Spacious twin-bed coastal room designed for friends or families, with blackout linen and coastal terrace seating.','[\"Garden Patio\", \"Walk-In Rain Shower\", \"Tea & Coffee Station\", \"In-Room Safe\", \"Smart TV\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Oceanfront Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Master Bedroom\"}, {\"url\": \"https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Private Terrace\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04'),(26,'D-307','Breeze Terrace King Room','Deluxe','best','Best Price',155.00,4.87,'Private Garden Patio',2,1,'1 King Bed',50,'Available','Bright coastal king room with private garden patio, rainfall shower, and complimentary resort bicycles.','[\"Garden Patio\", \"Walk-In Rain Shower\", \"Tea & Coffee Station\", \"In-Room Safe\", \"Smart TV\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Infinity Pool Villa\"}, {\"url\": \"https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1200&q=80\", \"label\": \"King Suite\"}, {\"url\": \"https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Sunset Deck\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04'),(27,'D-308','Coastal Grove 3-Bed Family','Deluxe','best','Best Price',310.00,4.92,'Garden Path View',6,3,'3 Queen Beds',140,'Available','Value-forward multi-bedroom retreat ideal for extended families, featuring a shared living deck and garden path.','[\"Garden Patio\", \"Walk-In Rain Shower\", \"Tea & Coffee Station\", \"In-Room Safe\", \"Smart TV\", \"High-Speed Wi-Fi\"]','[{\"url\": \"https://images.unsplash.com/photo-1602002418082-a4443e081dd1?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Coastal Residence\"}, {\"url\": \"https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Living Lounge\"}, {\"url\": \"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80\", \"label\": \"Resort View\"}]','2026-12-20 06:04:04','2026-12-20 06:04:04');
-/*!40000 ALTER TABLE `rooms` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `service_bookings`
---
-
-DROP TABLE IF EXISTS `service_bookings`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `service_bookings` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `code` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `booking_time` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `guest_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `room_code` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `service_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `staff_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `payment_status` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Charge to Room',
-  `status` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Scheduled',
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `code` (`code`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `service_bookings`
---
-
-LOCK TABLES `service_bookings` WRITE;
-/*!40000 ALTER TABLE `service_bookings` DISABLE KEYS */;
-INSERT INTO `service_bookings` VALUES (1,'SB-1','13:30','Claire Moreau','V-102','Tide & Stone Couples Spa Ritual','Sreymom K.','Paid','In Progress','2026-12-20 05:02:27','2026-12-20 05:03:46'),(2,'SB-2','17:00','Sophea Sok','V-101','Private Yacht Island Charter','Capt. Dara','Charge to Room','Scheduled','2026-12-20 05:02:27','2026-12-20 05:03:46'),(3,'SB-3','19:00','David Chen','S-201','Lantern Beachfront Crab Tasting','Chef Piseth','Charge to Room','Scheduled','2026-12-20 05:02:27','2026-12-20 05:03:46');
-/*!40000 ALTER TABLE `service_bookings` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `services`
---
-
-DROP TABLE IF EXISTS `services`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `services` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `code` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `category` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `price` decimal(10,2) NOT NULL,
-  `duration` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `bookings_count` int unsigned NOT NULL DEFAULT '0',
-  `active` tinyint(1) NOT NULL DEFAULT '1',
-  `description` text COLLATE utf8mb4_unicode_ci,
-  `image` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `code` (`code`)
-) ENGINE=InnoDB AUTO_INCREMENT=42 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `services`
---
-
-LOCK TABLES `services` WRITE;
-/*!40000 ALTER TABLE `services` DISABLE KEYS */;
-INSERT INTO `services` VALUES (1,'SRV-1','Artisan Coastal Breakfast','Dining',25.00,'90 min',28,1,'Freshly baked sourdough, tropical orchard fruits, single-origin coffee, and cooked-to-order Khmer & Western classics.','https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?auto=format&fit=crop&w=1000&q=80','2026-12-20 04:55:09','2026-12-20 04:55:09'),(2,'SRV-2','Lantern Beachfront Crab Tasting','Dining',68.00,'120 min',19,1,'Four-course Kep blue crab and Kampot peppercorn tasting menu served under private woven beach lanterns.','https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1000&q=80','2026-12-20 04:55:09','2026-12-20 04:55:09'),(3,'SRV-7','Sunset Pier Craft Cocktails','Dining',38.00,'90 min',24,1,'Small-batch Kampot peppercorn infusions, coastal botanical spritzes, and freshly shucked bay oysters at golden hour.','https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1000&q=80','2026-12-20 04:55:09','2026-12-20 04:55:09'),(4,'SRV-3','Tide & Stone Couples Spa Ritual','Spa',110.00,'90 min',16,1,'Warm coastal basalt stone massage with wild lemongrass oil and herbal steam in our open-air sea pavilion.','https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&w=1000&q=80','2026-12-20 04:55:09','2026-12-20 04:55:09'),(5,'SRV-4','Sunrise Cliffside Yoga & Sound Bath','Spa',30.00,'60 min',22,1,'Guided vinyasa flow and crystal bowl meditation overlooking calm morning tides.','https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1000&q=80','2026-12-20 04:55:09','2026-12-20 04:55:09'),(6,'SRV-5','Private Airport Chauffeur SUV','Excursions',55.00,'90 min',14,1,'Direct luxury SUV transfer from Phnom Penh or Sihanoukville with chilled towels and coastal refreshments.','https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=80','2026-12-20 04:55:09','2026-12-20 04:55:09'),(7,'SRV-6','Private Yacht Island Charter','Excursions',240.00,'4 hrs',11,1,'Sail to secluded Koh Tonsay coral coves aboard our custom cruiser with snorkeling gear and private captain.','https://images.unsplash.com/photo-1567899378494-47b22a2ae96a?auto=format&fit=crop&w=1000&q=80','2026-12-20 04:55:09','2026-12-20 04:55:09'),(8,'SRV-8','Kep Blue Crab Claypot Feast','Dining',74.00,'120 min',0,1,'Whole steamed Kep blue crab simmered with green Kampot peppercorns, lemongrass broth, and jasmine rice.','https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1400&q=85','2026-12-20 06:46:10','2026-12-20 06:50:35'),(9,'SRV-9','Charcoal Gulf Catch Platter','Dining',62.00,'105 min',0,1,'Wood-grilled snapper, prawns, and squid glazed with calamansi butter and coastal herb chimichurri.','https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1400&q=85','2026-12-20 06:46:10','2026-12-20 06:50:35'),(10,'SRV-10','Khmer Heritage Degustation','Dining',88.00,'150 min',0,1,'Seven-course royal-inspired coastal menu celebrating heirloom rice, smoked fish, and palm-sugar desserts.','https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=85','2026-12-20 06:46:10','2026-12-20 06:50:35'),(11,'SRV-11','Sunlit Garden Brunch Table','Dining',32.00,'90 min',0,1,'Avocado sourdough, poached farm eggs, cold-pressed tropical juices, and warm cardamom pastries.','https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1400&q=85','2026-12-20 06:46:10','2026-12-20 06:50:35'),(12,'SRV-12','Wood-Fired Reef Lobster Table','Dining',96.00,'120 min',0,1,'Butter-poached spiny lobster with roasted garlic, Kampot lime leaf oil, and charred baby bok choy.','https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=1400&q=85','2026-12-20 06:46:10','2026-12-20 06:50:35'),(13,'SRV-13','Beachfront Lantern Chef Counter','Dining',82.00,'135 min',0,1,'Front-row tasting counter directly on the sand with live hearth searing and herbal coastal broths.','https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=85','2026-12-20 06:46:10','2026-12-20 06:50:35'),(14,'SRV-14','Kampot Pepper Negroni Flight','Drinks',28.00,'60 min',0,1,'Three botanical twists on the classic negroni infused with aged Kampot red pepper and blood orange.','https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1400&q=85','2026-12-20 06:46:10','2026-12-20 06:50:35'),(15,'SRV-15','Tidewater Cellar Pairing','Drinks',78.00,'90 min',0,1,'Sommelier-led tasting of biodynamic coastal wines and artisanal cheeses overlooking the bay.','https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=1400&q=85','2026-12-20 06:46:10','2026-12-20 06:50:35'),(16,'SRV-16','Coconut & Pandan Spritz Bar','Drinks',22.00,'60 min',0,1,'Refreshing zero-proof and low-ABV coastal spritzes chilled with young coconut water and pandan leaf.','https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1800&q=85','2026-12-20 06:46:10','2026-12-20 06:51:27'),(17,'SRV-17','Smoked Tamarind Sunset Sour','Drinks',24.00,'60 min',0,1,'Silky coastal sour shaken with caramelized tamarind, charred lime peel, and botanical bitters.','https://images.unsplash.com/photo-1536935338788-846bb9981813?auto=format&fit=crop&w=1400&q=85','2026-12-20 06:46:10','2026-12-20 06:50:35'),(18,'SRV-18','Artisanal Mezcal & Pomelo Bar','Drinks',34.00,'75 min',0,1,'Agave pours balanced with pink pomelo reduction, sea-salt rim, and fresh Thai basil.','https://images.unsplash.com/photo-1551024709-8f23befd6f87?auto=format&fit=crop&w=1400&q=85','2026-12-20 06:46:10','2026-12-20 06:50:35'),(19,'SRV-19','Private Sunset Champagne Lounge','Drinks',110.00,'90 min',0,1,'Reserved daybed service with grower champagne, oysters on ice, and chilled tropical digestifs.','https://images.unsplash.com/photo-1578662996442-48f60103fc96?auto=format&fit=crop&w=1400&q=85','2026-12-20 06:46:10','2026-12-20 06:50:35'),(21,'SRV-20','Kru Khmer Herbal Compress Ritual','Spa',95.00,'90 min',0,1,'Steamed plai root, kaffir lime, and tamarind poultices pressed along meridian lines to release deep muscle tension.','https://images.unsplash.com/photo-1600334089648-b0d9d3028eb2?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(22,'SRV-21','Sunset Lagoon Hydrotherapy','Spa',78.00,'75 min',0,1,'Alternating mineral plunge pools, eucalyptus steam, and warm coconut scalp massage as dusk settles.','https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(23,'SRV-22','Coconut & Sea Salt Body Glow','Spa',68.00,'60 min',0,1,'Gentle exfoliation using Kampot sea salt and cold-pressed virgin coconut oil for luminous coastal skin.','https://images.unsplash.com/photo-1519823551278-64ac92734fb1?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(24,'SRV-23','Royal Villa Couples Sanctuary','Spa',210.00,'150 min',0,1,'Private floral bath, four-hand Khmer massage, organic body wrap, and champagne service for two.','https://images.unsplash.com/photo-1515377905703-c4788e51af15?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(25,'SRV-24','Bamboo & Neroli Facial Renewal','Spa',84.00,'60 min',0,1,'Lymphatic sculpting massage with cold-pressed neroli oil and mineral mist for radiant skin.','https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(26,'SRV-25','Cliffside Sunrise Breath & Yoga','Yoga',38.00,'60 min',0,1,'Guided coastal vinyasa and pranayama overlooking Kep Bay followed by warm ginger-lemongrass tea.','https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(27,'SRV-26','Dusk Tibetan Bowl Sound Bath','Yoga',45.00,'60 min',0,1,'Restorative floor postures paired with resonant bronze singing bowls as twilight cools the limestone terrace.','https://images.unsplash.com/photo-1599447421416-3414500d18a5?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(28,'SRV-27','Private Morning Flow Session','Yoga',85.00,'75 min',0,1,'One-on-one alignment coaching, mobility work, and breathwork tailored on your private villa deck.','https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(29,'SRV-28','Retreat Recovery Yin Immersion','Yoga',165.00,'120 min',0,1,'Extended deep-stretch yin practice, guided yoga nidra, and herbal elixir tasting in the pavilion.','https://images.unsplash.com/photo-1575052814086-f385e2e2ad1b?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(30,'SRV-29','Aerial Silk Coastal Stretch','Yoga',55.00,'60 min',0,1,'Decompress the spine and open the shoulders in our breezy open-air garden studio.','https://images.unsplash.com/photo-1593811167562-9cef47bfc4d7?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(31,'SRV-30','Kep National Park Guided Hike','Excursions',45.00,'3 hrs',0,1,'Shaded jungle trails with a naturalist guide, butterfly viewpoints, and panoramic Gulf lookouts.','https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(32,'SRV-31','Kampot Pepper Farm Sunset Tour','Excursions',64.00,'3.5 hrs',0,1,'Visit organic family pepper vines, taste fresh green and red harvests, and enjoy golden-hour river views.','https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(33,'SRV-32','Crab Market Morning Walk','Excursions',32.00,'2 hrs',0,1,'Stroll the historic Kep piers with our culinary host to select fresh blue crabs and coastal spices.','https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(34,'SRV-33','Koh Tonsay Snorkel & Picnic','Excursions',115.00,'4.5 hrs',0,1,'Wooden boat transfer to Rabbit Island with reef snorkeling equipment and a beachside hamper lunch.','https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(35,'SRV-34','Salt Fields Golden Hour Walk','Excursions',40.00,'2 hrs',0,1,'Explore geometric coastal salt pans and traditional harvesting huts with our local historian.','https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(36,'SRV-35','Sunset Catamaran Champagne Sail','Transfers',165.00,'2.5 hrs',0,1,'Glide across Kep Bay with chilled sparkling wine, acoustic playlists, and front-row coastal sunsets.','https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(37,'SRV-36','Private Chauffeur Airport Transfer','Transfers',185.00,'2.5 hrs',0,1,'Door-to-door luxury SUV transfer between Phnom Penh International Airport and Sea Breeze Resort.','https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(38,'SRV-37','Koh Tonsay Speedboat Crossing','Transfers',55.00,'35 min',0,1,'Direct private speedboat shuttle from our jetty to Rabbit Island with chilled towels.','https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(39,'SRV-38','Kampot River Town Chauffeur','Transfers',95.00,'4 hrs',0,1,'Flexible private car and driver for riverside cafes, colonial architecture walks, and evening return.','https://images.unsplash.com/photo-1567899378494-47b22a2ae96a?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11'),(40,'SRV-39','Private Bay Tender Charter','Transfers',220.00,'3 hrs',0,1,'Bespoke wooden tender with skipper, cold drinks, and flexible cove stops around the archipelago.','https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1400&q=85','2026-12-20 10:05:00','2026-12-20 10:07:11');
-/*!40000 ALTER TABLE `services` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `sessions`
---
-
-DROP TABLE IF EXISTS `sessions`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sessions` (
-  `id` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `user_id` bigint unsigned DEFAULT NULL,
-  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `user_agent` text COLLATE utf8mb4_unicode_ci,
-  `payload` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `last_activity` int NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `sessions_user_id_index` (`user_id`),
-  KEY `sessions_last_activity_index` (`last_activity`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `sessions`
---
-
-LOCK TABLES `sessions` WRITE;
-/*!40000 ALTER TABLE `sessions` DISABLE KEYS */;
-/*!40000 ALTER TABLE `sessions` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `staff`
---
-
-DROP TABLE IF EXISTS `staff`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `staff` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `role` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `department` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `phone` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `shift` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Morning',
-  `hours` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `salary` decimal(10,2) NOT NULL DEFAULT '0.00',
-  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Active',
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
+CREATE TABLE `components_shared_quotes` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) DEFAULT NULL,
+  `body` longtext,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `staff`
+-- Dumping data for table `components_shared_quotes`
 --
 
-LOCK TABLES `staff` WRITE;
-/*!40000 ALTER TABLE `staff` DISABLE KEYS */;
-INSERT INTO `staff` VALUES (1,'Rathana Keo','Front Desk Lead','Front Desk',NULL,'Morning',NULL,0.00,'On Duty','2026-12-20 05:08:09','2026-12-20 05:08:09'),(2,'Bopha Nhem','Housekeeping Supervisor','Housekeeping',NULL,'Morning',NULL,0.00,'On Duty','2026-12-20 05:08:09','2026-12-20 05:08:09'),(3,'Chef Piseth Ouk','Executive Coastal Chef','Dining',NULL,'Split',NULL,0.00,'On Break','2026-12-20 05:08:09','2026-12-20 05:08:09'),(4,'Sreymom Kong','Senior Spa Therapist','Spa & Wellness',NULL,'Afternoon',NULL,0.00,'Upcoming','2026-12-20 05:08:09','2026-12-20 05:08:09');
-/*!40000 ALTER TABLE `staff` ENABLE KEYS */;
+LOCK TABLES `components_shared_quotes` WRITE;
+/*!40000 ALTER TABLE `components_shared_quotes` DISABLE KEYS */;
+INSERT INTO `components_shared_quotes` VALUES (1,'Thelonius Monk','You\'ve got to dig it to dig it, you dig?'),(2,'Thelonius Monk','You\'ve got to dig it to dig it, you dig?'),(3,'Thelonius Monk','You\'ve got to dig it to dig it, you dig?'),(4,'Thelonius Monk','You\'ve got to dig it to dig it, you dig?'),(5,'Thelonius Monk','You\'ve got to dig it to dig it, you dig?'),(6,'Paradise','Your perfect vacation begins here.');
+/*!40000 ALTER TABLE `components_shared_quotes` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
--- Table structure for table `users`
+-- Table structure for table `components_shared_rich_texts`
 --
 
-DROP TABLE IF EXISTS `users`;
+DROP TABLE IF EXISTS `components_shared_rich_texts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `users` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `role` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'guest',
-  `email_verified_at` timestamp NULL DEFAULT NULL,
-  `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `remember_token` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `users_email_unique` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `components_shared_rich_texts` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `body` longtext,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `users`
+-- Dumping data for table `components_shared_rich_texts`
 --
 
-LOCK TABLES `users` WRITE;
-/*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'Resort Owner','owner@gmail.com','owner',NULL,'$2y$12$Q7gYV6wIU9FE5tg/JF2mnuNJFxzgWDie2GM0VHNQvgRacBngxUpki',NULL,'2026-12-19 21:32:28','2026-12-19 21:32:28'),(2,'Front Desk Admin','admin@gmail.com','admin',NULL,'$2y$12$ava/JB5k4ckLnZMY8DC0Z.G1BW3spffzbT3tPH98BqUMhy6Vg2Bg6',NULL,'2026-12-19 21:32:28','2026-12-19 21:32:28');
-/*!40000 ALTER TABLE `users` ENABLE KEYS */;
+LOCK TABLES `components_shared_rich_texts` WRITE;
+/*!40000 ALTER TABLE `components_shared_rich_texts` DISABLE KEYS */;
+INSERT INTO `components_shared_rich_texts` VALUES (1,'## Probant \n\nse Lorem markdownum negat. Argo *saxa* videnda cornuaque hunc qui tanta spes teneas! Obliquis est dicenti est salutat ille tamen iuvenum nostrae dolore. - Colores nocituraque comitata eripiunt - Addit quodcunque solum cui et dextram illis - Nulli meus nec extemplo ille ferebat pressit Se blandita fulvae vox gravem Pittheus cesserunt sanguine herbis tu comitum tenuit. Sui in ruunt; Doridaque maculosae fuissem! Et loqui. \n\n## Abit sua\n\nse Lorem markdownum negat. Argo *saxa* videnda cornuaque hunc qui tanta spes teneas! Obliquis est dicenti est salutat ille tamen iuvenum nostrae dolore. - Colores nocituraque comitata eripiunt - Addit quodcunque solum cui et dextram illis - Nulli meus nec extemplo ille ferebat pressit Se blandita fulvae vox gravem Pittheus cesserunt sanguine herbis tu comitum tenuit. Sui in ruunt; Doridaque maculosae fuissem! Et loqui. '),(2,'## Spatiantia astra \n\nFoeda, medio silva *errandum*: onus formam munere. Mutata bibulis est auxiliare arces etiamnunc verbis virgineo Priamidas illa Thescelus, nam fit locis lucis auras. Exitus hospes gratulor ut pondere [speslimite](http://www.curas.io/figuram); quid habent, Avernales faciente de. Pervenit Ino sonabile supplex cognoscenti vires, Bacchumque errat miserarum venandi dignabere dedisti. Discrimina iuncosaque virgaque tot sine superest [fissus](http://quos.org/sitet.aspx). Non color esset potest non sumit, sed vix arserat. Nisi immo silva tantum pectusque quos pennis quisquam artus!'),(3,'## Probant \n\nse Lorem markdownum negat. Argo *saxa* videnda cornuaque hunc qui tanta spes teneas! Obliquis est dicenti est salutat ille tamen iuvenum nostrae dolore. - Colores nocituraque comitata eripiunt - Addit quodcunque solum cui et dextram illis - Nulli meus nec extemplo ille ferebat pressit Se blandita fulvae vox gravem Pittheus cesserunt sanguine herbis tu comitum tenuit. Sui in ruunt; Doridaque maculosae fuissem! Et loqui. \n\n## Abit sua\n\nse Lorem markdownum negat. Argo *saxa* videnda cornuaque hunc qui tanta spes teneas! Obliquis est dicenti est salutat ille tamen iuvenum nostrae dolore. - Colores nocituraque comitata eripiunt - Addit quodcunque solum cui et dextram illis - Nulli meus nec extemplo ille ferebat pressit Se blandita fulvae vox gravem Pittheus cesserunt sanguine herbis tu comitum tenuit. Sui in ruunt; Doridaque maculosae fuissem! Et loqui. '),(4,'## Spatiantia astra \n\nFoeda, medio silva *errandum*: onus formam munere. Mutata bibulis est auxiliare arces etiamnunc verbis virgineo Priamidas illa Thescelus, nam fit locis lucis auras. Exitus hospes gratulor ut pondere [speslimite](http://www.curas.io/figuram); quid habent, Avernales faciente de. Pervenit Ino sonabile supplex cognoscenti vires, Bacchumque errat miserarum venandi dignabere dedisti. Discrimina iuncosaque virgaque tot sine superest [fissus](http://quos.org/sitet.aspx). Non color esset potest non sumit, sed vix arserat. Nisi immo silva tantum pectusque quos pennis quisquam artus!'),(5,'## Probant \n\nse Lorem markdownum negat. Argo *saxa* videnda cornuaque hunc qui tanta spes teneas! Obliquis est dicenti est salutat ille tamen iuvenum nostrae dolore. - Colores nocituraque comitata eripiunt - Addit quodcunque solum cui et dextram illis - Nulli meus nec extemplo ille ferebat pressit Se blandita fulvae vox gravem Pittheus cesserunt sanguine herbis tu comitum tenuit. Sui in ruunt; Doridaque maculosae fuissem! Et loqui. \n\n## Abit sua\n\nse Lorem markdownum negat. Argo *saxa* videnda cornuaque hunc qui tanta spes teneas! Obliquis est dicenti est salutat ille tamen iuvenum nostrae dolore. - Colores nocituraque comitata eripiunt - Addit quodcunque solum cui et dextram illis - Nulli meus nec extemplo ille ferebat pressit Se blandita fulvae vox gravem Pittheus cesserunt sanguine herbis tu comitum tenuit. Sui in ruunt; Doridaque maculosae fuissem! Et loqui. '),(6,'## Spatiantia astra \n\nFoeda, medio silva *errandum*: onus formam munere. Mutata bibulis est auxiliare arces etiamnunc verbis virgineo Priamidas illa Thescelus, nam fit locis lucis auras. Exitus hospes gratulor ut pondere [speslimite](http://www.curas.io/figuram); quid habent, Avernales faciente de. Pervenit Ino sonabile supplex cognoscenti vires, Bacchumque errat miserarum venandi dignabere dedisti. Discrimina iuncosaque virgaque tot sine superest [fissus](http://quos.org/sitet.aspx). Non color esset potest non sumit, sed vix arserat. Nisi immo silva tantum pectusque quos pennis quisquam artus!'),(7,'## Probant \n\nse Lorem markdownum negat. Argo *saxa* videnda cornuaque hunc qui tanta spes teneas! Obliquis est dicenti est salutat ille tamen iuvenum nostrae dolore. - Colores nocituraque comitata eripiunt - Addit quodcunque solum cui et dextram illis - Nulli meus nec extemplo ille ferebat pressit Se blandita fulvae vox gravem Pittheus cesserunt sanguine herbis tu comitum tenuit. Sui in ruunt; Doridaque maculosae fuissem! Et loqui. \n\n## Abit sua\n\nse Lorem markdownum negat. Argo *saxa* videnda cornuaque hunc qui tanta spes teneas! Obliquis est dicenti est salutat ille tamen iuvenum nostrae dolore. - Colores nocituraque comitata eripiunt - Addit quodcunque solum cui et dextram illis - Nulli meus nec extemplo ille ferebat pressit Se blandita fulvae vox gravem Pittheus cesserunt sanguine herbis tu comitum tenuit. Sui in ruunt; Doridaque maculosae fuissem! Et loqui. '),(8,'## Spatiantia astra \n\nFoeda, medio silva *errandum*: onus formam munere. Mutata bibulis est auxiliare arces etiamnunc verbis virgineo Priamidas illa Thescelus, nam fit locis lucis auras. Exitus hospes gratulor ut pondere [speslimite](http://www.curas.io/figuram); quid habent, Avernales faciente de. Pervenit Ino sonabile supplex cognoscenti vires, Bacchumque errat miserarum venandi dignabere dedisti. Discrimina iuncosaque virgaque tot sine superest [fissus](http://quos.org/sitet.aspx). Non color esset potest non sumit, sed vix arserat. Nisi immo silva tantum pectusque quos pennis quisquam artus!'),(9,'## Probant \n\nse Lorem markdownum negat. Argo *saxa* videnda cornuaque hunc qui tanta spes teneas! Obliquis est dicenti est salutat ille tamen iuvenum nostrae dolore. - Colores nocituraque comitata eripiunt - Addit quodcunque solum cui et dextram illis - Nulli meus nec extemplo ille ferebat pressit Se blandita fulvae vox gravem Pittheus cesserunt sanguine herbis tu comitum tenuit. Sui in ruunt; Doridaque maculosae fuissem! Et loqui. \n\n## Abit sua\n\nse Lorem markdownum negat. Argo *saxa* videnda cornuaque hunc qui tanta spes teneas! Obliquis est dicenti est salutat ille tamen iuvenum nostrae dolore. - Colores nocituraque comitata eripiunt - Addit quodcunque solum cui et dextram illis - Nulli meus nec extemplo ille ferebat pressit Se blandita fulvae vox gravem Pittheus cesserunt sanguine herbis tu comitum tenuit. Sui in ruunt; Doridaque maculosae fuissem! Et loqui. '),(10,'## Spatiantia astra \n\nFoeda, medio silva *errandum*: onus formam munere. Mutata bibulis est auxiliare arces etiamnunc verbis virgineo Priamidas illa Thescelus, nam fit locis lucis auras. Exitus hospes gratulor ut pondere [speslimite](http://www.curas.io/figuram); quid habent, Avernales faciente de. Pervenit Ino sonabile supplex cognoscenti vires, Bacchumque errat miserarum venandi dignabere dedisti. Discrimina iuncosaque virgaque tot sine superest [fissus](http://quos.org/sitet.aspx). Non color esset potest non sumit, sed vix arserat. Nisi immo silva tantum pectusque quos pennis quisquam artus!'),(11,'Your perfect vacation begins here.'),(12,'Welcome to Fresh Time Resort. We provide luxury rooms and beautiful sea views.');
+/*!40000 ALTER TABLE `components_shared_rich_texts` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `components_shared_seos`
+--
+
+DROP TABLE IF EXISTS `components_shared_seos`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `components_shared_seos` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `meta_title` varchar(255) DEFAULT NULL,
+  `meta_description` longtext,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `components_shared_seos`
+--
+
+LOCK TABLES `components_shared_seos` WRITE;
+/*!40000 ALTER TABLE `components_shared_seos` DISABLE KEYS */;
+INSERT INTO `components_shared_seos` VALUES (1,'Page','A blog made with Strapi');
+/*!40000 ALTER TABLE `components_shared_seos` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `components_shared_sliders`
+--
+
+DROP TABLE IF EXISTS `components_shared_sliders`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `components_shared_sliders` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `components_shared_sliders`
+--
+
+LOCK TABLES `components_shared_sliders` WRITE;
+/*!40000 ALTER TABLE `components_shared_sliders` DISABLE KEYS */;
+INSERT INTO `components_shared_sliders` VALUES (1),(2),(3),(4),(5);
+/*!40000 ALTER TABLE `components_shared_sliders` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `files`
+--
+
+DROP TABLE IF EXISTS `files`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `files` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `alternative_text` longtext,
+  `caption` longtext,
+  `focal_point` json DEFAULT NULL,
+  `width` int DEFAULT NULL,
+  `height` int DEFAULT NULL,
+  `formats` json DEFAULT NULL,
+  `hash` varchar(255) DEFAULT NULL,
+  `ext` varchar(255) DEFAULT NULL,
+  `mime` varchar(255) DEFAULT NULL,
+  `size` decimal(10,2) DEFAULT NULL,
+  `url` longtext,
+  `preview_url` longtext,
+  `provider` varchar(255) DEFAULT NULL,
+  `provider_metadata` json DEFAULT NULL,
+  `folder_path` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `upload_files_folder_path_index` (`folder_path`),
+  KEY `upload_files_created_at_index` (`created_at`),
+  KEY `upload_files_updated_at_index` (`updated_at`),
+  KEY `upload_files_name_index` (`name`),
+  KEY `upload_files_size_index` (`size`),
+  KEY `upload_files_ext_index` (`ext`),
+  KEY `files_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `files_created_by_id_fk` (`created_by_id`),
+  KEY `files_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `files_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `files_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `files`
+--
+
+LOCK TABLES `files` WRITE;
+/*!40000 ALTER TABLE `files` DISABLE KEYS */;
+INSERT INTO `files` VALUES (1,'laj2ekwa6nw9k8lcfva1he9c','daviddoe@strapi','An image uploaded to Strapi called daviddoe@strapi','daviddoe@strapi',NULL,1200,1345,'{\"large\": {\"ext\": \".jpeg\", \"url\": \"/uploads/large_daviddoe_strapi_2358f1a088.jpeg\", \"hash\": \"large_daviddoe_strapi_2358f1a088\", \"mime\": \"image/jpeg\", \"name\": \"large_daviddoe@strapi\", \"path\": null, \"size\": 76.95, \"width\": 892, \"height\": 1000, \"sizeInBytes\": 76951}, \"small\": {\"ext\": \".jpeg\", \"url\": \"/uploads/small_daviddoe_strapi_2358f1a088.jpeg\", \"hash\": \"small_daviddoe_strapi_2358f1a088\", \"mime\": \"image/jpeg\", \"name\": \"small_daviddoe@strapi\", \"path\": null, \"size\": 23.36, \"width\": 446, \"height\": 500, \"sizeInBytes\": 23361}, \"medium\": {\"ext\": \".jpeg\", \"url\": \"/uploads/medium_daviddoe_strapi_2358f1a088.jpeg\", \"hash\": \"medium_daviddoe_strapi_2358f1a088\", \"mime\": \"image/jpeg\", \"name\": \"medium_daviddoe@strapi\", \"path\": null, \"size\": 46.85, \"width\": 669, \"height\": 750, \"sizeInBytes\": 46854}, \"thumbnail\": {\"ext\": \".jpeg\", \"url\": \"/uploads/thumbnail_daviddoe_strapi_2358f1a088.jpeg\", \"hash\": \"thumbnail_daviddoe_strapi_2358f1a088\", \"mime\": \"image/jpeg\", \"name\": \"thumbnail_daviddoe@strapi\", \"path\": null, \"size\": 4.21, \"width\": 139, \"height\": 156, \"sizeInBytes\": 4210}}','daviddoe_strapi_2358f1a088','.jpeg','image/jpeg',106.75,'/uploads/daviddoe_strapi_2358f1a088.jpeg',NULL,'local',NULL,'/','2026-06-22 10:22:55.469000','2026-06-22 10:22:55.469000','2026-06-22 10:22:55.470000',NULL,NULL,NULL),(2,'tls5jrxxt2ii3sfob3aws3j4','sarahbaker@strapi','An image uploaded to Strapi called sarahbaker@strapi','sarahbaker@strapi',NULL,1200,992,'{\"large\": {\"ext\": \".jpeg\", \"url\": \"/uploads/large_sarahbaker_strapi_744a3a4699.jpeg\", \"hash\": \"large_sarahbaker_strapi_744a3a4699\", \"mime\": \"image/jpeg\", \"name\": \"large_sarahbaker@strapi\", \"path\": null, \"size\": 109.88, \"width\": 1000, \"height\": 827, \"sizeInBytes\": 109879}, \"small\": {\"ext\": \".jpeg\", \"url\": \"/uploads/small_sarahbaker_strapi_744a3a4699.jpeg\", \"hash\": \"small_sarahbaker_strapi_744a3a4699\", \"mime\": \"image/jpeg\", \"name\": \"small_sarahbaker@strapi\", \"path\": null, \"size\": 32.02, \"width\": 500, \"height\": 413, \"sizeInBytes\": 32015}, \"medium\": {\"ext\": \".jpeg\", \"url\": \"/uploads/medium_sarahbaker_strapi_744a3a4699.jpeg\", \"hash\": \"medium_sarahbaker_strapi_744a3a4699\", \"mime\": \"image/jpeg\", \"name\": \"medium_sarahbaker@strapi\", \"path\": null, \"size\": 65.51, \"width\": 750, \"height\": 620, \"sizeInBytes\": 65505}, \"thumbnail\": {\"ext\": \".jpeg\", \"url\": \"/uploads/thumbnail_sarahbaker_strapi_744a3a4699.jpeg\", \"hash\": \"thumbnail_sarahbaker_strapi_744a3a4699\", \"mime\": \"image/jpeg\", \"name\": \"thumbnail_sarahbaker@strapi\", \"path\": null, \"size\": 6.65, \"width\": 189, \"height\": 156, \"sizeInBytes\": 6646}}','sarahbaker_strapi_744a3a4699','.jpeg','image/jpeg',141.62,'/uploads/sarahbaker_strapi_744a3a4699.jpeg',NULL,'local',NULL,'/','2026-06-22 10:22:55.619000','2026-06-22 10:22:55.619000','2026-06-22 10:22:55.619000',NULL,NULL,NULL),(3,'ura9kdwxnqn5ovtmunkg5h0h','the-internet-s-own-boy','An image uploaded to Strapi called the-internet-s-own-boy','the-internet-s-own-boy',NULL,1200,707,'{\"large\": {\"ext\": \".jpeg\", \"url\": \"/uploads/large_the_internet_s_own_boy_85ee890efd.jpeg\", \"hash\": \"large_the_internet_s_own_boy_85ee890efd\", \"mime\": \"image/jpeg\", \"name\": \"large_the-internet-s-own-boy\", \"path\": null, \"size\": 70.12, \"width\": 1000, \"height\": 589, \"sizeInBytes\": 70123}, \"small\": {\"ext\": \".jpeg\", \"url\": \"/uploads/small_the_internet_s_own_boy_85ee890efd.jpeg\", \"hash\": \"small_the_internet_s_own_boy_85ee890efd\", \"mime\": \"image/jpeg\", \"name\": \"small_the-internet-s-own-boy\", \"path\": null, \"size\": 25.18, \"width\": 500, \"height\": 295, \"sizeInBytes\": 25184}, \"medium\": {\"ext\": \".jpeg\", \"url\": \"/uploads/medium_the_internet_s_own_boy_85ee890efd.jpeg\", \"hash\": \"medium_the_internet_s_own_boy_85ee890efd\", \"mime\": \"image/jpeg\", \"name\": \"medium_the-internet-s-own-boy\", \"path\": null, \"size\": 45.97, \"width\": 750, \"height\": 442, \"sizeInBytes\": 45972}, \"thumbnail\": {\"ext\": \".jpeg\", \"url\": \"/uploads/thumbnail_the_internet_s_own_boy_85ee890efd.jpeg\", \"hash\": \"thumbnail_the_internet_s_own_boy_85ee890efd\", \"mime\": \"image/jpeg\", \"name\": \"thumbnail_the-internet-s-own-boy\", \"path\": null, \"size\": 8.36, \"width\": 245, \"height\": 144, \"sizeInBytes\": 8363}}','the_internet_s_own_boy_85ee890efd','.jpeg','image/jpeg',91.55,'/uploads/the_internet_s_own_boy_85ee890efd.jpeg',NULL,'local',NULL,'/','2026-06-22 10:22:55.695000','2026-06-22 10:22:55.695000','2026-06-22 10:22:55.695000',NULL,NULL,NULL),(4,'qftylmjnackttywmvq7zwg2b','coffee-art','An image uploaded to Strapi called coffee-art','coffee-art',NULL,1200,671,'{\"large\": {\"ext\": \".jpeg\", \"url\": \"/uploads/large_coffee_art_17ea7d4c37.jpeg\", \"hash\": \"large_coffee_art_17ea7d4c37\", \"mime\": \"image/jpeg\", \"name\": \"large_coffee-art\", \"path\": null, \"size\": 42.3, \"width\": 1000, \"height\": 559, \"sizeInBytes\": 42299}, \"small\": {\"ext\": \".jpeg\", \"url\": \"/uploads/small_coffee_art_17ea7d4c37.jpeg\", \"hash\": \"small_coffee_art_17ea7d4c37\", \"mime\": \"image/jpeg\", \"name\": \"small_coffee-art\", \"path\": null, \"size\": 15.75, \"width\": 500, \"height\": 280, \"sizeInBytes\": 15745}, \"medium\": {\"ext\": \".jpeg\", \"url\": \"/uploads/medium_coffee_art_17ea7d4c37.jpeg\", \"hash\": \"medium_coffee_art_17ea7d4c37\", \"mime\": \"image/jpeg\", \"name\": \"medium_coffee-art\", \"path\": null, \"size\": 28.3, \"width\": 750, \"height\": 419, \"sizeInBytes\": 28299}, \"thumbnail\": {\"ext\": \".jpeg\", \"url\": \"/uploads/thumbnail_coffee_art_17ea7d4c37.jpeg\", \"hash\": \"thumbnail_coffee_art_17ea7d4c37\", \"mime\": \"image/jpeg\", \"name\": \"thumbnail_coffee-art\", \"path\": null, \"size\": 5.9, \"width\": 245, \"height\": 137, \"sizeInBytes\": 5895}}','coffee_art_17ea7d4c37','.jpeg','image/jpeg',49.79,'/uploads/coffee_art_17ea7d4c37.jpeg',NULL,'local',NULL,'/','2026-06-22 10:22:55.763000','2026-06-22 10:22:55.763000','2026-06-22 10:22:55.763000',NULL,NULL,NULL),(5,'of4qqhta65ls4ky1nrnpbrfu','coffee-beans','An image uploaded to Strapi called coffee-beans','coffee-beans',NULL,1200,800,'{\"large\": {\"ext\": \".jpeg\", \"url\": \"/uploads/large_coffee_beans_15a98ccad8.jpeg\", \"hash\": \"large_coffee_beans_15a98ccad8\", \"mime\": \"image/jpeg\", \"name\": \"large_coffee-beans\", \"path\": null, \"size\": 128.34, \"width\": 1000, \"height\": 667, \"sizeInBytes\": 128339}, \"small\": {\"ext\": \".jpeg\", \"url\": \"/uploads/small_coffee_beans_15a98ccad8.jpeg\", \"hash\": \"small_coffee_beans_15a98ccad8\", \"mime\": \"image/jpeg\", \"name\": \"small_coffee-beans\", \"path\": null, \"size\": 33.84, \"width\": 500, \"height\": 333, \"sizeInBytes\": 33840}, \"medium\": {\"ext\": \".jpeg\", \"url\": \"/uploads/medium_coffee_beans_15a98ccad8.jpeg\", \"hash\": \"medium_coffee_beans_15a98ccad8\", \"mime\": \"image/jpeg\", \"name\": \"medium_coffee-beans\", \"path\": null, \"size\": 74.28, \"width\": 750, \"height\": 500, \"sizeInBytes\": 74278}, \"thumbnail\": {\"ext\": \".jpeg\", \"url\": \"/uploads/thumbnail_coffee_beans_15a98ccad8.jpeg\", \"hash\": \"thumbnail_coffee_beans_15a98ccad8\", \"mime\": \"image/jpeg\", \"name\": \"thumbnail_coffee-beans\", \"path\": null, \"size\": 7.95, \"width\": 234, \"height\": 156, \"sizeInBytes\": 7953}}','coffee_beans_15a98ccad8','.jpeg','image/jpeg',169.30,'/uploads/coffee_beans_15a98ccad8.jpeg',NULL,'local',NULL,'/','2026-06-22 10:22:55.864000','2026-06-22 10:22:55.864000','2026-06-22 10:22:55.864000',NULL,NULL,NULL),(6,'q8g63egpjvprsdwm50kgvnew','this-shrimp-is-awesome','An image uploaded to Strapi called this-shrimp-is-awesome','this-shrimp-is-awesome',NULL,1200,630,'{\"large\": {\"ext\": \".jpeg\", \"url\": \"/uploads/large_this_shrimp_is_awesome_c63c04556b.jpeg\", \"hash\": \"large_this_shrimp_is_awesome_c63c04556b\", \"mime\": \"image/jpeg\", \"name\": \"large_this-shrimp-is-awesome\", \"path\": null, \"size\": 72.91, \"width\": 1000, \"height\": 525, \"sizeInBytes\": 72911}, \"small\": {\"ext\": \".jpeg\", \"url\": \"/uploads/small_this_shrimp_is_awesome_c63c04556b.jpeg\", \"hash\": \"small_this_shrimp_is_awesome_c63c04556b\", \"mime\": \"image/jpeg\", \"name\": \"small_this-shrimp-is-awesome\", \"path\": null, \"size\": 27.02, \"width\": 500, \"height\": 263, \"sizeInBytes\": 27016}, \"medium\": {\"ext\": \".jpeg\", \"url\": \"/uploads/medium_this_shrimp_is_awesome_c63c04556b.jpeg\", \"hash\": \"medium_this_shrimp_is_awesome_c63c04556b\", \"mime\": \"image/jpeg\", \"name\": \"medium_this-shrimp-is-awesome\", \"path\": null, \"size\": 48.24, \"width\": 750, \"height\": 394, \"sizeInBytes\": 48237}, \"thumbnail\": {\"ext\": \".jpeg\", \"url\": \"/uploads/thumbnail_this_shrimp_is_awesome_c63c04556b.jpeg\", \"hash\": \"thumbnail_this_shrimp_is_awesome_c63c04556b\", \"mime\": \"image/jpeg\", \"name\": \"thumbnail_this-shrimp-is-awesome\", \"path\": null, \"size\": 9.63, \"width\": 245, \"height\": 129, \"sizeInBytes\": 9629}}','this_shrimp_is_awesome_c63c04556b','.jpeg','image/jpeg',95.48,'/uploads/this_shrimp_is_awesome_c63c04556b.jpeg',NULL,'local',NULL,'/','2026-06-22 10:22:55.954000','2026-06-22 10:22:55.954000','2026-06-22 10:22:55.954000',NULL,NULL,NULL),(7,'c3bc8zgcd3j61xt2827pkeg7','a-bug-is-becoming-a-meme-on-the-internet','An image uploaded to Strapi called a-bug-is-becoming-a-meme-on-the-internet','a-bug-is-becoming-a-meme-on-the-internet',NULL,1200,800,'{\"large\": {\"ext\": \".jpeg\", \"url\": \"/uploads/large_a_bug_is_becoming_a_meme_on_the_internet_feba7942ff.jpeg\", \"hash\": \"large_a_bug_is_becoming_a_meme_on_the_internet_feba7942ff\", \"mime\": \"image/jpeg\", \"name\": \"large_a-bug-is-becoming-a-meme-on-the-internet\", \"path\": null, \"size\": 51.43, \"width\": 1000, \"height\": 667, \"sizeInBytes\": 51430}, \"small\": {\"ext\": \".jpeg\", \"url\": \"/uploads/small_a_bug_is_becoming_a_meme_on_the_internet_feba7942ff.jpeg\", \"hash\": \"small_a_bug_is_becoming_a_meme_on_the_internet_feba7942ff\", \"mime\": \"image/jpeg\", \"name\": \"small_a-bug-is-becoming-a-meme-on-the-internet\", \"path\": null, \"size\": 19.73, \"width\": 500, \"height\": 333, \"sizeInBytes\": 19732}, \"medium\": {\"ext\": \".jpeg\", \"url\": \"/uploads/medium_a_bug_is_becoming_a_meme_on_the_internet_feba7942ff.jpeg\", \"hash\": \"medium_a_bug_is_becoming_a_meme_on_the_internet_feba7942ff\", \"mime\": \"image/jpeg\", \"name\": \"medium_a-bug-is-becoming-a-meme-on-the-internet\", \"path\": null, \"size\": 34.52, \"width\": 750, \"height\": 500, \"sizeInBytes\": 34516}, \"thumbnail\": {\"ext\": \".jpeg\", \"url\": \"/uploads/thumbnail_a_bug_is_becoming_a_meme_on_the_internet_feba7942ff.jpeg\", \"hash\": \"thumbnail_a_bug_is_becoming_a_meme_on_the_internet_feba7942ff\", \"mime\": \"image/jpeg\", \"name\": \"thumbnail_a-bug-is-becoming-a-meme-on-the-internet\", \"path\": null, \"size\": 6.69, \"width\": 234, \"height\": 156, \"sizeInBytes\": 6686}}','a_bug_is_becoming_a_meme_on_the_internet_feba7942ff','.jpeg','image/jpeg',55.76,'/uploads/a_bug_is_becoming_a_meme_on_the_internet_feba7942ff.jpeg',NULL,'local',NULL,'/','2026-06-22 10:22:56.044000','2026-06-22 10:22:56.044000','2026-06-22 10:22:56.044000',NULL,NULL,NULL),(8,'fsrohyq4l4u2jrswm79p7353','beautiful-picture','An image uploaded to Strapi called beautiful-picture','beautiful-picture',NULL,1200,799,'{\"large\": {\"ext\": \".jpeg\", \"url\": \"/uploads/large_beautiful_picture_28de260038.jpeg\", \"hash\": \"large_beautiful_picture_28de260038\", \"mime\": \"image/jpeg\", \"name\": \"large_beautiful-picture\", \"path\": null, \"size\": 88.33, \"width\": 1000, \"height\": 666, \"sizeInBytes\": 88333}, \"small\": {\"ext\": \".jpeg\", \"url\": \"/uploads/small_beautiful_picture_28de260038.jpeg\", \"hash\": \"small_beautiful_picture_28de260038\", \"mime\": \"image/jpeg\", \"name\": \"small_beautiful-picture\", \"path\": null, \"size\": 24.58, \"width\": 500, \"height\": 333, \"sizeInBytes\": 24579}, \"medium\": {\"ext\": \".jpeg\", \"url\": \"/uploads/medium_beautiful_picture_28de260038.jpeg\", \"hash\": \"medium_beautiful_picture_28de260038\", \"mime\": \"image/jpeg\", \"name\": \"medium_beautiful-picture\", \"path\": null, \"size\": 51.95, \"width\": 750, \"height\": 499, \"sizeInBytes\": 51951}, \"thumbnail\": {\"ext\": \".jpeg\", \"url\": \"/uploads/thumbnail_beautiful_picture_28de260038.jpeg\", \"hash\": \"thumbnail_beautiful_picture_28de260038\", \"mime\": \"image/jpeg\", \"name\": \"thumbnail_beautiful-picture\", \"path\": null, \"size\": 6.42, \"width\": 235, \"height\": 156, \"sizeInBytes\": 6417}}','beautiful_picture_28de260038','.jpeg','image/jpeg',114.28,'/uploads/beautiful_picture_28de260038.jpeg',NULL,'local',NULL,'/','2026-06-22 10:22:56.147000','2026-06-22 10:22:56.147000','2026-06-22 10:22:56.147000',NULL,NULL,NULL),(9,'v5jd5et93a0pjfgizrvhtrnw','what-s-inside-a-black-hole','An image uploaded to Strapi called what-s-inside-a-black-hole','what-s-inside-a-black-hole',NULL,800,466,'{\"small\": {\"ext\": \".jpeg\", \"url\": \"/uploads/small_what_s_inside_a_black_hole_f4f9ebbb01.jpeg\", \"hash\": \"small_what_s_inside_a_black_hole_f4f9ebbb01\", \"mime\": \"image/jpeg\", \"name\": \"small_what-s-inside-a-black-hole\", \"path\": null, \"size\": 3.87, \"width\": 500, \"height\": 291, \"sizeInBytes\": 3867}, \"medium\": {\"ext\": \".jpeg\", \"url\": \"/uploads/medium_what_s_inside_a_black_hole_f4f9ebbb01.jpeg\", \"hash\": \"medium_what_s_inside_a_black_hole_f4f9ebbb01\", \"mime\": \"image/jpeg\", \"name\": \"medium_what-s-inside-a-black-hole\", \"path\": null, \"size\": 6.92, \"width\": 750, \"height\": 437, \"sizeInBytes\": 6923}, \"thumbnail\": {\"ext\": \".jpeg\", \"url\": \"/uploads/thumbnail_what_s_inside_a_black_hole_f4f9ebbb01.jpeg\", \"hash\": \"thumbnail_what_s_inside_a_black_hole_f4f9ebbb01\", \"mime\": \"image/jpeg\", \"name\": \"thumbnail_what-s-inside-a-black-hole\", \"path\": null, \"size\": 1.56, \"width\": 245, \"height\": 143, \"sizeInBytes\": 1556}}','what_s_inside_a_black_hole_f4f9ebbb01','.jpeg','image/jpeg',7.50,'/uploads/what_s_inside_a_black_hole_f4f9ebbb01.jpeg',NULL,'local',NULL,'/','2026-06-22 10:22:56.200000','2026-06-22 10:22:56.200000','2026-06-22 10:22:56.200000',NULL,NULL,NULL),(10,'dtnwgutwsnfo6h9q02evnwde','favicon','An image uploaded to Strapi called favicon','favicon',NULL,512,512,'{\"small\": {\"ext\": \".png\", \"url\": \"/uploads/small_favicon_0982e1f418.png\", \"hash\": \"small_favicon_0982e1f418\", \"mime\": \"image/png\", \"name\": \"small_favicon\", \"path\": null, \"size\": 17.8, \"width\": 500, \"height\": 500, \"sizeInBytes\": 17800}, \"thumbnail\": {\"ext\": \".png\", \"url\": \"/uploads/thumbnail_favicon_0982e1f418.png\", \"hash\": \"thumbnail_favicon_0982e1f418\", \"mime\": \"image/png\", \"name\": \"thumbnail_favicon\", \"path\": null, \"size\": 4.61, \"width\": 156, \"height\": 156, \"sizeInBytes\": 4605}}','favicon_0982e1f418','.png','image/png',2.74,'/uploads/favicon_0982e1f418.png',NULL,'local',NULL,'/','2026-06-22 10:22:56.261000','2026-06-22 10:22:56.261000','2026-06-22 10:22:56.261000',NULL,NULL,NULL),(11,'w165ksb86noxa7mzqxlxhk6j','default-image','An image uploaded to Strapi called default-image','default-image',NULL,1208,715,'{\"large\": {\"ext\": \".png\", \"url\": \"/uploads/large_default_image_fd017d771e.png\", \"hash\": \"large_default_image_fd017d771e\", \"mime\": \"image/png\", \"name\": \"large_default-image\", \"path\": null, \"size\": 339.39, \"width\": 1000, \"height\": 592, \"sizeInBytes\": 339392}, \"small\": {\"ext\": \".png\", \"url\": \"/uploads/small_default_image_fd017d771e.png\", \"hash\": \"small_default_image_fd017d771e\", \"mime\": \"image/png\", \"name\": \"small_default-image\", \"path\": null, \"size\": 77.73, \"width\": 500, \"height\": 296, \"sizeInBytes\": 77729}, \"medium\": {\"ext\": \".png\", \"url\": \"/uploads/medium_default_image_fd017d771e.png\", \"hash\": \"medium_default_image_fd017d771e\", \"mime\": \"image/png\", \"name\": \"medium_default-image\", \"path\": null, \"size\": 181.66, \"width\": 750, \"height\": 444, \"sizeInBytes\": 181658}, \"thumbnail\": {\"ext\": \".png\", \"url\": \"/uploads/thumbnail_default_image_fd017d771e.png\", \"hash\": \"thumbnail_default_image_fd017d771e\", \"mime\": \"image/png\", \"name\": \"thumbnail_default-image\", \"path\": null, \"size\": 22.29, \"width\": 245, \"height\": 145, \"sizeInBytes\": 22287}}','default_image_fd017d771e','.png','image/png',86.85,'/uploads/default_image_fd017d771e.png',NULL,'local',NULL,'/','2026-06-22 10:22:56.450000','2026-06-22 10:22:56.450000','2026-06-22 10:22:56.450000',NULL,NULL,NULL),(12,'mcpq6oidsskyinyq9go2t6jf','resort.jpg',NULL,NULL,NULL,612,408,'{\"small\": {\"ext\": \".jpg\", \"url\": \"/uploads/small_resort_d54c425179.jpg\", \"hash\": \"small_resort_d54c425179\", \"mime\": \"image/jpeg\", \"name\": \"small_resort.jpg\", \"path\": null, \"size\": 32.65, \"width\": 500, \"height\": 333, \"sizeInBytes\": 32654}, \"thumbnail\": {\"ext\": \".jpg\", \"url\": \"/uploads/thumbnail_resort_d54c425179.jpg\", \"hash\": \"thumbnail_resort_d54c425179\", \"mime\": \"image/jpeg\", \"name\": \"thumbnail_resort.jpg\", \"path\": null, \"size\": 9.11, \"width\": 234, \"height\": 156, \"sizeInBytes\": 9110}}','resort_d54c425179','.jpg','image/jpeg',43.02,'/uploads/resort_d54c425179.jpg',NULL,'local',NULL,'/','2026-06-23 21:27:21.942000','2026-06-23 21:27:21.942000','2026-06-23 21:27:21.943000',1,1,NULL);
+/*!40000 ALTER TABLE `files` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `files_folder_lnk`
+--
+
+DROP TABLE IF EXISTS `files_folder_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `files_folder_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `file_id` int unsigned DEFAULT NULL,
+  `folder_id` int unsigned DEFAULT NULL,
+  `file_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `files_folder_lnk_uq` (`file_id`,`folder_id`),
+  KEY `files_folder_lnk_fk` (`file_id`),
+  KEY `files_folder_lnk_ifk` (`folder_id`),
+  KEY `files_folder_lnk_oifk` (`file_ord`),
+  CONSTRAINT `files_folder_lnk_fk` FOREIGN KEY (`file_id`) REFERENCES `files` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `files_folder_lnk_ifk` FOREIGN KEY (`folder_id`) REFERENCES `upload_folders` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `files_folder_lnk`
+--
+
+LOCK TABLES `files_folder_lnk` WRITE;
+/*!40000 ALTER TABLE `files_folder_lnk` DISABLE KEYS */;
+/*!40000 ALTER TABLE `files_folder_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `files_related_mph`
+--
+
+DROP TABLE IF EXISTS `files_related_mph`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `files_related_mph` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `file_id` int unsigned DEFAULT NULL,
+  `related_id` int unsigned DEFAULT NULL,
+  `related_type` varchar(255) DEFAULT NULL,
+  `field` varchar(255) DEFAULT NULL,
+  `order` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `files_related_mph_fk` (`file_id`),
+  KEY `files_related_mph_oidx` (`order`),
+  KEY `files_related_mph_idix` (`related_id`),
+  CONSTRAINT `files_related_mph_fk` FOREIGN KEY (`file_id`) REFERENCES `files` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `files_related_mph`
+--
+
+LOCK TABLES `files_related_mph` WRITE;
+/*!40000 ALTER TABLE `files_related_mph` DISABLE KEYS */;
+INSERT INTO `files_related_mph` VALUES (1,1,1,'api::author.author','avatar',1),(2,2,2,'api::author.author','avatar',1),(3,4,1,'shared.media','file',1),(4,4,1,'shared.slider','files',1),(5,5,1,'shared.slider','files',2),(6,3,1,'api::article.article','cover',1),(7,4,2,'shared.media','file',1),(8,4,2,'shared.slider','files',1),(9,5,2,'shared.slider','files',2),(10,6,2,'api::article.article','cover',1),(11,4,3,'shared.media','file',1),(12,4,3,'shared.slider','files',1),(13,5,3,'shared.slider','files',2),(14,7,3,'api::article.article','cover',1),(15,4,4,'shared.media','file',1),(16,4,4,'shared.slider','files',1),(17,5,4,'shared.slider','files',2),(18,8,4,'api::article.article','cover',1),(19,4,5,'shared.media','file',1),(20,4,5,'shared.slider','files',1),(21,5,5,'shared.slider','files',2),(22,9,5,'api::article.article','cover',1),(23,11,1,'shared.seo','shareImage',1),(24,10,1,'api::global.global','favicon',1),(26,12,6,'shared.media','file',1);
+/*!40000 ALTER TABLE `files_related_mph` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `globals`
+--
+
+DROP TABLE IF EXISTS `globals`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `globals` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `site_name` varchar(255) DEFAULT NULL,
+  `site_description` longtext,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `globals_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `globals_created_by_id_fk` (`created_by_id`),
+  KEY `globals_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `globals_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `globals_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `globals`
+--
+
+LOCK TABLES `globals` WRITE;
+/*!40000 ALTER TABLE `globals` DISABLE KEYS */;
+INSERT INTO `globals` VALUES (1,'fugxrdhux1zqp4flu97af1tp','Strapi Blog','A Blog made with Strapi','2026-06-22 10:22:56.457000','2026-06-22 10:22:56.457000','2026-06-22 10:22:56.454000',NULL,NULL,NULL);
+/*!40000 ALTER TABLE `globals` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `globals_cmps`
+--
+
+DROP TABLE IF EXISTS `globals_cmps`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `globals_cmps` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `entity_id` int unsigned DEFAULT NULL,
+  `cmp_id` int unsigned DEFAULT NULL,
+  `component_type` varchar(255) DEFAULT NULL,
+  `field` varchar(255) DEFAULT NULL,
+  `order` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `globals_uq` (`entity_id`,`cmp_id`,`field`,`component_type`),
+  KEY `globals_field_idx` (`field`),
+  KEY `globals_component_type_idx` (`component_type`),
+  KEY `globals_entity_fk` (`entity_id`),
+  CONSTRAINT `globals_entity_fk` FOREIGN KEY (`entity_id`) REFERENCES `globals` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `globals_cmps`
+--
+
+LOCK TABLES `globals_cmps` WRITE;
+/*!40000 ALTER TABLE `globals_cmps` DISABLE KEYS */;
+INSERT INTO `globals_cmps` VALUES (1,1,1,'shared.seo','defaultSeo',NULL);
+/*!40000 ALTER TABLE `globals_cmps` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `i18n_locale`
+--
+
+DROP TABLE IF EXISTS `i18n_locale`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `i18n_locale` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `code` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `i18n_locale_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `i18n_locale_created_by_id_fk` (`created_by_id`),
+  KEY `i18n_locale_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `i18n_locale_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `i18n_locale_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `i18n_locale`
+--
+
+LOCK TABLES `i18n_locale` WRITE;
+/*!40000 ALTER TABLE `i18n_locale` DISABLE KEYS */;
+INSERT INTO `i18n_locale` VALUES (1,'mmdjshcit3y2jrkqvr3s4y5u','English (en)','en','2026-06-22 10:22:54.095000','2026-06-22 10:22:54.095000','2026-06-22 10:22:54.095000',NULL,NULL,NULL);
+/*!40000 ALTER TABLE `i18n_locale` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_ai_localization_jobs`
+--
+
+DROP TABLE IF EXISTS `strapi_ai_localization_jobs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_ai_localization_jobs` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `content_type` varchar(255) NOT NULL,
+  `related_document_id` varchar(255) NOT NULL,
+  `source_locale` varchar(255) NOT NULL,
+  `target_locales` json NOT NULL,
+  `status` varchar(255) NOT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_ai_localization_jobs`
+--
+
+LOCK TABLES `strapi_ai_localization_jobs` WRITE;
+/*!40000 ALTER TABLE `strapi_ai_localization_jobs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_ai_localization_jobs` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_ai_metadata_jobs`
+--
+
+DROP TABLE IF EXISTS `strapi_ai_metadata_jobs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_ai_metadata_jobs` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `status` varchar(255) NOT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `completed_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_ai_metadata_jobs`
+--
+
+LOCK TABLES `strapi_ai_metadata_jobs` WRITE;
+/*!40000 ALTER TABLE `strapi_ai_metadata_jobs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_ai_metadata_jobs` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_api_token_permissions`
+--
+
+DROP TABLE IF EXISTS `strapi_api_token_permissions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_api_token_permissions` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `action` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `strapi_api_token_permissions_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `strapi_api_token_permissions_created_by_id_fk` (`created_by_id`),
+  KEY `strapi_api_token_permissions_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `strapi_api_token_permissions_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `strapi_api_token_permissions_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_api_token_permissions`
+--
+
+LOCK TABLES `strapi_api_token_permissions` WRITE;
+/*!40000 ALTER TABLE `strapi_api_token_permissions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_api_token_permissions` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_api_token_permissions_token_lnk`
+--
+
+DROP TABLE IF EXISTS `strapi_api_token_permissions_token_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_api_token_permissions_token_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `api_token_permission_id` int unsigned DEFAULT NULL,
+  `api_token_id` int unsigned DEFAULT NULL,
+  `api_token_permission_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `strapi_api_token_permissions_token_lnk_uq` (`api_token_permission_id`,`api_token_id`),
+  KEY `strapi_api_token_permissions_token_lnk_fk` (`api_token_permission_id`),
+  KEY `strapi_api_token_permissions_token_lnk_ifk` (`api_token_id`),
+  KEY `strapi_api_token_permissions_token_lnk_oifk` (`api_token_permission_ord`),
+  CONSTRAINT `strapi_api_token_permissions_token_lnk_fk` FOREIGN KEY (`api_token_permission_id`) REFERENCES `strapi_api_token_permissions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `strapi_api_token_permissions_token_lnk_ifk` FOREIGN KEY (`api_token_id`) REFERENCES `strapi_api_tokens` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_api_token_permissions_token_lnk`
+--
+
+LOCK TABLES `strapi_api_token_permissions_token_lnk` WRITE;
+/*!40000 ALTER TABLE `strapi_api_token_permissions_token_lnk` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_api_token_permissions_token_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_api_tokens`
+--
+
+DROP TABLE IF EXISTS `strapi_api_tokens`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_api_tokens` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `kind` varchar(255) DEFAULT NULL,
+  `type` varchar(255) DEFAULT NULL,
+  `access_key` varchar(255) DEFAULT NULL,
+  `encrypted_key` longtext,
+  `last_used_at` datetime(6) DEFAULT NULL,
+  `expires_at` datetime(6) DEFAULT NULL,
+  `lifespan` bigint DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `strapi_api_tokens_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `strapi_api_tokens_created_by_id_fk` (`created_by_id`),
+  KEY `strapi_api_tokens_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `strapi_api_tokens_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `strapi_api_tokens_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_api_tokens`
+--
+
+LOCK TABLES `strapi_api_tokens` WRITE;
+/*!40000 ALTER TABLE `strapi_api_tokens` DISABLE KEYS */;
+INSERT INTO `strapi_api_tokens` VALUES (1,'xfpjvqopi7v9npavitvo26hq','Read Only','A default API token with read-only permissions, only used for accessing resources','content-api','read-only','ce0a07f000ef396dd9478a679af8dfeef716aab1af5f8af2e585067240fe8324c6be6dcadd9851076d3fa5b663902c16f9bb94101c290a68d3e7318a581b36ea','v1:97cd15d004613633c8c2713d7ce8f571:63f06f70905a0ad0bfe3d61e0b57642a6f7edad5a75c621177442ad1f0ef11c5b71d4d570ce5a061639649d491915552b9649df6d096e63fdc7ec153f0a08d9364f487a3aec1304a394d3aa86c8e25b7a1f2b523ed740a2906841a55c2855664171d1b4cb927f7a02efb8cb0538869ca161087b0582257704a79d48f3adf0af842613eaee79c86086f9c946a849f100c62bfcaf7eb85419f234ee685808e9d281440ce45e998c5d5c51885c0212b10114c47465e399500aaa5293e0e3303e80f47f6e11bfddc3279c09752113677a61a4232abcd473d3da974359e09d6ed1406cbf5779297467ae3b947b2aecd5487e8e9067c747f65c37305a350442e93f7ee:a6f7bd958f6793deb5088b8f6c42b974',NULL,NULL,NULL,'2026-06-22 10:22:54.434000','2026-06-22 10:22:54.434000','2026-06-22 10:22:54.434000',NULL,NULL,NULL),(2,'kirv4nzzbpy1o3su4ct0ccwn','Full Access','A default API token with full access permissions, used for accessing or modifying resources','content-api','full-access','dda97fc29be44632078ee7b6ddf9e7b21fa8b23596707b0e96461317b09b4ecf88eda64bb02db1fa438e32d794aa0caab92b77b42d935e962dbed3a06293b2e3','v1:00a9a6f6beac68fe1058f3b913fa9d0c:55f208173d7e8470bc196f8749321781b6bf365e7cc634732abfb514e0c6a108d654c08b3ea28ebb83d6e57d8b21be454c9aad7ad8f4ddeefb602ba763b99539c09fd00e72eccabe82721f10e83e54a99f2b214f8d929af96007185f426bad4a865a6d347accbdb577f339cb22573d5b38a78dab18d457f7859744d6f177ad98f7dda6bbef4f3d4fa1d85c958ce6affed4e60a16bffa932950e12f13567b6c3e72bcc5899bd65d14141eea8a9f91d71e7051f57cc1d332e927dd36682e2f7a92ea9757cb81902e3dccd53e5ae4160321bef86a156c94977fe4755909e09c42358c9efb78bee91d29096bcaaffa27e37b398c6284a8315cdb02c1fad8b6c6c3b9:ce5742da75955ed27064eeee3aa57d74',NULL,NULL,NULL,'2026-06-22 10:22:54.440000','2026-06-22 10:22:54.440000','2026-06-22 10:22:54.440000',NULL,NULL,NULL);
+/*!40000 ALTER TABLE `strapi_api_tokens` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_api_tokens_admin_user_owner_lnk`
+--
+
+DROP TABLE IF EXISTS `strapi_api_tokens_admin_user_owner_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_api_tokens_admin_user_owner_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `api_token_id` int unsigned DEFAULT NULL,
+  `user_id` int unsigned DEFAULT NULL,
+  `api_token_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `strapi_api_tokens_admin_user_owner_lnk_uq` (`api_token_id`,`user_id`),
+  KEY `strapi_api_tokens_admin_user_owner_lnk_fk` (`api_token_id`),
+  KEY `strapi_api_tokens_admin_user_owner_lnk_ifk` (`user_id`),
+  KEY `strapi_api_tokens_admin_user_owner_lnk_oifk` (`api_token_ord`),
+  CONSTRAINT `strapi_api_tokens_admin_user_owner_lnk_fk` FOREIGN KEY (`api_token_id`) REFERENCES `strapi_api_tokens` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `strapi_api_tokens_admin_user_owner_lnk_ifk` FOREIGN KEY (`user_id`) REFERENCES `admin_users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_api_tokens_admin_user_owner_lnk`
+--
+
+LOCK TABLES `strapi_api_tokens_admin_user_owner_lnk` WRITE;
+/*!40000 ALTER TABLE `strapi_api_tokens_admin_user_owner_lnk` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_api_tokens_admin_user_owner_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_core_store_settings`
+--
+
+DROP TABLE IF EXISTS `strapi_core_store_settings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_core_store_settings` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `key` varchar(255) DEFAULT NULL,
+  `value` longtext,
+  `type` varchar(255) DEFAULT NULL,
+  `environment` varchar(255) DEFAULT NULL,
+  `tag` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_core_store_settings`
+--
+
+LOCK TABLES `strapi_core_store_settings` WRITE;
+/*!40000 ALTER TABLE `strapi_core_store_settings` DISABLE KEYS */;
+INSERT INTO `strapi_core_store_settings` VALUES (1,'strapi_unidirectional-join-table-repair-ran','true','boolean',NULL,NULL),(2,'strapi_content_types_schema','{\"plugin::upload.file\":{\"collectionName\":\"files\",\"info\":{\"singularName\":\"file\",\"pluralName\":\"files\",\"displayName\":\"File\",\"description\":\"\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"configurable\":false,\"required\":true},\"alternativeText\":{\"type\":\"text\",\"configurable\":false},\"caption\":{\"type\":\"text\",\"configurable\":false},\"focalPoint\":{\"type\":\"json\",\"configurable\":false},\"width\":{\"type\":\"integer\",\"configurable\":false},\"height\":{\"type\":\"integer\",\"configurable\":false},\"formats\":{\"type\":\"json\",\"configurable\":false},\"hash\":{\"type\":\"string\",\"configurable\":false,\"required\":true},\"ext\":{\"type\":\"string\",\"configurable\":false},\"mime\":{\"type\":\"string\",\"configurable\":false,\"required\":true},\"size\":{\"type\":\"decimal\",\"configurable\":false,\"required\":true},\"url\":{\"type\":\"text\",\"configurable\":false,\"required\":true},\"previewUrl\":{\"type\":\"text\",\"configurable\":false},\"provider\":{\"type\":\"string\",\"configurable\":false,\"required\":true},\"provider_metadata\":{\"type\":\"json\",\"configurable\":false},\"related\":{\"type\":\"relation\",\"relation\":\"morphToMany\",\"configurable\":false},\"folder\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"plugin::upload.folder\",\"inversedBy\":\"files\",\"private\":true},\"folderPath\":{\"type\":\"string\",\"minLength\":1,\"required\":true,\"private\":true,\"searchable\":false},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::upload.file\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"files\"}}},\"indexes\":[{\"name\":\"upload_files_folder_path_index\",\"columns\":[\"folder_path\"],\"type\":null},{\"name\":\"upload_files_created_at_index\",\"columns\":[\"created_at\"],\"type\":null},{\"name\":\"upload_files_updated_at_index\",\"columns\":[\"updated_at\"],\"type\":null},{\"name\":\"upload_files_name_index\",\"columns\":[\"name\"],\"type\":null},{\"name\":\"upload_files_size_index\",\"columns\":[\"size\"],\"type\":null},{\"name\":\"upload_files_ext_index\",\"columns\":[\"ext\"],\"type\":null}],\"plugin\":\"upload\",\"globalId\":\"UploadFile\",\"uid\":\"plugin::upload.file\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"files\",\"info\":{\"singularName\":\"file\",\"pluralName\":\"files\",\"displayName\":\"File\",\"description\":\"\"},\"options\":{},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"configurable\":false,\"required\":true},\"alternativeText\":{\"type\":\"text\",\"configurable\":false},\"caption\":{\"type\":\"text\",\"configurable\":false},\"focalPoint\":{\"type\":\"json\",\"configurable\":false},\"width\":{\"type\":\"integer\",\"configurable\":false},\"height\":{\"type\":\"integer\",\"configurable\":false},\"formats\":{\"type\":\"json\",\"configurable\":false},\"hash\":{\"type\":\"string\",\"configurable\":false,\"required\":true},\"ext\":{\"type\":\"string\",\"configurable\":false},\"mime\":{\"type\":\"string\",\"configurable\":false,\"required\":true},\"size\":{\"type\":\"decimal\",\"configurable\":false,\"required\":true},\"url\":{\"type\":\"text\",\"configurable\":false,\"required\":true},\"previewUrl\":{\"type\":\"text\",\"configurable\":false},\"provider\":{\"type\":\"string\",\"configurable\":false,\"required\":true},\"provider_metadata\":{\"type\":\"json\",\"configurable\":false},\"related\":{\"type\":\"relation\",\"relation\":\"morphToMany\",\"configurable\":false},\"folder\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"plugin::upload.folder\",\"inversedBy\":\"files\",\"private\":true},\"folderPath\":{\"type\":\"string\",\"minLength\":1,\"required\":true,\"private\":true,\"searchable\":false}},\"kind\":\"collectionType\"},\"modelName\":\"file\"},\"plugin::upload.folder\":{\"collectionName\":\"upload_folders\",\"info\":{\"singularName\":\"folder\",\"pluralName\":\"folders\",\"displayName\":\"Folder\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"minLength\":1,\"required\":true},\"pathId\":{\"type\":\"integer\",\"unique\":true,\"required\":true},\"parent\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"plugin::upload.folder\",\"inversedBy\":\"children\"},\"children\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::upload.folder\",\"mappedBy\":\"parent\"},\"files\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::upload.file\",\"mappedBy\":\"folder\"},\"path\":{\"type\":\"string\",\"minLength\":1,\"required\":true},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::upload.folder\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"upload_folders\"}}},\"indexes\":[{\"name\":\"upload_folders_path_id_index\",\"columns\":[\"path_id\"],\"type\":\"unique\"},{\"name\":\"upload_folders_path_index\",\"columns\":[\"path\"],\"type\":\"unique\"}],\"plugin\":\"upload\",\"globalId\":\"UploadFolder\",\"uid\":\"plugin::upload.folder\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"upload_folders\",\"info\":{\"singularName\":\"folder\",\"pluralName\":\"folders\",\"displayName\":\"Folder\"},\"options\":{},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"minLength\":1,\"required\":true},\"pathId\":{\"type\":\"integer\",\"unique\":true,\"required\":true},\"parent\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"plugin::upload.folder\",\"inversedBy\":\"children\"},\"children\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::upload.folder\",\"mappedBy\":\"parent\"},\"files\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::upload.file\",\"mappedBy\":\"folder\"},\"path\":{\"type\":\"string\",\"minLength\":1,\"required\":true}},\"kind\":\"collectionType\"},\"modelName\":\"folder\"},\"plugin::i18n.locale\":{\"info\":{\"singularName\":\"locale\",\"pluralName\":\"locales\",\"collectionName\":\"locales\",\"displayName\":\"Locale\",\"description\":\"\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"min\":1,\"max\":50,\"configurable\":false},\"code\":{\"type\":\"string\",\"unique\":true,\"configurable\":false},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::i18n.locale\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"i18n_locale\"}}},\"plugin\":\"i18n\",\"collectionName\":\"i18n_locale\",\"globalId\":\"I18NLocale\",\"uid\":\"plugin::i18n.locale\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"i18n_locale\",\"info\":{\"singularName\":\"locale\",\"pluralName\":\"locales\",\"collectionName\":\"locales\",\"displayName\":\"Locale\",\"description\":\"\"},\"options\":{},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"min\":1,\"max\":50,\"configurable\":false},\"code\":{\"type\":\"string\",\"unique\":true,\"configurable\":false}},\"kind\":\"collectionType\"},\"modelName\":\"locale\"},\"plugin::content-releases.release\":{\"collectionName\":\"strapi_releases\",\"info\":{\"singularName\":\"release\",\"pluralName\":\"releases\",\"displayName\":\"Release\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"required\":true},\"releasedAt\":{\"type\":\"datetime\"},\"scheduledAt\":{\"type\":\"datetime\"},\"timezone\":{\"type\":\"string\"},\"status\":{\"type\":\"enumeration\",\"enum\":[\"ready\",\"blocked\",\"failed\",\"done\",\"empty\"],\"required\":true},\"actions\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::content-releases.release-action\",\"mappedBy\":\"release\"},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::content-releases.release\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"strapi_releases\"}}},\"plugin\":\"content-releases\",\"globalId\":\"ContentReleasesRelease\",\"uid\":\"plugin::content-releases.release\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"strapi_releases\",\"info\":{\"singularName\":\"release\",\"pluralName\":\"releases\",\"displayName\":\"Release\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"required\":true},\"releasedAt\":{\"type\":\"datetime\"},\"scheduledAt\":{\"type\":\"datetime\"},\"timezone\":{\"type\":\"string\"},\"status\":{\"type\":\"enumeration\",\"enum\":[\"ready\",\"blocked\",\"failed\",\"done\",\"empty\"],\"required\":true},\"actions\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::content-releases.release-action\",\"mappedBy\":\"release\"}},\"kind\":\"collectionType\"},\"modelName\":\"release\"},\"plugin::content-releases.release-action\":{\"collectionName\":\"strapi_release_actions\",\"info\":{\"singularName\":\"release-action\",\"pluralName\":\"release-actions\",\"displayName\":\"Release Action\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"type\":{\"type\":\"enumeration\",\"enum\":[\"publish\",\"unpublish\"],\"required\":true},\"contentType\":{\"type\":\"string\",\"required\":true},\"entryDocumentId\":{\"type\":\"string\"},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"release\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"plugin::content-releases.release\",\"inversedBy\":\"actions\"},\"isEntryValid\":{\"type\":\"boolean\"},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::content-releases.release-action\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"strapi_release_actions\"}}},\"plugin\":\"content-releases\",\"globalId\":\"ContentReleasesReleaseAction\",\"uid\":\"plugin::content-releases.release-action\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"strapi_release_actions\",\"info\":{\"singularName\":\"release-action\",\"pluralName\":\"release-actions\",\"displayName\":\"Release Action\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"type\":{\"type\":\"enumeration\",\"enum\":[\"publish\",\"unpublish\"],\"required\":true},\"contentType\":{\"type\":\"string\",\"required\":true},\"entryDocumentId\":{\"type\":\"string\"},\"locale\":{\"type\":\"string\"},\"release\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"plugin::content-releases.release\",\"inversedBy\":\"actions\"},\"isEntryValid\":{\"type\":\"boolean\"}},\"kind\":\"collectionType\"},\"modelName\":\"release-action\"},\"plugin::review-workflows.workflow\":{\"collectionName\":\"strapi_workflows\",\"info\":{\"name\":\"Workflow\",\"description\":\"\",\"singularName\":\"workflow\",\"pluralName\":\"workflows\",\"displayName\":\"Workflow\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"required\":true,\"unique\":true},\"stages\":{\"type\":\"relation\",\"target\":\"plugin::review-workflows.workflow-stage\",\"relation\":\"oneToMany\",\"mappedBy\":\"workflow\"},\"stageRequiredToPublish\":{\"type\":\"relation\",\"target\":\"plugin::review-workflows.workflow-stage\",\"relation\":\"oneToOne\",\"required\":false},\"contentTypes\":{\"type\":\"json\",\"required\":true,\"default\":\"[]\"},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::review-workflows.workflow\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"strapi_workflows\"}}},\"plugin\":\"review-workflows\",\"globalId\":\"ReviewWorkflowsWorkflow\",\"uid\":\"plugin::review-workflows.workflow\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"strapi_workflows\",\"info\":{\"name\":\"Workflow\",\"description\":\"\",\"singularName\":\"workflow\",\"pluralName\":\"workflows\",\"displayName\":\"Workflow\"},\"options\":{},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"required\":true,\"unique\":true},\"stages\":{\"type\":\"relation\",\"target\":\"plugin::review-workflows.workflow-stage\",\"relation\":\"oneToMany\",\"mappedBy\":\"workflow\"},\"stageRequiredToPublish\":{\"type\":\"relation\",\"target\":\"plugin::review-workflows.workflow-stage\",\"relation\":\"oneToOne\",\"required\":false},\"contentTypes\":{\"type\":\"json\",\"required\":true,\"default\":\"[]\"}},\"kind\":\"collectionType\"},\"modelName\":\"workflow\"},\"plugin::review-workflows.workflow-stage\":{\"collectionName\":\"strapi_workflows_stages\",\"info\":{\"name\":\"Workflow Stage\",\"description\":\"\",\"singularName\":\"workflow-stage\",\"pluralName\":\"workflow-stages\",\"displayName\":\"Stages\"},\"options\":{\"version\":\"1.1.0\",\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"configurable\":false},\"color\":{\"type\":\"string\",\"configurable\":false,\"default\":\"#4945FF\"},\"workflow\":{\"type\":\"relation\",\"target\":\"plugin::review-workflows.workflow\",\"relation\":\"manyToOne\",\"inversedBy\":\"stages\",\"configurable\":false},\"permissions\":{\"type\":\"relation\",\"target\":\"admin::permission\",\"relation\":\"manyToMany\",\"configurable\":false},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::review-workflows.workflow-stage\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"strapi_workflows_stages\"}}},\"plugin\":\"review-workflows\",\"globalId\":\"ReviewWorkflowsWorkflowStage\",\"uid\":\"plugin::review-workflows.workflow-stage\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"strapi_workflows_stages\",\"info\":{\"name\":\"Workflow Stage\",\"description\":\"\",\"singularName\":\"workflow-stage\",\"pluralName\":\"workflow-stages\",\"displayName\":\"Stages\"},\"options\":{\"version\":\"1.1.0\"},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"configurable\":false},\"color\":{\"type\":\"string\",\"configurable\":false,\"default\":\"#4945FF\"},\"workflow\":{\"type\":\"relation\",\"target\":\"plugin::review-workflows.workflow\",\"relation\":\"manyToOne\",\"inversedBy\":\"stages\",\"configurable\":false},\"permissions\":{\"type\":\"relation\",\"target\":\"admin::permission\",\"relation\":\"manyToMany\",\"configurable\":false}},\"kind\":\"collectionType\"},\"modelName\":\"workflow-stage\"},\"plugin::users-permissions.permission\":{\"collectionName\":\"up_permissions\",\"info\":{\"name\":\"permission\",\"description\":\"\",\"singularName\":\"permission\",\"pluralName\":\"permissions\",\"displayName\":\"Permission\"},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"action\":{\"type\":\"string\",\"required\":true,\"configurable\":false},\"role\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"plugin::users-permissions.role\",\"inversedBy\":\"permissions\",\"configurable\":false},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::users-permissions.permission\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"up_permissions\"}}},\"plugin\":\"users-permissions\",\"globalId\":\"UsersPermissionsPermission\",\"uid\":\"plugin::users-permissions.permission\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"up_permissions\",\"info\":{\"name\":\"permission\",\"description\":\"\",\"singularName\":\"permission\",\"pluralName\":\"permissions\",\"displayName\":\"Permission\"},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"action\":{\"type\":\"string\",\"required\":true,\"configurable\":false},\"role\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"plugin::users-permissions.role\",\"inversedBy\":\"permissions\",\"configurable\":false}},\"kind\":\"collectionType\"},\"modelName\":\"permission\",\"options\":{\"draftAndPublish\":false}},\"plugin::users-permissions.role\":{\"collectionName\":\"up_roles\",\"info\":{\"name\":\"role\",\"description\":\"\",\"singularName\":\"role\",\"pluralName\":\"roles\",\"displayName\":\"Role\"},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"minLength\":3,\"required\":true,\"configurable\":false},\"description\":{\"type\":\"string\",\"configurable\":false},\"type\":{\"type\":\"string\",\"unique\":true,\"configurable\":false},\"permissions\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::users-permissions.permission\",\"mappedBy\":\"role\",\"configurable\":false},\"users\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::users-permissions.user\",\"mappedBy\":\"role\",\"configurable\":false},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::users-permissions.role\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"up_roles\"}}},\"plugin\":\"users-permissions\",\"globalId\":\"UsersPermissionsRole\",\"uid\":\"plugin::users-permissions.role\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"up_roles\",\"info\":{\"name\":\"role\",\"description\":\"\",\"singularName\":\"role\",\"pluralName\":\"roles\",\"displayName\":\"Role\"},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"minLength\":3,\"required\":true,\"configurable\":false},\"description\":{\"type\":\"string\",\"configurable\":false},\"type\":{\"type\":\"string\",\"unique\":true,\"configurable\":false},\"permissions\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::users-permissions.permission\",\"mappedBy\":\"role\",\"configurable\":false},\"users\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::users-permissions.user\",\"mappedBy\":\"role\",\"configurable\":false}},\"kind\":\"collectionType\"},\"modelName\":\"role\",\"options\":{\"draftAndPublish\":false}},\"plugin::users-permissions.user\":{\"collectionName\":\"up_users\",\"info\":{\"name\":\"user\",\"description\":\"\",\"singularName\":\"user\",\"pluralName\":\"users\",\"displayName\":\"User\"},\"options\":{\"timestamps\":true,\"draftAndPublish\":false},\"attributes\":{\"username\":{\"type\":\"string\",\"minLength\":3,\"unique\":true,\"configurable\":false,\"required\":true},\"email\":{\"type\":\"email\",\"minLength\":6,\"configurable\":false,\"required\":true},\"provider\":{\"type\":\"string\",\"configurable\":false},\"password\":{\"type\":\"password\",\"minLength\":6,\"configurable\":false,\"private\":true,\"searchable\":false},\"resetPasswordToken\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"confirmationToken\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"confirmed\":{\"type\":\"boolean\",\"default\":false,\"configurable\":false},\"blocked\":{\"type\":\"boolean\",\"default\":false,\"configurable\":false},\"role\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"plugin::users-permissions.role\",\"inversedBy\":\"users\",\"configurable\":false},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"plugin::users-permissions.user\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"up_users\"}}},\"config\":{\"attributes\":{\"resetPasswordToken\":{\"hidden\":true},\"confirmationToken\":{\"hidden\":true},\"provider\":{\"hidden\":true}}},\"plugin\":\"users-permissions\",\"globalId\":\"UsersPermissionsUser\",\"uid\":\"plugin::users-permissions.user\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"up_users\",\"info\":{\"name\":\"user\",\"description\":\"\",\"singularName\":\"user\",\"pluralName\":\"users\",\"displayName\":\"User\"},\"options\":{\"timestamps\":true},\"attributes\":{\"username\":{\"type\":\"string\",\"minLength\":3,\"unique\":true,\"configurable\":false,\"required\":true},\"email\":{\"type\":\"email\",\"minLength\":6,\"configurable\":false,\"required\":true},\"provider\":{\"type\":\"string\",\"configurable\":false},\"password\":{\"type\":\"password\",\"minLength\":6,\"configurable\":false,\"private\":true,\"searchable\":false},\"resetPasswordToken\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"confirmationToken\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"confirmed\":{\"type\":\"boolean\",\"default\":false,\"configurable\":false},\"blocked\":{\"type\":\"boolean\",\"default\":false,\"configurable\":false},\"role\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"plugin::users-permissions.role\",\"inversedBy\":\"users\",\"configurable\":false}},\"kind\":\"collectionType\"},\"modelName\":\"user\"},\"api::about.about\":{\"kind\":\"singleType\",\"collectionName\":\"abouts\",\"info\":{\"singularName\":\"about\",\"pluralName\":\"abouts\",\"displayName\":\"About\",\"description\":\"Write about yourself and the content you create\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{},\"attributes\":{\"title\":{\"type\":\"string\"},\"blocks\":{\"type\":\"dynamiczone\",\"components\":[\"shared.media\",\"shared.quote\",\"shared.rich-text\",\"shared.slider\"]},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"api::about.about\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"abouts\"}}},\"apiName\":\"about\",\"globalId\":\"About\",\"uid\":\"api::about.about\",\"modelType\":\"contentType\",\"__schema__\":{\"collectionName\":\"abouts\",\"info\":{\"singularName\":\"about\",\"pluralName\":\"abouts\",\"displayName\":\"About\",\"description\":\"Write about yourself and the content you create\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{},\"attributes\":{\"title\":{\"type\":\"string\"},\"blocks\":{\"type\":\"dynamiczone\",\"components\":[\"shared.media\",\"shared.quote\",\"shared.rich-text\",\"shared.slider\"]}},\"kind\":\"singleType\"},\"modelName\":\"about\",\"actions\":{},\"lifecycles\":{}},\"api::article.article\":{\"kind\":\"collectionType\",\"collectionName\":\"articles\",\"info\":{\"singularName\":\"article\",\"pluralName\":\"articles\",\"displayName\":\"Article\",\"description\":\"Create your blog content\"},\"options\":{\"draftAndPublish\":true},\"pluginOptions\":{},\"attributes\":{\"title\":{\"type\":\"string\"},\"description\":{\"type\":\"text\",\"maxLength\":80},\"slug\":{\"type\":\"uid\",\"targetField\":\"title\"},\"cover\":{\"type\":\"media\",\"multiple\":false,\"required\":false,\"allowedTypes\":[\"images\",\"files\",\"videos\"]},\"author\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"api::author.author\",\"inversedBy\":\"articles\"},\"category\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"api::category.category\",\"inversedBy\":\"articles\"},\"blocks\":{\"type\":\"dynamiczone\",\"components\":[\"shared.media\",\"shared.quote\",\"shared.rich-text\",\"shared.slider\"]},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"api::article.article\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"articles\"}}},\"apiName\":\"article\",\"globalId\":\"Article\",\"uid\":\"api::article.article\",\"modelType\":\"contentType\",\"__schema__\":{\"collectionName\":\"articles\",\"info\":{\"singularName\":\"article\",\"pluralName\":\"articles\",\"displayName\":\"Article\",\"description\":\"Create your blog content\"},\"options\":{\"draftAndPublish\":true},\"pluginOptions\":{},\"attributes\":{\"title\":{\"type\":\"string\"},\"description\":{\"type\":\"text\",\"maxLength\":80},\"slug\":{\"type\":\"uid\",\"targetField\":\"title\"},\"cover\":{\"type\":\"media\",\"multiple\":false,\"required\":false,\"allowedTypes\":[\"images\",\"files\",\"videos\"]},\"author\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"api::author.author\",\"inversedBy\":\"articles\"},\"category\":{\"type\":\"relation\",\"relation\":\"manyToOne\",\"target\":\"api::category.category\",\"inversedBy\":\"articles\"},\"blocks\":{\"type\":\"dynamiczone\",\"components\":[\"shared.media\",\"shared.quote\",\"shared.rich-text\",\"shared.slider\"]}},\"kind\":\"collectionType\"},\"modelName\":\"article\",\"actions\":{},\"lifecycles\":{}},\"api::author.author\":{\"kind\":\"collectionType\",\"collectionName\":\"authors\",\"info\":{\"singularName\":\"author\",\"pluralName\":\"authors\",\"displayName\":\"Author\",\"description\":\"Create authors for your content\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{},\"attributes\":{\"name\":{\"type\":\"string\"},\"avatar\":{\"type\":\"media\",\"multiple\":false,\"required\":false,\"allowedTypes\":[\"images\",\"files\",\"videos\"]},\"email\":{\"type\":\"string\"},\"articles\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"api::article.article\",\"mappedBy\":\"author\"},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"api::author.author\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"authors\"}}},\"apiName\":\"author\",\"globalId\":\"Author\",\"uid\":\"api::author.author\",\"modelType\":\"contentType\",\"__schema__\":{\"collectionName\":\"authors\",\"info\":{\"singularName\":\"author\",\"pluralName\":\"authors\",\"displayName\":\"Author\",\"description\":\"Create authors for your content\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{},\"attributes\":{\"name\":{\"type\":\"string\"},\"avatar\":{\"type\":\"media\",\"multiple\":false,\"required\":false,\"allowedTypes\":[\"images\",\"files\",\"videos\"]},\"email\":{\"type\":\"string\"},\"articles\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"api::article.article\",\"mappedBy\":\"author\"}},\"kind\":\"collectionType\"},\"modelName\":\"author\",\"actions\":{},\"lifecycles\":{}},\"api::category.category\":{\"kind\":\"collectionType\",\"collectionName\":\"categories\",\"info\":{\"singularName\":\"category\",\"pluralName\":\"categories\",\"displayName\":\"Category\",\"description\":\"Organize your content into categories\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{},\"attributes\":{\"name\":{\"type\":\"string\"},\"slug\":{\"type\":\"uid\"},\"articles\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"api::article.article\",\"mappedBy\":\"category\"},\"description\":{\"type\":\"text\"},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"api::category.category\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"categories\"}}},\"apiName\":\"category\",\"globalId\":\"Category\",\"uid\":\"api::category.category\",\"modelType\":\"contentType\",\"__schema__\":{\"collectionName\":\"categories\",\"info\":{\"singularName\":\"category\",\"pluralName\":\"categories\",\"displayName\":\"Category\",\"description\":\"Organize your content into categories\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{},\"attributes\":{\"name\":{\"type\":\"string\"},\"slug\":{\"type\":\"uid\"},\"articles\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"api::article.article\",\"mappedBy\":\"category\"},\"description\":{\"type\":\"text\"}},\"kind\":\"collectionType\"},\"modelName\":\"category\",\"actions\":{},\"lifecycles\":{}},\"api::global.global\":{\"kind\":\"singleType\",\"collectionName\":\"globals\",\"info\":{\"singularName\":\"global\",\"pluralName\":\"globals\",\"displayName\":\"Global\",\"description\":\"Define global settings\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{},\"attributes\":{\"siteName\":{\"type\":\"string\",\"required\":true},\"favicon\":{\"type\":\"media\",\"multiple\":false,\"required\":false,\"allowedTypes\":[\"images\",\"files\",\"videos\"]},\"siteDescription\":{\"type\":\"text\",\"required\":true},\"defaultSeo\":{\"type\":\"component\",\"repeatable\":false,\"component\":\"shared.seo\"},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"api::global.global\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"globals\"}}},\"apiName\":\"global\",\"globalId\":\"Global\",\"uid\":\"api::global.global\",\"modelType\":\"contentType\",\"__schema__\":{\"collectionName\":\"globals\",\"info\":{\"singularName\":\"global\",\"pluralName\":\"globals\",\"displayName\":\"Global\",\"description\":\"Define global settings\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{},\"attributes\":{\"siteName\":{\"type\":\"string\",\"required\":true},\"favicon\":{\"type\":\"media\",\"multiple\":false,\"required\":false,\"allowedTypes\":[\"images\",\"files\",\"videos\"]},\"siteDescription\":{\"type\":\"text\",\"required\":true},\"defaultSeo\":{\"type\":\"component\",\"repeatable\":false,\"component\":\"shared.seo\"}},\"kind\":\"singleType\"},\"modelName\":\"global\",\"actions\":{},\"lifecycles\":{}},\"admin::permission\":{\"collectionName\":\"admin_permissions\",\"info\":{\"name\":\"Permission\",\"description\":\"\",\"singularName\":\"permission\",\"pluralName\":\"permissions\",\"displayName\":\"Permission\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"action\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true},\"actionParameters\":{\"type\":\"json\",\"configurable\":false,\"required\":false,\"default\":{}},\"subject\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":false},\"properties\":{\"type\":\"json\",\"configurable\":false,\"required\":false,\"default\":{}},\"conditions\":{\"type\":\"json\",\"configurable\":false,\"required\":false,\"default\":[]},\"role\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"manyToOne\",\"inversedBy\":\"permissions\",\"target\":\"admin::role\",\"required\":false},\"apiToken\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"manyToOne\",\"inversedBy\":\"adminPermissions\",\"target\":\"admin::api-token\",\"required\":false},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"admin::permission\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"admin_permissions\"}}},\"plugin\":\"admin\",\"globalId\":\"AdminPermission\",\"uid\":\"admin::permission\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"admin_permissions\",\"info\":{\"name\":\"Permission\",\"description\":\"\",\"singularName\":\"permission\",\"pluralName\":\"permissions\",\"displayName\":\"Permission\"},\"options\":{},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"action\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true},\"actionParameters\":{\"type\":\"json\",\"configurable\":false,\"required\":false,\"default\":{}},\"subject\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":false},\"properties\":{\"type\":\"json\",\"configurable\":false,\"required\":false,\"default\":{}},\"conditions\":{\"type\":\"json\",\"configurable\":false,\"required\":false,\"default\":[]},\"role\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"manyToOne\",\"inversedBy\":\"permissions\",\"target\":\"admin::role\",\"required\":false},\"apiToken\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"manyToOne\",\"inversedBy\":\"adminPermissions\",\"target\":\"admin::api-token\",\"required\":false}},\"kind\":\"collectionType\"},\"modelName\":\"permission\"},\"admin::user\":{\"collectionName\":\"admin_users\",\"info\":{\"name\":\"User\",\"description\":\"\",\"singularName\":\"user\",\"pluralName\":\"users\",\"displayName\":\"User\"},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"firstname\":{\"type\":\"string\",\"unique\":false,\"minLength\":1,\"configurable\":false,\"required\":false},\"lastname\":{\"type\":\"string\",\"unique\":false,\"minLength\":1,\"configurable\":false,\"required\":false},\"username\":{\"type\":\"string\",\"unique\":false,\"configurable\":false,\"required\":false},\"email\":{\"type\":\"email\",\"minLength\":6,\"configurable\":false,\"required\":true,\"unique\":true,\"private\":true},\"password\":{\"type\":\"password\",\"minLength\":6,\"configurable\":false,\"required\":false,\"private\":true,\"searchable\":false},\"resetPasswordToken\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"registrationToken\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"isActive\":{\"type\":\"boolean\",\"default\":false,\"configurable\":false,\"private\":true},\"roles\":{\"configurable\":false,\"private\":true,\"type\":\"relation\",\"relation\":\"manyToMany\",\"inversedBy\":\"users\",\"target\":\"admin::role\",\"collectionName\":\"strapi_users_roles\"},\"apiTokens\":{\"configurable\":false,\"private\":true,\"type\":\"relation\",\"relation\":\"oneToMany\",\"mappedBy\":\"adminUserOwner\",\"target\":\"admin::api-token\"},\"blocked\":{\"type\":\"boolean\",\"default\":false,\"configurable\":false,\"private\":true},\"preferedLanguage\":{\"type\":\"string\",\"configurable\":false,\"required\":false,\"searchable\":false},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"admin::user\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"admin_users\"}}},\"config\":{\"attributes\":{\"resetPasswordToken\":{\"hidden\":true},\"registrationToken\":{\"hidden\":true}}},\"plugin\":\"admin\",\"globalId\":\"AdminUser\",\"uid\":\"admin::user\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"admin_users\",\"info\":{\"name\":\"User\",\"description\":\"\",\"singularName\":\"user\",\"pluralName\":\"users\",\"displayName\":\"User\"},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"firstname\":{\"type\":\"string\",\"unique\":false,\"minLength\":1,\"configurable\":false,\"required\":false},\"lastname\":{\"type\":\"string\",\"unique\":false,\"minLength\":1,\"configurable\":false,\"required\":false},\"username\":{\"type\":\"string\",\"unique\":false,\"configurable\":false,\"required\":false},\"email\":{\"type\":\"email\",\"minLength\":6,\"configurable\":false,\"required\":true,\"unique\":true,\"private\":true},\"password\":{\"type\":\"password\",\"minLength\":6,\"configurable\":false,\"required\":false,\"private\":true,\"searchable\":false},\"resetPasswordToken\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"registrationToken\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"isActive\":{\"type\":\"boolean\",\"default\":false,\"configurable\":false,\"private\":true},\"roles\":{\"configurable\":false,\"private\":true,\"type\":\"relation\",\"relation\":\"manyToMany\",\"inversedBy\":\"users\",\"target\":\"admin::role\",\"collectionName\":\"strapi_users_roles\"},\"apiTokens\":{\"configurable\":false,\"private\":true,\"type\":\"relation\",\"relation\":\"oneToMany\",\"mappedBy\":\"adminUserOwner\",\"target\":\"admin::api-token\"},\"blocked\":{\"type\":\"boolean\",\"default\":false,\"configurable\":false,\"private\":true},\"preferedLanguage\":{\"type\":\"string\",\"configurable\":false,\"required\":false,\"searchable\":false}},\"kind\":\"collectionType\"},\"modelName\":\"user\",\"options\":{\"draftAndPublish\":false}},\"admin::role\":{\"collectionName\":\"admin_roles\",\"info\":{\"name\":\"Role\",\"description\":\"\",\"singularName\":\"role\",\"pluralName\":\"roles\",\"displayName\":\"Role\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"minLength\":1,\"unique\":true,\"configurable\":false,\"required\":true},\"code\":{\"type\":\"string\",\"minLength\":1,\"unique\":true,\"configurable\":false,\"required\":true},\"description\":{\"type\":\"string\",\"configurable\":false},\"users\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"manyToMany\",\"mappedBy\":\"roles\",\"target\":\"admin::user\"},\"permissions\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"oneToMany\",\"mappedBy\":\"role\",\"target\":\"admin::permission\"},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"admin::role\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"admin_roles\"}}},\"plugin\":\"admin\",\"globalId\":\"AdminRole\",\"uid\":\"admin::role\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"admin_roles\",\"info\":{\"name\":\"Role\",\"description\":\"\",\"singularName\":\"role\",\"pluralName\":\"roles\",\"displayName\":\"Role\"},\"options\":{},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"minLength\":1,\"unique\":true,\"configurable\":false,\"required\":true},\"code\":{\"type\":\"string\",\"minLength\":1,\"unique\":true,\"configurable\":false,\"required\":true},\"description\":{\"type\":\"string\",\"configurable\":false},\"users\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"manyToMany\",\"mappedBy\":\"roles\",\"target\":\"admin::user\"},\"permissions\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"oneToMany\",\"mappedBy\":\"role\",\"target\":\"admin::permission\"}},\"kind\":\"collectionType\"},\"modelName\":\"role\"},\"admin::api-token\":{\"collectionName\":\"strapi_api_tokens\",\"info\":{\"name\":\"Api Token\",\"singularName\":\"api-token\",\"pluralName\":\"api-tokens\",\"displayName\":\"Api Token\",\"description\":\"\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true,\"unique\":true},\"description\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":false,\"default\":\"\"},\"kind\":{\"type\":\"enumeration\",\"enum\":[\"content-api\",\"admin\"],\"configurable\":false,\"required\":true,\"default\":\"content-api\"},\"type\":{\"type\":\"enumeration\",\"enum\":[\"read-only\",\"full-access\",\"custom\"],\"configurable\":false,\"required\":false,\"default\":\"read-only\"},\"accessKey\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true,\"searchable\":false},\"encryptedKey\":{\"type\":\"text\",\"minLength\":1,\"configurable\":false,\"required\":false,\"searchable\":false},\"lastUsedAt\":{\"type\":\"datetime\",\"configurable\":false,\"required\":false},\"permissions\":{\"type\":\"relation\",\"target\":\"admin::api-token-permission\",\"relation\":\"oneToMany\",\"mappedBy\":\"token\",\"configurable\":false,\"required\":false},\"adminPermissions\":{\"type\":\"relation\",\"target\":\"admin::permission\",\"relation\":\"oneToMany\",\"mappedBy\":\"apiToken\",\"configurable\":false,\"required\":false},\"adminUserOwner\":{\"type\":\"relation\",\"target\":\"admin::user\",\"relation\":\"manyToOne\",\"inversedBy\":\"apiTokens\",\"configurable\":false,\"required\":false},\"expiresAt\":{\"type\":\"datetime\",\"configurable\":false,\"required\":false},\"lifespan\":{\"type\":\"biginteger\",\"configurable\":false,\"required\":false},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"admin::api-token\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"strapi_api_tokens\"}}},\"plugin\":\"admin\",\"globalId\":\"AdminApiToken\",\"uid\":\"admin::api-token\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"strapi_api_tokens\",\"info\":{\"name\":\"Api Token\",\"singularName\":\"api-token\",\"pluralName\":\"api-tokens\",\"displayName\":\"Api Token\",\"description\":\"\"},\"options\":{},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true,\"unique\":true},\"description\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":false,\"default\":\"\"},\"kind\":{\"type\":\"enumeration\",\"enum\":[\"content-api\",\"admin\"],\"configurable\":false,\"required\":true,\"default\":\"content-api\"},\"type\":{\"type\":\"enumeration\",\"enum\":[\"read-only\",\"full-access\",\"custom\"],\"configurable\":false,\"required\":false,\"default\":\"read-only\"},\"accessKey\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true,\"searchable\":false},\"encryptedKey\":{\"type\":\"text\",\"minLength\":1,\"configurable\":false,\"required\":false,\"searchable\":false},\"lastUsedAt\":{\"type\":\"datetime\",\"configurable\":false,\"required\":false},\"permissions\":{\"type\":\"relation\",\"target\":\"admin::api-token-permission\",\"relation\":\"oneToMany\",\"mappedBy\":\"token\",\"configurable\":false,\"required\":false},\"adminPermissions\":{\"type\":\"relation\",\"target\":\"admin::permission\",\"relation\":\"oneToMany\",\"mappedBy\":\"apiToken\",\"configurable\":false,\"required\":false},\"adminUserOwner\":{\"type\":\"relation\",\"target\":\"admin::user\",\"relation\":\"manyToOne\",\"inversedBy\":\"apiTokens\",\"configurable\":false,\"required\":false},\"expiresAt\":{\"type\":\"datetime\",\"configurable\":false,\"required\":false},\"lifespan\":{\"type\":\"biginteger\",\"configurable\":false,\"required\":false}},\"kind\":\"collectionType\"},\"modelName\":\"api-token\"},\"admin::api-token-permission\":{\"collectionName\":\"strapi_api_token_permissions\",\"info\":{\"name\":\"API Token Permission\",\"description\":\"\",\"singularName\":\"api-token-permission\",\"pluralName\":\"api-token-permissions\",\"displayName\":\"API Token Permission\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"action\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true},\"token\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"manyToOne\",\"inversedBy\":\"permissions\",\"target\":\"admin::api-token\"},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"admin::api-token-permission\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"strapi_api_token_permissions\"}}},\"plugin\":\"admin\",\"globalId\":\"AdminApiTokenPermission\",\"uid\":\"admin::api-token-permission\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"strapi_api_token_permissions\",\"info\":{\"name\":\"API Token Permission\",\"description\":\"\",\"singularName\":\"api-token-permission\",\"pluralName\":\"api-token-permissions\",\"displayName\":\"API Token Permission\"},\"options\":{},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"action\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true},\"token\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"manyToOne\",\"inversedBy\":\"permissions\",\"target\":\"admin::api-token\"}},\"kind\":\"collectionType\"},\"modelName\":\"api-token-permission\"},\"admin::transfer-token\":{\"collectionName\":\"strapi_transfer_tokens\",\"info\":{\"name\":\"Transfer Token\",\"singularName\":\"transfer-token\",\"pluralName\":\"transfer-tokens\",\"displayName\":\"Transfer Token\",\"description\":\"\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true,\"unique\":true},\"description\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":false,\"default\":\"\"},\"accessKey\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true},\"lastUsedAt\":{\"type\":\"datetime\",\"configurable\":false,\"required\":false},\"permissions\":{\"type\":\"relation\",\"target\":\"admin::transfer-token-permission\",\"relation\":\"oneToMany\",\"mappedBy\":\"token\",\"configurable\":false,\"required\":false},\"expiresAt\":{\"type\":\"datetime\",\"configurable\":false,\"required\":false},\"lifespan\":{\"type\":\"biginteger\",\"configurable\":false,\"required\":false},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"admin::transfer-token\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"strapi_transfer_tokens\"}}},\"plugin\":\"admin\",\"globalId\":\"AdminTransferToken\",\"uid\":\"admin::transfer-token\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"strapi_transfer_tokens\",\"info\":{\"name\":\"Transfer Token\",\"singularName\":\"transfer-token\",\"pluralName\":\"transfer-tokens\",\"displayName\":\"Transfer Token\",\"description\":\"\"},\"options\":{},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"name\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true,\"unique\":true},\"description\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":false,\"default\":\"\"},\"accessKey\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true},\"lastUsedAt\":{\"type\":\"datetime\",\"configurable\":false,\"required\":false},\"permissions\":{\"type\":\"relation\",\"target\":\"admin::transfer-token-permission\",\"relation\":\"oneToMany\",\"mappedBy\":\"token\",\"configurable\":false,\"required\":false},\"expiresAt\":{\"type\":\"datetime\",\"configurable\":false,\"required\":false},\"lifespan\":{\"type\":\"biginteger\",\"configurable\":false,\"required\":false}},\"kind\":\"collectionType\"},\"modelName\":\"transfer-token\"},\"admin::transfer-token-permission\":{\"collectionName\":\"strapi_transfer_token_permissions\",\"info\":{\"name\":\"Transfer Token Permission\",\"description\":\"\",\"singularName\":\"transfer-token-permission\",\"pluralName\":\"transfer-token-permissions\",\"displayName\":\"Transfer Token Permission\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"action\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true},\"token\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"manyToOne\",\"inversedBy\":\"permissions\",\"target\":\"admin::transfer-token\"},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"admin::transfer-token-permission\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"strapi_transfer_token_permissions\"}}},\"plugin\":\"admin\",\"globalId\":\"AdminTransferTokenPermission\",\"uid\":\"admin::transfer-token-permission\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"strapi_transfer_token_permissions\",\"info\":{\"name\":\"Transfer Token Permission\",\"description\":\"\",\"singularName\":\"transfer-token-permission\",\"pluralName\":\"transfer-token-permissions\",\"displayName\":\"Transfer Token Permission\"},\"options\":{},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false}},\"attributes\":{\"action\":{\"type\":\"string\",\"minLength\":1,\"configurable\":false,\"required\":true},\"token\":{\"configurable\":false,\"type\":\"relation\",\"relation\":\"manyToOne\",\"inversedBy\":\"permissions\",\"target\":\"admin::transfer-token\"}},\"kind\":\"collectionType\"},\"modelName\":\"transfer-token-permission\"},\"admin::session\":{\"collectionName\":\"strapi_sessions\",\"info\":{\"name\":\"Session\",\"description\":\"Session Manager storage\",\"singularName\":\"session\",\"pluralName\":\"sessions\",\"displayName\":\"Session\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false},\"i18n\":{\"localized\":false}},\"attributes\":{\"userId\":{\"type\":\"string\",\"required\":true,\"configurable\":false,\"private\":true,\"searchable\":false},\"sessionId\":{\"type\":\"string\",\"unique\":true,\"required\":true,\"configurable\":false,\"private\":true,\"searchable\":false},\"childId\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"deviceId\":{\"type\":\"string\",\"required\":true,\"configurable\":false,\"private\":true,\"searchable\":false},\"origin\":{\"type\":\"string\",\"required\":true,\"configurable\":false,\"private\":true,\"searchable\":false},\"expiresAt\":{\"type\":\"datetime\",\"required\":true,\"configurable\":false,\"private\":true,\"searchable\":false},\"absoluteExpiresAt\":{\"type\":\"datetime\",\"configurable\":false,\"private\":true,\"searchable\":false},\"status\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"type\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"createdAt\":{\"type\":\"datetime\"},\"updatedAt\":{\"type\":\"datetime\"},\"publishedAt\":{\"type\":\"datetime\",\"configurable\":false,\"writable\":true,\"visible\":true},\"createdBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"updatedBy\":{\"type\":\"relation\",\"relation\":\"oneToOne\",\"target\":\"admin::user\",\"configurable\":false,\"writable\":false,\"visible\":false,\"useJoinTable\":false,\"private\":true},\"locale\":{\"writable\":true,\"private\":true,\"configurable\":false,\"visible\":false,\"type\":\"string\"},\"localizations\":{\"type\":\"relation\",\"relation\":\"oneToMany\",\"target\":\"admin::session\",\"writable\":false,\"private\":true,\"configurable\":false,\"visible\":false,\"unstable_virtual\":true,\"joinColumn\":{\"name\":\"document_id\",\"referencedColumn\":\"document_id\",\"referencedTable\":\"strapi_sessions\"}}},\"plugin\":\"admin\",\"globalId\":\"AdminSession\",\"uid\":\"admin::session\",\"modelType\":\"contentType\",\"kind\":\"collectionType\",\"__schema__\":{\"collectionName\":\"strapi_sessions\",\"info\":{\"name\":\"Session\",\"description\":\"Session Manager storage\",\"singularName\":\"session\",\"pluralName\":\"sessions\",\"displayName\":\"Session\"},\"options\":{\"draftAndPublish\":false},\"pluginOptions\":{\"content-manager\":{\"visible\":false},\"content-type-builder\":{\"visible\":false},\"i18n\":{\"localized\":false}},\"attributes\":{\"userId\":{\"type\":\"string\",\"required\":true,\"configurable\":false,\"private\":true,\"searchable\":false},\"sessionId\":{\"type\":\"string\",\"unique\":true,\"required\":true,\"configurable\":false,\"private\":true,\"searchable\":false},\"childId\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"deviceId\":{\"type\":\"string\",\"required\":true,\"configurable\":false,\"private\":true,\"searchable\":false},\"origin\":{\"type\":\"string\",\"required\":true,\"configurable\":false,\"private\":true,\"searchable\":false},\"expiresAt\":{\"type\":\"datetime\",\"required\":true,\"configurable\":false,\"private\":true,\"searchable\":false},\"absoluteExpiresAt\":{\"type\":\"datetime\",\"configurable\":false,\"private\":true,\"searchable\":false},\"status\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false},\"type\":{\"type\":\"string\",\"configurable\":false,\"private\":true,\"searchable\":false}},\"kind\":\"collectionType\"},\"modelName\":\"session\"}}','object',NULL,NULL),(3,'plugin_content_manager_configuration_components::shared.slider','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"documentId\",\"defaultSortBy\":\"documentId\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":false,\"sortable\":false}},\"files\":{\"edit\":{\"label\":\"files\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"files\",\"searchable\":false,\"sortable\":false}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"files\"],\"edit\":[[{\"name\":\"files\",\"size\":6}]]},\"uid\":\"shared.slider\",\"isComponent\":true}','object',NULL,NULL),(4,'plugin_content_manager_configuration_components::shared.quote','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"title\",\"defaultSortBy\":\"title\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":false,\"sortable\":false}},\"title\":{\"edit\":{\"label\":\"title\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"title\",\"searchable\":true,\"sortable\":true}},\"body\":{\"edit\":{\"label\":\"body\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"body\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"title\",\"body\"],\"edit\":[[{\"name\":\"title\",\"size\":6},{\"name\":\"body\",\"size\":6}]]},\"uid\":\"shared.quote\",\"isComponent\":true}','object',NULL,NULL),(5,'plugin_content_manager_configuration_components::shared.seo','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"metaTitle\",\"defaultSortBy\":\"metaTitle\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":false,\"sortable\":false}},\"metaTitle\":{\"edit\":{\"label\":\"metaTitle\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"metaTitle\",\"searchable\":true,\"sortable\":true}},\"metaDescription\":{\"edit\":{\"label\":\"metaDescription\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"metaDescription\",\"searchable\":true,\"sortable\":true}},\"shareImage\":{\"edit\":{\"label\":\"shareImage\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"shareImage\",\"searchable\":false,\"sortable\":false}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"metaTitle\",\"metaDescription\",\"shareImage\"],\"edit\":[[{\"name\":\"metaTitle\",\"size\":6},{\"name\":\"metaDescription\",\"size\":6}],[{\"name\":\"shareImage\",\"size\":6}]]},\"uid\":\"shared.seo\",\"isComponent\":true}','object',NULL,NULL),(6,'plugin_content_manager_configuration_components::shared.rich-text','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"documentId\",\"defaultSortBy\":\"documentId\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":false,\"sortable\":false}},\"body\":{\"edit\":{\"label\":\"body\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"body\",\"searchable\":false,\"sortable\":false}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\"],\"edit\":[[{\"name\":\"body\",\"size\":12}]]},\"uid\":\"shared.rich-text\",\"isComponent\":true}','object',NULL,NULL),(7,'plugin_content_manager_configuration_components::shared.media','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"documentId\",\"defaultSortBy\":\"documentId\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":false,\"sortable\":false}},\"file\":{\"edit\":{\"label\":\"file\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"file\",\"searchable\":false,\"sortable\":false}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"file\"],\"edit\":[[{\"name\":\"file\",\"size\":6}]]},\"uid\":\"shared.media\",\"isComponent\":true}','object',NULL,NULL),(8,'plugin_content_manager_configuration_content_types::plugin::upload.folder','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"pathId\":{\"edit\":{\"label\":\"pathId\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"pathId\",\"searchable\":true,\"sortable\":true}},\"parent\":{\"edit\":{\"label\":\"parent\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"parent\",\"searchable\":true,\"sortable\":true}},\"children\":{\"edit\":{\"label\":\"children\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"children\",\"searchable\":false,\"sortable\":false}},\"files\":{\"edit\":{\"label\":\"files\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"files\",\"searchable\":false,\"sortable\":false}},\"path\":{\"edit\":{\"label\":\"path\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"path\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"pathId\",\"parent\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"pathId\",\"size\":4}],[{\"name\":\"parent\",\"size\":6},{\"name\":\"children\",\"size\":6}],[{\"name\":\"files\",\"size\":6},{\"name\":\"path\",\"size\":6}]]},\"uid\":\"plugin::upload.folder\"}','object',NULL,NULL),(9,'plugin_content_manager_configuration_content_types::plugin::upload.file','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"alternativeText\":{\"edit\":{\"label\":\"alternativeText\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"alternativeText\",\"searchable\":true,\"sortable\":true}},\"caption\":{\"edit\":{\"label\":\"caption\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"caption\",\"searchable\":true,\"sortable\":true}},\"focalPoint\":{\"edit\":{\"label\":\"focalPoint\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"focalPoint\",\"searchable\":false,\"sortable\":false}},\"width\":{\"edit\":{\"label\":\"width\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"width\",\"searchable\":true,\"sortable\":true}},\"height\":{\"edit\":{\"label\":\"height\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"height\",\"searchable\":true,\"sortable\":true}},\"formats\":{\"edit\":{\"label\":\"formats\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"formats\",\"searchable\":false,\"sortable\":false}},\"hash\":{\"edit\":{\"label\":\"hash\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"hash\",\"searchable\":true,\"sortable\":true}},\"ext\":{\"edit\":{\"label\":\"ext\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"ext\",\"searchable\":true,\"sortable\":true}},\"mime\":{\"edit\":{\"label\":\"mime\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"mime\",\"searchable\":true,\"sortable\":true}},\"size\":{\"edit\":{\"label\":\"size\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"size\",\"searchable\":true,\"sortable\":true}},\"url\":{\"edit\":{\"label\":\"url\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"url\",\"searchable\":true,\"sortable\":true}},\"previewUrl\":{\"edit\":{\"label\":\"previewUrl\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"previewUrl\",\"searchable\":true,\"sortable\":true}},\"provider\":{\"edit\":{\"label\":\"provider\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"provider\",\"searchable\":true,\"sortable\":true}},\"provider_metadata\":{\"edit\":{\"label\":\"provider_metadata\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"provider_metadata\",\"searchable\":false,\"sortable\":false}},\"folder\":{\"edit\":{\"label\":\"folder\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"folder\",\"searchable\":true,\"sortable\":true}},\"folderPath\":{\"edit\":{\"label\":\"folderPath\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"folderPath\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"alternativeText\",\"caption\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"alternativeText\",\"size\":6}],[{\"name\":\"caption\",\"size\":6}],[{\"name\":\"focalPoint\",\"size\":12}],[{\"name\":\"width\",\"size\":4},{\"name\":\"height\",\"size\":4}],[{\"name\":\"formats\",\"size\":12}],[{\"name\":\"hash\",\"size\":6},{\"name\":\"ext\",\"size\":6}],[{\"name\":\"mime\",\"size\":6},{\"name\":\"size\",\"size\":4}],[{\"name\":\"url\",\"size\":6},{\"name\":\"previewUrl\",\"size\":6}],[{\"name\":\"provider\",\"size\":6}],[{\"name\":\"provider_metadata\",\"size\":12}],[{\"name\":\"folder\",\"size\":6},{\"name\":\"folderPath\",\"size\":6}]]},\"uid\":\"plugin::upload.file\"}','object',NULL,NULL),(10,'plugin_content_manager_configuration_content_types::plugin::content-releases.release','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"releasedAt\":{\"edit\":{\"label\":\"releasedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"releasedAt\",\"searchable\":true,\"sortable\":true}},\"scheduledAt\":{\"edit\":{\"label\":\"scheduledAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"scheduledAt\",\"searchable\":true,\"sortable\":true}},\"timezone\":{\"edit\":{\"label\":\"timezone\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"timezone\",\"searchable\":true,\"sortable\":true}},\"status\":{\"edit\":{\"label\":\"status\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"status\",\"searchable\":true,\"sortable\":true}},\"actions\":{\"edit\":{\"label\":\"actions\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"contentType\"},\"list\":{\"label\":\"actions\",\"searchable\":false,\"sortable\":false}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"releasedAt\",\"scheduledAt\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"releasedAt\",\"size\":6}],[{\"name\":\"scheduledAt\",\"size\":6},{\"name\":\"timezone\",\"size\":6}],[{\"name\":\"status\",\"size\":6},{\"name\":\"actions\",\"size\":6}]]},\"uid\":\"plugin::content-releases.release\"}','object',NULL,NULL),(11,'plugin_content_manager_configuration_content_types::plugin::content-releases.release-action','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"contentType\",\"defaultSortBy\":\"contentType\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"type\":{\"edit\":{\"label\":\"type\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"type\",\"searchable\":true,\"sortable\":true}},\"contentType\":{\"edit\":{\"label\":\"contentType\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"contentType\",\"searchable\":true,\"sortable\":true}},\"entryDocumentId\":{\"edit\":{\"label\":\"entryDocumentId\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"entryDocumentId\",\"searchable\":true,\"sortable\":true}},\"release\":{\"edit\":{\"label\":\"release\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"release\",\"searchable\":true,\"sortable\":true}},\"isEntryValid\":{\"edit\":{\"label\":\"isEntryValid\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"isEntryValid\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"type\",\"contentType\",\"entryDocumentId\"],\"edit\":[[{\"name\":\"type\",\"size\":6},{\"name\":\"contentType\",\"size\":6}],[{\"name\":\"entryDocumentId\",\"size\":6},{\"name\":\"release\",\"size\":6}],[{\"name\":\"isEntryValid\",\"size\":4}]]},\"uid\":\"plugin::content-releases.release-action\"}','object',NULL,NULL),(12,'plugin_content_manager_configuration_content_types::plugin::i18n.locale','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"code\":{\"edit\":{\"label\":\"code\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"code\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"code\",\"createdAt\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"code\",\"size\":6}]]},\"uid\":\"plugin::i18n.locale\"}','object',NULL,NULL),(13,'plugin_content_manager_configuration_content_types::plugin::review-workflows.workflow','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"stages\":{\"edit\":{\"label\":\"stages\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"stages\",\"searchable\":false,\"sortable\":false}},\"stageRequiredToPublish\":{\"edit\":{\"label\":\"stageRequiredToPublish\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"stageRequiredToPublish\",\"searchable\":true,\"sortable\":true}},\"contentTypes\":{\"edit\":{\"label\":\"contentTypes\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"contentTypes\",\"searchable\":false,\"sortable\":false}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"stages\",\"stageRequiredToPublish\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"stages\",\"size\":6}],[{\"name\":\"stageRequiredToPublish\",\"size\":6}],[{\"name\":\"contentTypes\",\"size\":12}]]},\"uid\":\"plugin::review-workflows.workflow\"}','object',NULL,NULL),(14,'plugin_content_manager_configuration_content_types::plugin::review-workflows.workflow-stage','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"color\":{\"edit\":{\"label\":\"color\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"color\",\"searchable\":true,\"sortable\":true}},\"workflow\":{\"edit\":{\"label\":\"workflow\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"workflow\",\"searchable\":true,\"sortable\":true}},\"permissions\":{\"edit\":{\"label\":\"permissions\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"action\"},\"list\":{\"label\":\"permissions\",\"searchable\":false,\"sortable\":false}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"color\",\"workflow\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"color\",\"size\":6}],[{\"name\":\"workflow\",\"size\":6},{\"name\":\"permissions\",\"size\":6}]]},\"uid\":\"plugin::review-workflows.workflow-stage\"}','object',NULL,NULL),(15,'plugin_content_manager_configuration_content_types::plugin::users-permissions.permission','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"action\",\"defaultSortBy\":\"action\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"action\":{\"edit\":{\"label\":\"action\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"action\",\"searchable\":true,\"sortable\":true}},\"role\":{\"edit\":{\"label\":\"role\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"role\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"action\",\"role\",\"createdAt\"],\"edit\":[[{\"name\":\"action\",\"size\":6},{\"name\":\"role\",\"size\":6}]]},\"uid\":\"plugin::users-permissions.permission\"}','object',NULL,NULL),(16,'plugin_content_manager_configuration_content_types::plugin::users-permissions.role','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"description\":{\"edit\":{\"label\":\"description\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"description\",\"searchable\":true,\"sortable\":true}},\"type\":{\"edit\":{\"label\":\"type\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"type\",\"searchable\":true,\"sortable\":true}},\"permissions\":{\"edit\":{\"label\":\"permissions\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"action\"},\"list\":{\"label\":\"permissions\",\"searchable\":false,\"sortable\":false}},\"users\":{\"edit\":{\"label\":\"users\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"username\"},\"list\":{\"label\":\"users\",\"searchable\":false,\"sortable\":false}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"description\",\"type\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"description\",\"size\":6}],[{\"name\":\"type\",\"size\":6},{\"name\":\"permissions\",\"size\":6}],[{\"name\":\"users\",\"size\":6}]]},\"uid\":\"plugin::users-permissions.role\"}','object',NULL,NULL),(17,'plugin_content_manager_configuration_content_types::plugin::users-permissions.user','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"username\",\"defaultSortBy\":\"username\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"username\":{\"edit\":{\"label\":\"username\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"username\",\"searchable\":true,\"sortable\":true}},\"email\":{\"edit\":{\"label\":\"email\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"email\",\"searchable\":true,\"sortable\":true}},\"provider\":{\"edit\":{\"label\":\"provider\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"provider\",\"searchable\":true,\"sortable\":true}},\"password\":{\"edit\":{\"label\":\"password\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"password\",\"searchable\":true,\"sortable\":true}},\"resetPasswordToken\":{\"edit\":{\"label\":\"resetPasswordToken\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"resetPasswordToken\",\"searchable\":true,\"sortable\":true}},\"confirmationToken\":{\"edit\":{\"label\":\"confirmationToken\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"confirmationToken\",\"searchable\":true,\"sortable\":true}},\"confirmed\":{\"edit\":{\"label\":\"confirmed\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"confirmed\",\"searchable\":true,\"sortable\":true}},\"blocked\":{\"edit\":{\"label\":\"blocked\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"blocked\",\"searchable\":true,\"sortable\":true}},\"role\":{\"edit\":{\"label\":\"role\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"role\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"username\",\"email\",\"confirmed\"],\"edit\":[[{\"name\":\"username\",\"size\":6},{\"name\":\"email\",\"size\":6}],[{\"name\":\"password\",\"size\":6},{\"name\":\"confirmed\",\"size\":4}],[{\"name\":\"blocked\",\"size\":4},{\"name\":\"role\",\"size\":6}]]},\"uid\":\"plugin::users-permissions.user\"}','object',NULL,NULL),(18,'plugin_content_manager_configuration_content_types::api::about.about','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"title\",\"defaultSortBy\":\"title\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"title\":{\"edit\":{\"label\":\"title\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"title\",\"searchable\":true,\"sortable\":true}},\"blocks\":{\"edit\":{\"label\":\"blocks\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"blocks\",\"searchable\":false,\"sortable\":false}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"title\",\"createdAt\",\"updatedAt\"],\"edit\":[[{\"name\":\"title\",\"size\":6}],[{\"name\":\"blocks\",\"size\":12}]]},\"uid\":\"api::about.about\"}','object',NULL,NULL),(19,'plugin_content_manager_configuration_content_types::api::article.article','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"title\",\"defaultSortBy\":\"title\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"title\":{\"edit\":{\"label\":\"title\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"title\",\"searchable\":true,\"sortable\":true}},\"description\":{\"edit\":{\"label\":\"description\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"description\",\"searchable\":true,\"sortable\":true}},\"slug\":{\"edit\":{\"label\":\"slug\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"slug\",\"searchable\":true,\"sortable\":true}},\"cover\":{\"edit\":{\"label\":\"cover\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"cover\",\"searchable\":false,\"sortable\":false}},\"author\":{\"edit\":{\"label\":\"author\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"author\",\"searchable\":true,\"sortable\":true}},\"category\":{\"edit\":{\"label\":\"category\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"category\",\"searchable\":true,\"sortable\":true}},\"blocks\":{\"edit\":{\"label\":\"blocks\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"blocks\",\"searchable\":false,\"sortable\":false}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"title\",\"description\",\"slug\"],\"edit\":[[{\"name\":\"title\",\"size\":6},{\"name\":\"description\",\"size\":6}],[{\"name\":\"slug\",\"size\":6},{\"name\":\"cover\",\"size\":6}],[{\"name\":\"author\",\"size\":6},{\"name\":\"category\",\"size\":6}],[{\"name\":\"blocks\",\"size\":12}]]},\"uid\":\"api::article.article\"}','object',NULL,NULL),(20,'plugin_content_manager_configuration_content_types::api::author.author','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"avatar\":{\"edit\":{\"label\":\"avatar\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"avatar\",\"searchable\":false,\"sortable\":false}},\"email\":{\"edit\":{\"label\":\"email\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"email\",\"searchable\":true,\"sortable\":true}},\"articles\":{\"edit\":{\"label\":\"articles\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"title\"},\"list\":{\"label\":\"articles\",\"searchable\":false,\"sortable\":false}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"avatar\",\"email\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"avatar\",\"size\":6}],[{\"name\":\"email\",\"size\":6},{\"name\":\"articles\",\"size\":6}]]},\"uid\":\"api::author.author\"}','object',NULL,NULL),(21,'plugin_content_manager_configuration_content_types::api::category.category','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"slug\":{\"edit\":{\"label\":\"slug\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"slug\",\"searchable\":true,\"sortable\":true}},\"articles\":{\"edit\":{\"label\":\"articles\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"title\"},\"list\":{\"label\":\"articles\",\"searchable\":false,\"sortable\":false}},\"description\":{\"edit\":{\"label\":\"description\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"description\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"slug\",\"articles\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"slug\",\"size\":6}],[{\"name\":\"articles\",\"size\":6},{\"name\":\"description\",\"size\":6}]]},\"uid\":\"api::category.category\"}','object',NULL,NULL),(22,'plugin_content_manager_configuration_content_types::api::global.global','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"siteName\",\"defaultSortBy\":\"siteName\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"siteName\":{\"edit\":{\"label\":\"siteName\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"siteName\",\"searchable\":true,\"sortable\":true}},\"favicon\":{\"edit\":{\"label\":\"favicon\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"favicon\",\"searchable\":false,\"sortable\":false}},\"siteDescription\":{\"edit\":{\"label\":\"siteDescription\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"siteDescription\",\"searchable\":true,\"sortable\":true}},\"defaultSeo\":{\"edit\":{\"label\":\"defaultSeo\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"defaultSeo\",\"searchable\":false,\"sortable\":false}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"siteName\",\"favicon\",\"siteDescription\"],\"edit\":[[{\"name\":\"siteName\",\"size\":6},{\"name\":\"favicon\",\"size\":6}],[{\"name\":\"siteDescription\",\"size\":6}],[{\"name\":\"defaultSeo\",\"size\":12}]]},\"uid\":\"api::global.global\"}','object',NULL,NULL),(23,'plugin_content_manager_configuration_content_types::admin::permission','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"action\",\"defaultSortBy\":\"action\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"action\":{\"edit\":{\"label\":\"action\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"action\",\"searchable\":true,\"sortable\":true}},\"actionParameters\":{\"edit\":{\"label\":\"actionParameters\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"actionParameters\",\"searchable\":false,\"sortable\":false}},\"subject\":{\"edit\":{\"label\":\"subject\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"subject\",\"searchable\":true,\"sortable\":true}},\"properties\":{\"edit\":{\"label\":\"properties\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"properties\",\"searchable\":false,\"sortable\":false}},\"conditions\":{\"edit\":{\"label\":\"conditions\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"conditions\",\"searchable\":false,\"sortable\":false}},\"role\":{\"edit\":{\"label\":\"role\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"role\",\"searchable\":true,\"sortable\":true}},\"apiToken\":{\"edit\":{\"label\":\"apiToken\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"apiToken\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"action\",\"subject\",\"role\"],\"edit\":[[{\"name\":\"action\",\"size\":6}],[{\"name\":\"actionParameters\",\"size\":12}],[{\"name\":\"subject\",\"size\":6}],[{\"name\":\"properties\",\"size\":12}],[{\"name\":\"conditions\",\"size\":12}],[{\"name\":\"role\",\"size\":6},{\"name\":\"apiToken\",\"size\":6}]]},\"uid\":\"admin::permission\"}','object',NULL,NULL),(24,'plugin_content_manager_configuration_content_types::admin::user','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"firstname\",\"defaultSortBy\":\"firstname\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"firstname\":{\"edit\":{\"label\":\"firstname\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"firstname\",\"searchable\":true,\"sortable\":true}},\"lastname\":{\"edit\":{\"label\":\"lastname\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"lastname\",\"searchable\":true,\"sortable\":true}},\"username\":{\"edit\":{\"label\":\"username\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"username\",\"searchable\":true,\"sortable\":true}},\"email\":{\"edit\":{\"label\":\"email\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"email\",\"searchable\":true,\"sortable\":true}},\"password\":{\"edit\":{\"label\":\"password\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"password\",\"searchable\":true,\"sortable\":true}},\"resetPasswordToken\":{\"edit\":{\"label\":\"resetPasswordToken\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"resetPasswordToken\",\"searchable\":true,\"sortable\":true}},\"registrationToken\":{\"edit\":{\"label\":\"registrationToken\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"registrationToken\",\"searchable\":true,\"sortable\":true}},\"isActive\":{\"edit\":{\"label\":\"isActive\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"isActive\",\"searchable\":true,\"sortable\":true}},\"roles\":{\"edit\":{\"label\":\"roles\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"roles\",\"searchable\":false,\"sortable\":false}},\"apiTokens\":{\"edit\":{\"label\":\"apiTokens\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"apiTokens\",\"searchable\":false,\"sortable\":false}},\"blocked\":{\"edit\":{\"label\":\"blocked\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"blocked\",\"searchable\":true,\"sortable\":true}},\"preferedLanguage\":{\"edit\":{\"label\":\"preferedLanguage\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"preferedLanguage\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"firstname\",\"lastname\",\"username\"],\"edit\":[[{\"name\":\"firstname\",\"size\":6},{\"name\":\"lastname\",\"size\":6}],[{\"name\":\"username\",\"size\":6},{\"name\":\"email\",\"size\":6}],[{\"name\":\"password\",\"size\":6},{\"name\":\"isActive\",\"size\":4}],[{\"name\":\"roles\",\"size\":6},{\"name\":\"apiTokens\",\"size\":6}],[{\"name\":\"blocked\",\"size\":4},{\"name\":\"preferedLanguage\",\"size\":6}]]},\"uid\":\"admin::user\"}','object',NULL,NULL),(25,'plugin_content_manager_configuration_content_types::admin::role','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"code\":{\"edit\":{\"label\":\"code\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"code\",\"searchable\":true,\"sortable\":true}},\"description\":{\"edit\":{\"label\":\"description\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"description\",\"searchable\":true,\"sortable\":true}},\"users\":{\"edit\":{\"label\":\"users\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"users\",\"searchable\":false,\"sortable\":false}},\"permissions\":{\"edit\":{\"label\":\"permissions\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"action\"},\"list\":{\"label\":\"permissions\",\"searchable\":false,\"sortable\":false}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"code\",\"description\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"code\",\"size\":6}],[{\"name\":\"description\",\"size\":6},{\"name\":\"users\",\"size\":6}],[{\"name\":\"permissions\",\"size\":6}]]},\"uid\":\"admin::role\"}','object',NULL,NULL),(26,'plugin_content_manager_configuration_content_types::admin::api-token','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"description\":{\"edit\":{\"label\":\"description\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"description\",\"searchable\":true,\"sortable\":true}},\"kind\":{\"edit\":{\"label\":\"kind\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"kind\",\"searchable\":true,\"sortable\":true}},\"type\":{\"edit\":{\"label\":\"type\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"type\",\"searchable\":true,\"sortable\":true}},\"accessKey\":{\"edit\":{\"label\":\"accessKey\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"accessKey\",\"searchable\":true,\"sortable\":true}},\"encryptedKey\":{\"edit\":{\"label\":\"encryptedKey\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"encryptedKey\",\"searchable\":true,\"sortable\":true}},\"lastUsedAt\":{\"edit\":{\"label\":\"lastUsedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"lastUsedAt\",\"searchable\":true,\"sortable\":true}},\"permissions\":{\"edit\":{\"label\":\"permissions\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"action\"},\"list\":{\"label\":\"permissions\",\"searchable\":false,\"sortable\":false}},\"adminPermissions\":{\"edit\":{\"label\":\"adminPermissions\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"action\"},\"list\":{\"label\":\"adminPermissions\",\"searchable\":false,\"sortable\":false}},\"adminUserOwner\":{\"edit\":{\"label\":\"adminUserOwner\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"adminUserOwner\",\"searchable\":true,\"sortable\":true}},\"expiresAt\":{\"edit\":{\"label\":\"expiresAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"expiresAt\",\"searchable\":true,\"sortable\":true}},\"lifespan\":{\"edit\":{\"label\":\"lifespan\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"lifespan\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"description\",\"kind\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"description\",\"size\":6}],[{\"name\":\"kind\",\"size\":6},{\"name\":\"type\",\"size\":6}],[{\"name\":\"accessKey\",\"size\":6},{\"name\":\"encryptedKey\",\"size\":6}],[{\"name\":\"lastUsedAt\",\"size\":6},{\"name\":\"permissions\",\"size\":6}],[{\"name\":\"adminPermissions\",\"size\":6},{\"name\":\"adminUserOwner\",\"size\":6}],[{\"name\":\"expiresAt\",\"size\":6},{\"name\":\"lifespan\",\"size\":4}]]},\"uid\":\"admin::api-token\"}','object',NULL,NULL),(27,'plugin_content_manager_configuration_content_types::admin::transfer-token','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"name\",\"defaultSortBy\":\"name\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"name\":{\"edit\":{\"label\":\"name\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"name\",\"searchable\":true,\"sortable\":true}},\"description\":{\"edit\":{\"label\":\"description\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"description\",\"searchable\":true,\"sortable\":true}},\"accessKey\":{\"edit\":{\"label\":\"accessKey\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"accessKey\",\"searchable\":true,\"sortable\":true}},\"lastUsedAt\":{\"edit\":{\"label\":\"lastUsedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"lastUsedAt\",\"searchable\":true,\"sortable\":true}},\"permissions\":{\"edit\":{\"label\":\"permissions\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"action\"},\"list\":{\"label\":\"permissions\",\"searchable\":false,\"sortable\":false}},\"expiresAt\":{\"edit\":{\"label\":\"expiresAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"expiresAt\",\"searchable\":true,\"sortable\":true}},\"lifespan\":{\"edit\":{\"label\":\"lifespan\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"lifespan\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"name\",\"description\",\"accessKey\"],\"edit\":[[{\"name\":\"name\",\"size\":6},{\"name\":\"description\",\"size\":6}],[{\"name\":\"accessKey\",\"size\":6},{\"name\":\"lastUsedAt\",\"size\":6}],[{\"name\":\"permissions\",\"size\":6},{\"name\":\"expiresAt\",\"size\":6}],[{\"name\":\"lifespan\",\"size\":4}]]},\"uid\":\"admin::transfer-token\"}','object',NULL,NULL),(28,'plugin_content_manager_configuration_content_types::admin::transfer-token-permission','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"action\",\"defaultSortBy\":\"action\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"action\":{\"edit\":{\"label\":\"action\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"action\",\"searchable\":true,\"sortable\":true}},\"token\":{\"edit\":{\"label\":\"token\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"token\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"action\",\"token\",\"createdAt\"],\"edit\":[[{\"name\":\"action\",\"size\":6},{\"name\":\"token\",\"size\":6}]]},\"uid\":\"admin::transfer-token-permission\"}','object',NULL,NULL),(29,'plugin_content_manager_configuration_content_types::admin::session','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"userId\",\"defaultSortBy\":\"userId\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"userId\":{\"edit\":{\"label\":\"userId\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"userId\",\"searchable\":true,\"sortable\":true}},\"sessionId\":{\"edit\":{\"label\":\"sessionId\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"sessionId\",\"searchable\":true,\"sortable\":true}},\"childId\":{\"edit\":{\"label\":\"childId\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"childId\",\"searchable\":true,\"sortable\":true}},\"deviceId\":{\"edit\":{\"label\":\"deviceId\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"deviceId\",\"searchable\":true,\"sortable\":true}},\"origin\":{\"edit\":{\"label\":\"origin\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"origin\",\"searchable\":true,\"sortable\":true}},\"expiresAt\":{\"edit\":{\"label\":\"expiresAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"expiresAt\",\"searchable\":true,\"sortable\":true}},\"absoluteExpiresAt\":{\"edit\":{\"label\":\"absoluteExpiresAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"absoluteExpiresAt\",\"searchable\":true,\"sortable\":true}},\"status\":{\"edit\":{\"label\":\"status\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"status\",\"searchable\":true,\"sortable\":true}},\"type\":{\"edit\":{\"label\":\"type\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"type\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"userId\",\"sessionId\",\"childId\"],\"edit\":[[{\"name\":\"userId\",\"size\":6},{\"name\":\"sessionId\",\"size\":6}],[{\"name\":\"childId\",\"size\":6},{\"name\":\"deviceId\",\"size\":6}],[{\"name\":\"origin\",\"size\":6},{\"name\":\"expiresAt\",\"size\":6}],[{\"name\":\"absoluteExpiresAt\",\"size\":6},{\"name\":\"status\",\"size\":6}],[{\"name\":\"type\",\"size\":6}]]},\"uid\":\"admin::session\"}','object',NULL,NULL),(30,'plugin_content_manager_configuration_content_types::admin::api-token-permission','{\"settings\":{\"bulkable\":true,\"filterable\":true,\"searchable\":true,\"pageSize\":10,\"relationOpenMode\":\"modal\",\"mainField\":\"action\",\"defaultSortBy\":\"action\",\"defaultSortOrder\":\"ASC\"},\"metadatas\":{\"id\":{\"edit\":{},\"list\":{\"label\":\"id\",\"searchable\":true,\"sortable\":true}},\"action\":{\"edit\":{\"label\":\"action\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true},\"list\":{\"label\":\"action\",\"searchable\":true,\"sortable\":true}},\"token\":{\"edit\":{\"label\":\"token\",\"description\":\"\",\"placeholder\":\"\",\"visible\":true,\"editable\":true,\"mainField\":\"name\"},\"list\":{\"label\":\"token\",\"searchable\":true,\"sortable\":true}},\"createdAt\":{\"edit\":{\"label\":\"createdAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"createdAt\",\"searchable\":true,\"sortable\":true}},\"updatedAt\":{\"edit\":{\"label\":\"updatedAt\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true},\"list\":{\"label\":\"updatedAt\",\"searchable\":true,\"sortable\":true}},\"createdBy\":{\"edit\":{\"label\":\"createdBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"createdBy\",\"searchable\":true,\"sortable\":true}},\"updatedBy\":{\"edit\":{\"label\":\"updatedBy\",\"description\":\"\",\"placeholder\":\"\",\"visible\":false,\"editable\":true,\"mainField\":\"firstname\"},\"list\":{\"label\":\"updatedBy\",\"searchable\":true,\"sortable\":true}},\"documentId\":{\"edit\":{},\"list\":{\"label\":\"documentId\",\"searchable\":true,\"sortable\":true}}},\"layouts\":{\"list\":[\"id\",\"action\",\"token\",\"createdAt\"],\"edit\":[[{\"name\":\"action\",\"size\":6},{\"name\":\"token\",\"size\":6}]]},\"uid\":\"admin::api-token-permission\"}','object',NULL,NULL),(31,'plugin_upload_settings','{\"sizeOptimization\":true,\"responsiveDimensions\":true,\"autoOrientation\":false,\"aiMetadata\":true}','object',NULL,NULL),(32,'plugin_upload_view_configuration','{\"pageSize\":10,\"sort\":\"createdAt:DESC\"}','object',NULL,NULL),(33,'plugin_upload_metrics','{\"weeklySchedule\":\"58 11 21 * * 2\",\"lastWeeklyUpdate\":1782223918903}','object',NULL,NULL),(34,'plugin_i18n_default_locale','\"en\"','string',NULL,NULL),(35,'plugin_users-permissions_grant','{\"email\":{\"icon\":\"envelope\",\"enabled\":true},\"discord\":{\"icon\":\"discord\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callbackUrl\":\"api/auth/discord/callback\",\"scope\":[\"identify\",\"email\"]},\"facebook\":{\"icon\":\"facebook-square\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callbackUrl\":\"api/auth/facebook/callback\",\"scope\":[\"email\"]},\"google\":{\"icon\":\"google\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callbackUrl\":\"api/auth/google/callback\",\"scope\":[\"email\"]},\"github\":{\"icon\":\"github\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callbackUrl\":\"api/auth/github/callback\",\"scope\":[\"user\",\"user:email\"]},\"microsoft\":{\"icon\":\"windows\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callbackUrl\":\"api/auth/microsoft/callback\",\"scope\":[\"user.read\"]},\"twitter\":{\"icon\":\"twitter\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callbackUrl\":\"api/auth/twitter/callback\"},\"instagram\":{\"icon\":\"instagram\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callbackUrl\":\"api/auth/instagram/callback\",\"scope\":[\"user_profile\"]},\"vk\":{\"icon\":\"vk\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callbackUrl\":\"api/auth/vk/callback\",\"scope\":[\"email\"]},\"twitch\":{\"icon\":\"twitch\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callbackUrl\":\"api/auth/twitch/callback\",\"scope\":[\"user:read:email\"]},\"linkedin\":{\"icon\":\"linkedin\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callbackUrl\":\"api/auth/linkedin/callback\",\"scope\":[\"r_liteprofile\",\"r_emailaddress\"]},\"cognito\":{\"icon\":\"aws\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"subdomain\":\"my.subdomain.com\",\"callback\":\"api/auth/cognito/callback\",\"scope\":[\"email\",\"openid\",\"profile\"]},\"reddit\":{\"icon\":\"reddit\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callback\":\"api/auth/reddit/callback\",\"scope\":[\"identity\"]},\"auth0\":{\"icon\":\"\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"subdomain\":\"my-tenant.eu\",\"callback\":\"api/auth/auth0/callback\",\"scope\":[\"openid\",\"email\",\"profile\"]},\"cas\":{\"icon\":\"book\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callback\":\"api/auth/cas/callback\",\"scope\":[\"openid email\"],\"subdomain\":\"my.subdomain.com/cas\"},\"patreon\":{\"icon\":\"\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"callback\":\"api/auth/patreon/callback\",\"scope\":[\"identity\",\"identity[email]\"]},\"keycloak\":{\"icon\":\"\",\"enabled\":false,\"key\":\"\",\"secret\":\"\",\"subdomain\":\"myKeycloakProvider.com/realms/myrealm\",\"callback\":\"api/auth/keycloak/callback\",\"scope\":[\"openid\",\"email\",\"profile\"]}}','object',NULL,NULL),(36,'plugin_users-permissions_email','{\"reset_password\":{\"display\":\"Email.template.reset_password\",\"icon\":\"sync\",\"options\":{\"from\":{\"name\":\"Administration Panel\",\"email\":\"no-reply@strapi.io\"},\"response_email\":\"\",\"object\":\"Reset password\",\"message\":\"<p>We heard that you lost your password. Sorry about that!</p>\\n\\n<p>But don’t worry! You can use the following link to reset your password:</p>\\n<p><%= URL %>?code=<%= TOKEN %></p>\\n\\n<p>Thanks.</p>\"}},\"email_confirmation\":{\"display\":\"Email.template.email_confirmation\",\"icon\":\"check-square\",\"options\":{\"from\":{\"name\":\"Administration Panel\",\"email\":\"no-reply@strapi.io\"},\"response_email\":\"\",\"object\":\"Account confirmation\",\"message\":\"<p>Thank you for registering!</p>\\n\\n<p>You have to confirm your email address. Please click on the link below.</p>\\n\\n<p><%= URL %>?confirmation=<%= CODE %></p>\\n\\n<p>Thanks.</p>\"}}}','object',NULL,NULL),(37,'plugin_users-permissions_advanced','{\"unique_email\":true,\"allow_register\":true,\"email_confirmation\":false,\"email_reset_password\":null,\"email_confirmation_redirection\":null,\"default_role\":\"authenticated\"}','object',NULL,NULL),(38,'core_admin_auth','{\"providers\":{\"autoRegister\":false,\"defaultRole\":null,\"ssoLockedRoles\":null}}','object',NULL,NULL),(39,'type_setup_initHasRun','true','boolean','development',NULL);
+/*!40000 ALTER TABLE `strapi_core_store_settings` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_database_schema`
+--
+
+DROP TABLE IF EXISTS `strapi_database_schema`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_database_schema` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `schema` json DEFAULT NULL,
+  `time` datetime DEFAULT NULL,
+  `hash` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_database_schema`
+--
+
+LOCK TABLES `strapi_database_schema` WRITE;
+/*!40000 ALTER TABLE `strapi_database_schema` DISABLE KEYS */;
+INSERT INTO `strapi_database_schema` VALUES (1,'{\"tables\": [{\"name\": \"files\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"alternative_text\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"caption\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"focal_point\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"width\", \"type\": \"integer\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"height\", \"type\": \"integer\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"formats\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"hash\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"ext\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"mime\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [10, 2], \"name\": \"size\", \"type\": \"decimal\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"url\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"preview_url\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"provider\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"provider_metadata\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"folder_path\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"upload_files_folder_path_index\", \"type\": null, \"columns\": [\"folder_path\"]}, {\"name\": \"upload_files_created_at_index\", \"type\": null, \"columns\": [\"created_at\"]}, {\"name\": \"upload_files_updated_at_index\", \"type\": null, \"columns\": [\"updated_at\"]}, {\"name\": \"upload_files_name_index\", \"type\": null, \"columns\": [\"name\"]}, {\"name\": \"upload_files_size_index\", \"type\": null, \"columns\": [\"size\"]}, {\"name\": \"upload_files_ext_index\", \"type\": null, \"columns\": [\"ext\"]}, {\"name\": \"files_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"files_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"files_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"files_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"files_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"upload_folders\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"path_id\", \"type\": \"integer\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"path\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"upload_folders_path_id_index\", \"type\": \"unique\", \"columns\": [\"path_id\"]}, {\"name\": \"upload_folders_path_index\", \"type\": \"unique\", \"columns\": [\"path\"]}, {\"name\": \"upload_folders_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"upload_folders_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"upload_folders_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"upload_folders_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"upload_folders_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"i18n_locale\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"code\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"i18n_locale_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"i18n_locale_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"i18n_locale_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"i18n_locale_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"i18n_locale_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_releases\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"released_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"scheduled_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"timezone\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"status\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_releases_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"strapi_releases_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"strapi_releases_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"strapi_releases_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_releases_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_release_actions\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"content_type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"entry_document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"is_entry_valid\", \"type\": \"boolean\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_release_actions_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"strapi_release_actions_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"strapi_release_actions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"strapi_release_actions_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_release_actions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_workflows\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"content_types\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_workflows_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"strapi_workflows_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"strapi_workflows_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"strapi_workflows_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_workflows_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_workflows_stages\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"color\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_workflows_stages_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"strapi_workflows_stages_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"strapi_workflows_stages_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"strapi_workflows_stages_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_workflows_stages_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"up_permissions\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"action\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"up_permissions_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"up_permissions_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"up_permissions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"up_permissions_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"up_permissions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"up_roles\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"description\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"up_roles_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"up_roles_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"up_roles_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"up_roles_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"up_roles_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"up_users\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"username\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"email\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"provider\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"password\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"reset_password_token\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"confirmation_token\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"confirmed\", \"type\": \"boolean\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"blocked\", \"type\": \"boolean\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"up_users_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"up_users_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"up_users_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"up_users_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"up_users_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"abouts_cmps\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"entity_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"cmp_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"component_type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"field\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"order\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"abouts_field_idx\", \"columns\": [\"field\"]}, {\"name\": \"abouts_component_type_idx\", \"columns\": [\"component_type\"]}, {\"name\": \"abouts_entity_fk\", \"columns\": [\"entity_id\"]}, {\"name\": \"abouts_uq\", \"type\": \"unique\", \"columns\": [\"entity_id\", \"cmp_id\", \"field\", \"component_type\"]}], \"foreignKeys\": [{\"name\": \"abouts_entity_fk\", \"columns\": [\"entity_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"abouts\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"abouts\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"title\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"abouts_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"abouts_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"abouts_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"abouts_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"abouts_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"articles_cmps\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"entity_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"cmp_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"component_type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"field\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"order\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"articles_field_idx\", \"columns\": [\"field\"]}, {\"name\": \"articles_component_type_idx\", \"columns\": [\"component_type\"]}, {\"name\": \"articles_entity_fk\", \"columns\": [\"entity_id\"]}, {\"name\": \"articles_uq\", \"type\": \"unique\", \"columns\": [\"entity_id\", \"cmp_id\", \"field\", \"component_type\"]}], \"foreignKeys\": [{\"name\": \"articles_entity_fk\", \"columns\": [\"entity_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"articles\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"articles\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"title\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"description\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"slug\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"articles_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"articles_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"articles_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"articles_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"articles_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"authors\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"email\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"authors_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"authors_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"authors_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"authors_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"authors_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"categories\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"slug\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"description\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"categories_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"categories_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"categories_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"categories_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"categories_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"globals_cmps\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"entity_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"cmp_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"component_type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"field\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"order\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"globals_field_idx\", \"columns\": [\"field\"]}, {\"name\": \"globals_component_type_idx\", \"columns\": [\"component_type\"]}, {\"name\": \"globals_entity_fk\", \"columns\": [\"entity_id\"]}, {\"name\": \"globals_uq\", \"type\": \"unique\", \"columns\": [\"entity_id\", \"cmp_id\", \"field\", \"component_type\"]}], \"foreignKeys\": [{\"name\": \"globals_entity_fk\", \"columns\": [\"entity_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"globals\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"globals\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"site_name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"site_description\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"globals_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"globals_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"globals_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"globals_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"globals_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"admin_permissions\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"action\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"action_parameters\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"subject\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"properties\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"conditions\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"admin_permissions_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"admin_permissions_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"admin_permissions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"admin_permissions_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"admin_permissions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"admin_users\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"firstname\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"lastname\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"username\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"email\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"password\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"reset_password_token\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"registration_token\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"is_active\", \"type\": \"boolean\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"blocked\", \"type\": \"boolean\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"prefered_language\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"admin_users_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"admin_users_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"admin_users_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"admin_users_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"admin_users_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"admin_roles\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"code\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"description\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"admin_roles_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"admin_roles_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"admin_roles_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"admin_roles_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"admin_roles_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_api_tokens\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"description\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"kind\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"access_key\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"encrypted_key\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"last_used_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"expires_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"lifespan\", \"type\": \"bigInteger\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_api_tokens_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"strapi_api_tokens_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"strapi_api_tokens_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"strapi_api_tokens_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_api_tokens_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_api_token_permissions\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"action\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_api_token_permissions_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"strapi_api_token_permissions_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"strapi_api_token_permissions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"strapi_api_token_permissions_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_api_token_permissions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_transfer_tokens\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"description\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"access_key\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"last_used_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"expires_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"lifespan\", \"type\": \"bigInteger\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_transfer_tokens_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"strapi_transfer_tokens_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"strapi_transfer_tokens_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"strapi_transfer_tokens_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_transfer_tokens_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_transfer_token_permissions\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"action\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_transfer_token_permissions_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"strapi_transfer_token_permissions_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"strapi_transfer_token_permissions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"strapi_transfer_token_permissions_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_transfer_token_permissions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_sessions\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"user_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"session_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"child_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"device_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"origin\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"expires_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"absolute_expires_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"status\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"published_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"updated_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_sessions_documents_idx\", \"columns\": [\"document_id\", \"locale\", \"published_at\"]}, {\"name\": \"strapi_sessions_created_by_id_fk\", \"columns\": [\"created_by_id\"]}, {\"name\": \"strapi_sessions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"]}], \"foreignKeys\": [{\"name\": \"strapi_sessions_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_sessions_updated_by_id_fk\", \"columns\": [\"updated_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"components_shared_sliders\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}], \"indexes\": [], \"foreignKeys\": []}, {\"name\": \"components_shared_seos\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"meta_title\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"meta_description\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [], \"foreignKeys\": []}, {\"name\": \"components_shared_rich_texts\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [\"longtext\"], \"name\": \"body\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [], \"foreignKeys\": []}, {\"name\": \"components_shared_quotes\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"title\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"body\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [], \"foreignKeys\": []}, {\"name\": \"components_shared_media\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}], \"indexes\": [], \"foreignKeys\": []}, {\"name\": \"strapi_core_store_settings\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"key\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"value\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"environment\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"tag\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [], \"foreignKeys\": []}, {\"name\": \"strapi_webhooks\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"name\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [\"longtext\"], \"name\": \"url\", \"type\": \"text\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"headers\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"events\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"enabled\", \"type\": \"boolean\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [], \"foreignKeys\": []}, {\"name\": \"strapi_history_versions\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"content_type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"related_document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"status\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"data\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"schema\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"created_by_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_history_versions_created_by_id_fk\", \"columns\": [\"created_by_id\"]}], \"foreignKeys\": [{\"name\": \"strapi_history_versions_created_by_id_fk\", \"columns\": [\"created_by_id\"], \"onDelete\": \"SET NULL\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_ai_metadata_jobs\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"status\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"completed_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [], \"foreignKeys\": []}, {\"name\": \"strapi_ai_localization_jobs\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"content_type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"related_document_id\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"source_locale\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"target_locales\", \"type\": \"jsonb\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"status\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"created_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [{\"useTz\": false, \"precision\": 6}], \"name\": \"updated_at\", \"type\": \"datetime\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [], \"foreignKeys\": []}, {\"name\": \"files_related_mph\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"file_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"related_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"related_type\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"field\", \"type\": \"string\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"order\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"files_related_mph_fk\", \"columns\": [\"file_id\"]}, {\"name\": \"files_related_mph_oidx\", \"columns\": [\"order\"]}, {\"name\": \"files_related_mph_idix\", \"columns\": [\"related_id\"]}], \"foreignKeys\": [{\"name\": \"files_related_mph_fk\", \"columns\": [\"file_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"files\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"files_folder_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"file_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"folder_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"file_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"files_folder_lnk_fk\", \"columns\": [\"file_id\"]}, {\"name\": \"files_folder_lnk_ifk\", \"columns\": [\"folder_id\"]}, {\"name\": \"files_folder_lnk_uq\", \"type\": \"unique\", \"columns\": [\"file_id\", \"folder_id\"]}, {\"name\": \"files_folder_lnk_oifk\", \"columns\": [\"file_ord\"]}], \"foreignKeys\": [{\"name\": \"files_folder_lnk_fk\", \"columns\": [\"file_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"files\", \"referencedColumns\": [\"id\"]}, {\"name\": \"files_folder_lnk_ifk\", \"columns\": [\"folder_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"upload_folders\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"upload_folders_parent_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"folder_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"inv_folder_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"folder_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"upload_folders_parent_lnk_fk\", \"columns\": [\"folder_id\"]}, {\"name\": \"upload_folders_parent_lnk_ifk\", \"columns\": [\"inv_folder_id\"]}, {\"name\": \"upload_folders_parent_lnk_uq\", \"type\": \"unique\", \"columns\": [\"folder_id\", \"inv_folder_id\"]}, {\"name\": \"upload_folders_parent_lnk_oifk\", \"columns\": [\"folder_ord\"]}], \"foreignKeys\": [{\"name\": \"upload_folders_parent_lnk_fk\", \"columns\": [\"folder_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"upload_folders\", \"referencedColumns\": [\"id\"]}, {\"name\": \"upload_folders_parent_lnk_ifk\", \"columns\": [\"inv_folder_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"upload_folders\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_release_actions_release_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"release_action_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"release_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"release_action_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_release_actions_release_lnk_fk\", \"columns\": [\"release_action_id\"]}, {\"name\": \"strapi_release_actions_release_lnk_ifk\", \"columns\": [\"release_id\"]}, {\"name\": \"strapi_release_actions_release_lnk_uq\", \"type\": \"unique\", \"columns\": [\"release_action_id\", \"release_id\"]}, {\"name\": \"strapi_release_actions_release_lnk_oifk\", \"columns\": [\"release_action_ord\"]}], \"foreignKeys\": [{\"name\": \"strapi_release_actions_release_lnk_fk\", \"columns\": [\"release_action_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_release_actions\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_release_actions_release_lnk_ifk\", \"columns\": [\"release_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_releases\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_workflows_stage_required_to_publish_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"workflow_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"workflow_stage_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_workflows_stage_required_to_publish_lnk_fk\", \"columns\": [\"workflow_id\"]}, {\"name\": \"strapi_workflows_stage_required_to_publish_lnk_ifk\", \"columns\": [\"workflow_stage_id\"]}, {\"name\": \"strapi_workflows_stage_required_to_publish_lnk_uq\", \"type\": \"unique\", \"columns\": [\"workflow_id\", \"workflow_stage_id\"]}], \"foreignKeys\": [{\"name\": \"strapi_workflows_stage_required_to_publish_lnk_fk\", \"columns\": [\"workflow_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_workflows\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_workflows_stage_required_to_publish_lnk_ifk\", \"columns\": [\"workflow_stage_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_workflows_stages\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_workflows_stages_workflow_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"workflow_stage_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"workflow_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"workflow_stage_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_workflows_stages_workflow_lnk_fk\", \"columns\": [\"workflow_stage_id\"]}, {\"name\": \"strapi_workflows_stages_workflow_lnk_ifk\", \"columns\": [\"workflow_id\"]}, {\"name\": \"strapi_workflows_stages_workflow_lnk_uq\", \"type\": \"unique\", \"columns\": [\"workflow_stage_id\", \"workflow_id\"]}, {\"name\": \"strapi_workflows_stages_workflow_lnk_oifk\", \"columns\": [\"workflow_stage_ord\"]}], \"foreignKeys\": [{\"name\": \"strapi_workflows_stages_workflow_lnk_fk\", \"columns\": [\"workflow_stage_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_workflows_stages\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_workflows_stages_workflow_lnk_ifk\", \"columns\": [\"workflow_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_workflows\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_workflows_stages_permissions_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"workflow_stage_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"permission_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"permission_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_workflows_stages_permissions_lnk_fk\", \"columns\": [\"workflow_stage_id\"]}, {\"name\": \"strapi_workflows_stages_permissions_lnk_ifk\", \"columns\": [\"permission_id\"]}, {\"name\": \"strapi_workflows_stages_permissions_lnk_uq\", \"type\": \"unique\", \"columns\": [\"workflow_stage_id\", \"permission_id\"]}, {\"name\": \"strapi_workflows_stages_permissions_lnk_ofk\", \"columns\": [\"permission_ord\"]}], \"foreignKeys\": [{\"name\": \"strapi_workflows_stages_permissions_lnk_fk\", \"columns\": [\"workflow_stage_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_workflows_stages\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_workflows_stages_permissions_lnk_ifk\", \"columns\": [\"permission_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"admin_permissions\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"up_permissions_role_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"permission_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"role_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"permission_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"up_permissions_role_lnk_fk\", \"columns\": [\"permission_id\"]}, {\"name\": \"up_permissions_role_lnk_ifk\", \"columns\": [\"role_id\"]}, {\"name\": \"up_permissions_role_lnk_uq\", \"type\": \"unique\", \"columns\": [\"permission_id\", \"role_id\"]}, {\"name\": \"up_permissions_role_lnk_oifk\", \"columns\": [\"permission_ord\"]}], \"foreignKeys\": [{\"name\": \"up_permissions_role_lnk_fk\", \"columns\": [\"permission_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"up_permissions\", \"referencedColumns\": [\"id\"]}, {\"name\": \"up_permissions_role_lnk_ifk\", \"columns\": [\"role_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"up_roles\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"up_users_role_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"user_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"role_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"user_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"up_users_role_lnk_fk\", \"columns\": [\"user_id\"]}, {\"name\": \"up_users_role_lnk_ifk\", \"columns\": [\"role_id\"]}, {\"name\": \"up_users_role_lnk_uq\", \"type\": \"unique\", \"columns\": [\"user_id\", \"role_id\"]}, {\"name\": \"up_users_role_lnk_oifk\", \"columns\": [\"user_ord\"]}], \"foreignKeys\": [{\"name\": \"up_users_role_lnk_fk\", \"columns\": [\"user_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"up_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"up_users_role_lnk_ifk\", \"columns\": [\"role_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"up_roles\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"articles_author_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"article_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"author_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"article_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"articles_author_lnk_fk\", \"columns\": [\"article_id\"]}, {\"name\": \"articles_author_lnk_ifk\", \"columns\": [\"author_id\"]}, {\"name\": \"articles_author_lnk_uq\", \"type\": \"unique\", \"columns\": [\"article_id\", \"author_id\"]}, {\"name\": \"articles_author_lnk_oifk\", \"columns\": [\"article_ord\"]}], \"foreignKeys\": [{\"name\": \"articles_author_lnk_fk\", \"columns\": [\"article_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"articles\", \"referencedColumns\": [\"id\"]}, {\"name\": \"articles_author_lnk_ifk\", \"columns\": [\"author_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"authors\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"articles_category_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"article_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"category_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"article_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"articles_category_lnk_fk\", \"columns\": [\"article_id\"]}, {\"name\": \"articles_category_lnk_ifk\", \"columns\": [\"category_id\"]}, {\"name\": \"articles_category_lnk_uq\", \"type\": \"unique\", \"columns\": [\"article_id\", \"category_id\"]}, {\"name\": \"articles_category_lnk_oifk\", \"columns\": [\"article_ord\"]}], \"foreignKeys\": [{\"name\": \"articles_category_lnk_fk\", \"columns\": [\"article_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"articles\", \"referencedColumns\": [\"id\"]}, {\"name\": \"articles_category_lnk_ifk\", \"columns\": [\"category_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"categories\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"admin_permissions_role_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"permission_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"role_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"permission_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"admin_permissions_role_lnk_fk\", \"columns\": [\"permission_id\"]}, {\"name\": \"admin_permissions_role_lnk_ifk\", \"columns\": [\"role_id\"]}, {\"name\": \"admin_permissions_role_lnk_uq\", \"type\": \"unique\", \"columns\": [\"permission_id\", \"role_id\"]}, {\"name\": \"admin_permissions_role_lnk_oifk\", \"columns\": [\"permission_ord\"]}], \"foreignKeys\": [{\"name\": \"admin_permissions_role_lnk_fk\", \"columns\": [\"permission_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"admin_permissions\", \"referencedColumns\": [\"id\"]}, {\"name\": \"admin_permissions_role_lnk_ifk\", \"columns\": [\"role_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"admin_roles\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"admin_permissions_api_token_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"permission_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"api_token_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"permission_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"admin_permissions_api_token_lnk_fk\", \"columns\": [\"permission_id\"]}, {\"name\": \"admin_permissions_api_token_lnk_ifk\", \"columns\": [\"api_token_id\"]}, {\"name\": \"admin_permissions_api_token_lnk_uq\", \"type\": \"unique\", \"columns\": [\"permission_id\", \"api_token_id\"]}, {\"name\": \"admin_permissions_api_token_lnk_oifk\", \"columns\": [\"permission_ord\"]}], \"foreignKeys\": [{\"name\": \"admin_permissions_api_token_lnk_fk\", \"columns\": [\"permission_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"admin_permissions\", \"referencedColumns\": [\"id\"]}, {\"name\": \"admin_permissions_api_token_lnk_ifk\", \"columns\": [\"api_token_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_api_tokens\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"admin_users_roles_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"user_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"role_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"role_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"user_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"admin_users_roles_lnk_fk\", \"columns\": [\"user_id\"]}, {\"name\": \"admin_users_roles_lnk_ifk\", \"columns\": [\"role_id\"]}, {\"name\": \"admin_users_roles_lnk_uq\", \"type\": \"unique\", \"columns\": [\"user_id\", \"role_id\"]}, {\"name\": \"admin_users_roles_lnk_ofk\", \"columns\": [\"role_ord\"]}, {\"name\": \"admin_users_roles_lnk_oifk\", \"columns\": [\"user_ord\"]}], \"foreignKeys\": [{\"name\": \"admin_users_roles_lnk_fk\", \"columns\": [\"user_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}, {\"name\": \"admin_users_roles_lnk_ifk\", \"columns\": [\"role_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"admin_roles\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_api_tokens_admin_user_owner_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"api_token_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"user_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"api_token_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_api_tokens_admin_user_owner_lnk_fk\", \"columns\": [\"api_token_id\"]}, {\"name\": \"strapi_api_tokens_admin_user_owner_lnk_ifk\", \"columns\": [\"user_id\"]}, {\"name\": \"strapi_api_tokens_admin_user_owner_lnk_uq\", \"type\": \"unique\", \"columns\": [\"api_token_id\", \"user_id\"]}, {\"name\": \"strapi_api_tokens_admin_user_owner_lnk_oifk\", \"columns\": [\"api_token_ord\"]}], \"foreignKeys\": [{\"name\": \"strapi_api_tokens_admin_user_owner_lnk_fk\", \"columns\": [\"api_token_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_api_tokens\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_api_tokens_admin_user_owner_lnk_ifk\", \"columns\": [\"user_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"admin_users\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_api_token_permissions_token_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"api_token_permission_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"api_token_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"api_token_permission_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_api_token_permissions_token_lnk_fk\", \"columns\": [\"api_token_permission_id\"]}, {\"name\": \"strapi_api_token_permissions_token_lnk_ifk\", \"columns\": [\"api_token_id\"]}, {\"name\": \"strapi_api_token_permissions_token_lnk_uq\", \"type\": \"unique\", \"columns\": [\"api_token_permission_id\", \"api_token_id\"]}, {\"name\": \"strapi_api_token_permissions_token_lnk_oifk\", \"columns\": [\"api_token_permission_ord\"]}], \"foreignKeys\": [{\"name\": \"strapi_api_token_permissions_token_lnk_fk\", \"columns\": [\"api_token_permission_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_api_token_permissions\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_api_token_permissions_token_lnk_ifk\", \"columns\": [\"api_token_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_api_tokens\", \"referencedColumns\": [\"id\"]}]}, {\"name\": \"strapi_transfer_token_permissions_token_lnk\", \"columns\": [{\"args\": [{\"primary\": true, \"primaryKey\": true}], \"name\": \"id\", \"type\": \"increments\", \"unsigned\": false, \"defaultTo\": null, \"notNullable\": true}, {\"args\": [], \"name\": \"transfer_token_permission_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"transfer_token_id\", \"type\": \"integer\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}, {\"args\": [], \"name\": \"transfer_token_permission_ord\", \"type\": \"double\", \"unsigned\": true, \"defaultTo\": null, \"notNullable\": false}], \"indexes\": [{\"name\": \"strapi_transfer_token_permissions_token_lnk_fk\", \"columns\": [\"transfer_token_permission_id\"]}, {\"name\": \"strapi_transfer_token_permissions_token_lnk_ifk\", \"columns\": [\"transfer_token_id\"]}, {\"name\": \"strapi_transfer_token_permissions_token_lnk_uq\", \"type\": \"unique\", \"columns\": [\"transfer_token_permission_id\", \"transfer_token_id\"]}, {\"name\": \"strapi_transfer_token_permissions_token_lnk_oifk\", \"columns\": [\"transfer_token_permission_ord\"]}], \"foreignKeys\": [{\"name\": \"strapi_transfer_token_permissions_token_lnk_fk\", \"columns\": [\"transfer_token_permission_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_transfer_token_permissions\", \"referencedColumns\": [\"id\"]}, {\"name\": \"strapi_transfer_token_permissions_token_lnk_ifk\", \"columns\": [\"transfer_token_id\"], \"onDelete\": \"CASCADE\", \"referencedTable\": \"strapi_transfer_tokens\", \"referencedColumns\": [\"id\"]}]}]}','2026-06-22 10:22:54','a42d7bd9e2efbcc8411f6e22a84bb1a213b80b142af75745cfa0c8bdd7ec3fb7');
+/*!40000 ALTER TABLE `strapi_database_schema` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_history_versions`
+--
+
+DROP TABLE IF EXISTS `strapi_history_versions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_history_versions` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `content_type` varchar(255) NOT NULL,
+  `related_document_id` varchar(255) DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  `status` varchar(255) DEFAULT NULL,
+  `data` json DEFAULT NULL,
+  `schema` json DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `strapi_history_versions_created_by_id_fk` (`created_by_id`),
+  CONSTRAINT `strapi_history_versions_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_history_versions`
+--
+
+LOCK TABLES `strapi_history_versions` WRITE;
+/*!40000 ALTER TABLE `strapi_history_versions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_history_versions` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_migrations`
+--
+
+DROP TABLE IF EXISTS `strapi_migrations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_migrations` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) DEFAULT NULL,
+  `time` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_migrations`
+--
+
+LOCK TABLES `strapi_migrations` WRITE;
+/*!40000 ALTER TABLE `strapi_migrations` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_migrations` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_migrations_internal`
+--
+
+DROP TABLE IF EXISTS `strapi_migrations_internal`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_migrations_internal` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) DEFAULT NULL,
+  `time` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_migrations_internal`
+--
+
+LOCK TABLES `strapi_migrations_internal` WRITE;
+/*!40000 ALTER TABLE `strapi_migrations_internal` DISABLE KEYS */;
+INSERT INTO `strapi_migrations_internal` VALUES (1,'5.0.0-rename-identifiers-longer-than-max-length','2026-06-22 10:22:53'),(2,'5.0.0-02-created-document-id','2026-06-22 10:22:53'),(3,'5.0.0-03-created-locale','2026-06-22 10:22:53'),(4,'5.0.0-04-created-published-at','2026-06-22 10:22:53'),(5,'5.0.0-05-drop-slug-fields-index','2026-06-22 10:22:53'),(6,'5.0.0-06-add-document-id-indexes','2026-06-22 10:22:53'),(7,'core::5.0.0-discard-drafts','2026-06-22 10:22:53'),(8,'admin::migrate-prefered-language-dk-to-da','2026-06-22 10:22:53');
+/*!40000 ALTER TABLE `strapi_migrations_internal` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_release_actions`
+--
+
+DROP TABLE IF EXISTS `strapi_release_actions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_release_actions` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `type` varchar(255) DEFAULT NULL,
+  `content_type` varchar(255) DEFAULT NULL,
+  `entry_document_id` varchar(255) DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  `is_entry_valid` tinyint(1) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `strapi_release_actions_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `strapi_release_actions_created_by_id_fk` (`created_by_id`),
+  KEY `strapi_release_actions_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `strapi_release_actions_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `strapi_release_actions_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_release_actions`
+--
+
+LOCK TABLES `strapi_release_actions` WRITE;
+/*!40000 ALTER TABLE `strapi_release_actions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_release_actions` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_release_actions_release_lnk`
+--
+
+DROP TABLE IF EXISTS `strapi_release_actions_release_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_release_actions_release_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `release_action_id` int unsigned DEFAULT NULL,
+  `release_id` int unsigned DEFAULT NULL,
+  `release_action_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `strapi_release_actions_release_lnk_uq` (`release_action_id`,`release_id`),
+  KEY `strapi_release_actions_release_lnk_fk` (`release_action_id`),
+  KEY `strapi_release_actions_release_lnk_ifk` (`release_id`),
+  KEY `strapi_release_actions_release_lnk_oifk` (`release_action_ord`),
+  CONSTRAINT `strapi_release_actions_release_lnk_fk` FOREIGN KEY (`release_action_id`) REFERENCES `strapi_release_actions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `strapi_release_actions_release_lnk_ifk` FOREIGN KEY (`release_id`) REFERENCES `strapi_releases` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_release_actions_release_lnk`
+--
+
+LOCK TABLES `strapi_release_actions_release_lnk` WRITE;
+/*!40000 ALTER TABLE `strapi_release_actions_release_lnk` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_release_actions_release_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_releases`
+--
+
+DROP TABLE IF EXISTS `strapi_releases`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_releases` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `released_at` datetime(6) DEFAULT NULL,
+  `scheduled_at` datetime(6) DEFAULT NULL,
+  `timezone` varchar(255) DEFAULT NULL,
+  `status` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `strapi_releases_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `strapi_releases_created_by_id_fk` (`created_by_id`),
+  KEY `strapi_releases_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `strapi_releases_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `strapi_releases_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_releases`
+--
+
+LOCK TABLES `strapi_releases` WRITE;
+/*!40000 ALTER TABLE `strapi_releases` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_releases` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_sessions`
+--
+
+DROP TABLE IF EXISTS `strapi_sessions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_sessions` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `user_id` varchar(255) DEFAULT NULL,
+  `session_id` varchar(255) DEFAULT NULL,
+  `child_id` varchar(255) DEFAULT NULL,
+  `device_id` varchar(255) DEFAULT NULL,
+  `origin` varchar(255) DEFAULT NULL,
+  `expires_at` datetime(6) DEFAULT NULL,
+  `absolute_expires_at` datetime(6) DEFAULT NULL,
+  `status` varchar(255) DEFAULT NULL,
+  `type` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `strapi_sessions_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `strapi_sessions_created_by_id_fk` (`created_by_id`),
+  KEY `strapi_sessions_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `strapi_sessions_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `strapi_sessions_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_sessions`
+--
+
+LOCK TABLES `strapi_sessions` WRITE;
+/*!40000 ALTER TABLE `strapi_sessions` DISABLE KEYS */;
+INSERT INTO `strapi_sessions` VALUES (1,'y70nm4k7vssa95wejlwchd9c','1','7f35de3e6ee90155431da8e6ce567a3c',NULL,'83eaa664-c341-4208-97a1-5a012f3e1823','admin','2026-06-23 23:13:15.991000','2026-07-23 21:13:15.991000','active','session','2026-06-23 21:13:15.992000','2026-06-23 21:13:15.992000','2026-06-23 21:13:15.992000',NULL,NULL,NULL),(2,'cqjdc7katkqnhqths21up5tf','1','5487f0e7a6efe1a8063d77308ed45853',NULL,'83eaa664-c341-4208-97a1-5a012f3e1823','admin','2026-07-08 09:49:29.067000','2026-07-24 09:49:29.067000','active','refresh','2026-06-24 09:49:29.067000','2026-06-24 09:49:29.067000','2026-06-24 09:49:29.067000',NULL,NULL,NULL);
+/*!40000 ALTER TABLE `strapi_sessions` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_transfer_token_permissions`
+--
+
+DROP TABLE IF EXISTS `strapi_transfer_token_permissions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_transfer_token_permissions` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `action` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `strapi_transfer_token_permissions_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `strapi_transfer_token_permissions_created_by_id_fk` (`created_by_id`),
+  KEY `strapi_transfer_token_permissions_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `strapi_transfer_token_permissions_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `strapi_transfer_token_permissions_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_transfer_token_permissions`
+--
+
+LOCK TABLES `strapi_transfer_token_permissions` WRITE;
+/*!40000 ALTER TABLE `strapi_transfer_token_permissions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_transfer_token_permissions` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_transfer_token_permissions_token_lnk`
+--
+
+DROP TABLE IF EXISTS `strapi_transfer_token_permissions_token_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_transfer_token_permissions_token_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `transfer_token_permission_id` int unsigned DEFAULT NULL,
+  `transfer_token_id` int unsigned DEFAULT NULL,
+  `transfer_token_permission_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `strapi_transfer_token_permissions_token_lnk_uq` (`transfer_token_permission_id`,`transfer_token_id`),
+  KEY `strapi_transfer_token_permissions_token_lnk_fk` (`transfer_token_permission_id`),
+  KEY `strapi_transfer_token_permissions_token_lnk_ifk` (`transfer_token_id`),
+  KEY `strapi_transfer_token_permissions_token_lnk_oifk` (`transfer_token_permission_ord`),
+  CONSTRAINT `strapi_transfer_token_permissions_token_lnk_fk` FOREIGN KEY (`transfer_token_permission_id`) REFERENCES `strapi_transfer_token_permissions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `strapi_transfer_token_permissions_token_lnk_ifk` FOREIGN KEY (`transfer_token_id`) REFERENCES `strapi_transfer_tokens` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_transfer_token_permissions_token_lnk`
+--
+
+LOCK TABLES `strapi_transfer_token_permissions_token_lnk` WRITE;
+/*!40000 ALTER TABLE `strapi_transfer_token_permissions_token_lnk` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_transfer_token_permissions_token_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_transfer_tokens`
+--
+
+DROP TABLE IF EXISTS `strapi_transfer_tokens`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_transfer_tokens` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `access_key` varchar(255) DEFAULT NULL,
+  `last_used_at` datetime(6) DEFAULT NULL,
+  `expires_at` datetime(6) DEFAULT NULL,
+  `lifespan` bigint DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `strapi_transfer_tokens_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `strapi_transfer_tokens_created_by_id_fk` (`created_by_id`),
+  KEY `strapi_transfer_tokens_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `strapi_transfer_tokens_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `strapi_transfer_tokens_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_transfer_tokens`
+--
+
+LOCK TABLES `strapi_transfer_tokens` WRITE;
+/*!40000 ALTER TABLE `strapi_transfer_tokens` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_transfer_tokens` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_webhooks`
+--
+
+DROP TABLE IF EXISTS `strapi_webhooks`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_webhooks` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) DEFAULT NULL,
+  `url` longtext,
+  `headers` json DEFAULT NULL,
+  `events` json DEFAULT NULL,
+  `enabled` tinyint(1) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_webhooks`
+--
+
+LOCK TABLES `strapi_webhooks` WRITE;
+/*!40000 ALTER TABLE `strapi_webhooks` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_webhooks` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_workflows`
+--
+
+DROP TABLE IF EXISTS `strapi_workflows`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_workflows` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `content_types` json DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `strapi_workflows_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `strapi_workflows_created_by_id_fk` (`created_by_id`),
+  KEY `strapi_workflows_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `strapi_workflows_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `strapi_workflows_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_workflows`
+--
+
+LOCK TABLES `strapi_workflows` WRITE;
+/*!40000 ALTER TABLE `strapi_workflows` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_workflows` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_workflows_stage_required_to_publish_lnk`
+--
+
+DROP TABLE IF EXISTS `strapi_workflows_stage_required_to_publish_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_workflows_stage_required_to_publish_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `workflow_id` int unsigned DEFAULT NULL,
+  `workflow_stage_id` int unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `strapi_workflows_stage_required_to_publish_lnk_uq` (`workflow_id`,`workflow_stage_id`),
+  KEY `strapi_workflows_stage_required_to_publish_lnk_fk` (`workflow_id`),
+  KEY `strapi_workflows_stage_required_to_publish_lnk_ifk` (`workflow_stage_id`),
+  CONSTRAINT `strapi_workflows_stage_required_to_publish_lnk_fk` FOREIGN KEY (`workflow_id`) REFERENCES `strapi_workflows` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `strapi_workflows_stage_required_to_publish_lnk_ifk` FOREIGN KEY (`workflow_stage_id`) REFERENCES `strapi_workflows_stages` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_workflows_stage_required_to_publish_lnk`
+--
+
+LOCK TABLES `strapi_workflows_stage_required_to_publish_lnk` WRITE;
+/*!40000 ALTER TABLE `strapi_workflows_stage_required_to_publish_lnk` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_workflows_stage_required_to_publish_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_workflows_stages`
+--
+
+DROP TABLE IF EXISTS `strapi_workflows_stages`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_workflows_stages` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `color` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `strapi_workflows_stages_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `strapi_workflows_stages_created_by_id_fk` (`created_by_id`),
+  KEY `strapi_workflows_stages_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `strapi_workflows_stages_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `strapi_workflows_stages_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_workflows_stages`
+--
+
+LOCK TABLES `strapi_workflows_stages` WRITE;
+/*!40000 ALTER TABLE `strapi_workflows_stages` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_workflows_stages` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_workflows_stages_permissions_lnk`
+--
+
+DROP TABLE IF EXISTS `strapi_workflows_stages_permissions_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_workflows_stages_permissions_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `workflow_stage_id` int unsigned DEFAULT NULL,
+  `permission_id` int unsigned DEFAULT NULL,
+  `permission_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `strapi_workflows_stages_permissions_lnk_uq` (`workflow_stage_id`,`permission_id`),
+  KEY `strapi_workflows_stages_permissions_lnk_fk` (`workflow_stage_id`),
+  KEY `strapi_workflows_stages_permissions_lnk_ifk` (`permission_id`),
+  KEY `strapi_workflows_stages_permissions_lnk_ofk` (`permission_ord`),
+  CONSTRAINT `strapi_workflows_stages_permissions_lnk_fk` FOREIGN KEY (`workflow_stage_id`) REFERENCES `strapi_workflows_stages` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `strapi_workflows_stages_permissions_lnk_ifk` FOREIGN KEY (`permission_id`) REFERENCES `admin_permissions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_workflows_stages_permissions_lnk`
+--
+
+LOCK TABLES `strapi_workflows_stages_permissions_lnk` WRITE;
+/*!40000 ALTER TABLE `strapi_workflows_stages_permissions_lnk` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_workflows_stages_permissions_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `strapi_workflows_stages_workflow_lnk`
+--
+
+DROP TABLE IF EXISTS `strapi_workflows_stages_workflow_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `strapi_workflows_stages_workflow_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `workflow_stage_id` int unsigned DEFAULT NULL,
+  `workflow_id` int unsigned DEFAULT NULL,
+  `workflow_stage_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `strapi_workflows_stages_workflow_lnk_uq` (`workflow_stage_id`,`workflow_id`),
+  KEY `strapi_workflows_stages_workflow_lnk_fk` (`workflow_stage_id`),
+  KEY `strapi_workflows_stages_workflow_lnk_ifk` (`workflow_id`),
+  KEY `strapi_workflows_stages_workflow_lnk_oifk` (`workflow_stage_ord`),
+  CONSTRAINT `strapi_workflows_stages_workflow_lnk_fk` FOREIGN KEY (`workflow_stage_id`) REFERENCES `strapi_workflows_stages` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `strapi_workflows_stages_workflow_lnk_ifk` FOREIGN KEY (`workflow_id`) REFERENCES `strapi_workflows` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `strapi_workflows_stages_workflow_lnk`
+--
+
+LOCK TABLES `strapi_workflows_stages_workflow_lnk` WRITE;
+/*!40000 ALTER TABLE `strapi_workflows_stages_workflow_lnk` DISABLE KEYS */;
+/*!40000 ALTER TABLE `strapi_workflows_stages_workflow_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `up_permissions`
+--
+
+DROP TABLE IF EXISTS `up_permissions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `up_permissions` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `action` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `up_permissions_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `up_permissions_created_by_id_fk` (`created_by_id`),
+  KEY `up_permissions_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `up_permissions_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `up_permissions_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `up_permissions`
+--
+
+LOCK TABLES `up_permissions` WRITE;
+/*!40000 ALTER TABLE `up_permissions` DISABLE KEYS */;
+INSERT INTO `up_permissions` VALUES (1,'lp8eo3fq5uh2lhe4yp7jmtvv','plugin::users-permissions.auth.logout','2026-06-22 10:22:54.115000','2026-06-22 10:22:54.115000','2026-06-22 10:22:54.116000',NULL,NULL,NULL),(2,'bsxl8vwu2v34o8rpby9oaef1','plugin::users-permissions.user.me','2026-06-22 10:22:54.115000','2026-06-22 10:22:54.115000','2026-06-22 10:22:54.116000',NULL,NULL,NULL),(3,'xrmdam1swxgkscigbcgsbsdf','plugin::users-permissions.auth.changePassword','2026-06-22 10:22:54.115000','2026-06-22 10:22:54.115000','2026-06-22 10:22:54.116000',NULL,NULL,NULL),(4,'pif7bss8my7n62buc570cmln','plugin::users-permissions.auth.connect','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000',NULL,NULL,NULL),(5,'bjyoh8tva04l11ys8reu3bo7','plugin::users-permissions.auth.callback','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000',NULL,NULL,NULL),(6,'x7pz27xj9yc5hpf9r4uqs5k5','plugin::users-permissions.auth.forgotPassword','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000',NULL,NULL,NULL),(7,'ik91wl7b705e6umzomko6ksz','plugin::users-permissions.auth.resetPassword','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000',NULL,NULL,NULL),(8,'uermmkll96vacg2kbl1gqdv7','plugin::users-permissions.auth.emailConfirmation','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000',NULL,NULL,NULL),(9,'jjzoss9b38hhefjuxvxf3yjd','plugin::users-permissions.auth.register','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000',NULL,NULL,NULL),(10,'efit4uhvnnrm34mjkgivjb7n','plugin::users-permissions.auth.sendEmailConfirmation','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000',NULL,NULL,NULL),(11,'m9ki6meuwby7h0yvqmo5xgl3','plugin::users-permissions.auth.refresh','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000','2026-06-22 10:22:54.120000',NULL,NULL,NULL),(12,'l7vil5vmb8jiw5gpmbjbnnxh','api::article.article.findOne','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000',NULL,NULL,NULL),(13,'wjp1mwam6q32q29hlaywkgn6','api::article.article.find','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000',NULL,NULL,NULL),(14,'n92s02955lp0okuhcik2srj0','api::category.category.findOne','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000',NULL,NULL,NULL),(15,'rxso00c9o9yuzhwatn2p5vhe','api::category.category.find','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000',NULL,NULL,NULL),(16,'zh7our88s1lojur5yifzehht','api::author.author.find','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000',NULL,NULL,NULL),(17,'rbj5x9biwuhgjjqcd2bbxu4k','api::author.author.findOne','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000',NULL,NULL,NULL),(19,'lwhjli3zfi8lbxjcs3bc8wn7','api::global.global.find','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.459000',NULL,NULL,NULL),(20,'ic84vgh5krl7xoaumi3q8dwx','api::about.about.find','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.458000','2026-06-22 10:22:54.459000',NULL,NULL,NULL);
+/*!40000 ALTER TABLE `up_permissions` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `up_permissions_role_lnk`
+--
+
+DROP TABLE IF EXISTS `up_permissions_role_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `up_permissions_role_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `permission_id` int unsigned DEFAULT NULL,
+  `role_id` int unsigned DEFAULT NULL,
+  `permission_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `up_permissions_role_lnk_uq` (`permission_id`,`role_id`),
+  KEY `up_permissions_role_lnk_fk` (`permission_id`),
+  KEY `up_permissions_role_lnk_ifk` (`role_id`),
+  KEY `up_permissions_role_lnk_oifk` (`permission_ord`),
+  CONSTRAINT `up_permissions_role_lnk_fk` FOREIGN KEY (`permission_id`) REFERENCES `up_permissions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `up_permissions_role_lnk_ifk` FOREIGN KEY (`role_id`) REFERENCES `up_roles` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `up_permissions_role_lnk`
+--
+
+LOCK TABLES `up_permissions_role_lnk` WRITE;
+/*!40000 ALTER TABLE `up_permissions_role_lnk` DISABLE KEYS */;
+INSERT INTO `up_permissions_role_lnk` VALUES (1,1,1,1),(2,2,1,1),(3,3,1,1),(4,4,2,1),(5,6,2,1),(6,5,2,1),(7,8,2,1),(8,11,2,1),(9,9,2,1),(10,10,2,1),(11,7,2,1),(12,13,2,2),(13,15,2,2),(14,14,2,2),(16,16,2,2),(17,20,2,2),(18,17,2,2),(19,12,2,2),(21,19,2,2);
+/*!40000 ALTER TABLE `up_permissions_role_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `up_roles`
+--
+
+DROP TABLE IF EXISTS `up_roles`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `up_roles` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `type` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `up_roles_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `up_roles_created_by_id_fk` (`created_by_id`),
+  KEY `up_roles_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `up_roles_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `up_roles_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `up_roles`
+--
+
+LOCK TABLES `up_roles` WRITE;
+/*!40000 ALTER TABLE `up_roles` DISABLE KEYS */;
+INSERT INTO `up_roles` VALUES (1,'jiw8sdku9prppdzc8r038y7r','Authenticated','Default role given to authenticated user.','authenticated','2026-06-22 10:22:54.110000','2026-06-22 10:22:54.110000','2026-06-22 10:22:54.110000',NULL,NULL,NULL),(2,'eikahpbp0hslnrdmam8c9f6n','Public','Default role given to unauthenticated user.','public','2026-06-22 10:22:54.112000','2026-06-22 10:22:54.112000','2026-06-22 10:22:54.112000',NULL,NULL,NULL);
+/*!40000 ALTER TABLE `up_roles` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `up_users`
+--
+
+DROP TABLE IF EXISTS `up_users`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `up_users` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `username` varchar(255) DEFAULT NULL,
+  `email` varchar(255) DEFAULT NULL,
+  `provider` varchar(255) DEFAULT NULL,
+  `password` varchar(255) DEFAULT NULL,
+  `reset_password_token` varchar(255) DEFAULT NULL,
+  `confirmation_token` varchar(255) DEFAULT NULL,
+  `confirmed` tinyint(1) DEFAULT NULL,
+  `blocked` tinyint(1) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `up_users_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `up_users_created_by_id_fk` (`created_by_id`),
+  KEY `up_users_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `up_users_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `up_users_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `up_users`
+--
+
+LOCK TABLES `up_users` WRITE;
+/*!40000 ALTER TABLE `up_users` DISABLE KEYS */;
+/*!40000 ALTER TABLE `up_users` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `up_users_role_lnk`
+--
+
+DROP TABLE IF EXISTS `up_users_role_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `up_users_role_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int unsigned DEFAULT NULL,
+  `role_id` int unsigned DEFAULT NULL,
+  `user_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `up_users_role_lnk_uq` (`user_id`,`role_id`),
+  KEY `up_users_role_lnk_fk` (`user_id`),
+  KEY `up_users_role_lnk_ifk` (`role_id`),
+  KEY `up_users_role_lnk_oifk` (`user_ord`),
+  CONSTRAINT `up_users_role_lnk_fk` FOREIGN KEY (`user_id`) REFERENCES `up_users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `up_users_role_lnk_ifk` FOREIGN KEY (`role_id`) REFERENCES `up_roles` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `up_users_role_lnk`
+--
+
+LOCK TABLES `up_users_role_lnk` WRITE;
+/*!40000 ALTER TABLE `up_users_role_lnk` DISABLE KEYS */;
+/*!40000 ALTER TABLE `up_users_role_lnk` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `upload_folders`
+--
+
+DROP TABLE IF EXISTS `upload_folders`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `upload_folders` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `path_id` int DEFAULT NULL,
+  `path` varchar(255) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `published_at` datetime(6) DEFAULT NULL,
+  `created_by_id` int unsigned DEFAULT NULL,
+  `updated_by_id` int unsigned DEFAULT NULL,
+  `locale` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `upload_folders_path_id_index` (`path_id`),
+  UNIQUE KEY `upload_folders_path_index` (`path`),
+  KEY `upload_folders_documents_idx` (`document_id`,`locale`,`published_at`),
+  KEY `upload_folders_created_by_id_fk` (`created_by_id`),
+  KEY `upload_folders_updated_by_id_fk` (`updated_by_id`),
+  CONSTRAINT `upload_folders_created_by_id_fk` FOREIGN KEY (`created_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `upload_folders_updated_by_id_fk` FOREIGN KEY (`updated_by_id`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `upload_folders`
+--
+
+LOCK TABLES `upload_folders` WRITE;
+/*!40000 ALTER TABLE `upload_folders` DISABLE KEYS */;
+/*!40000 ALTER TABLE `upload_folders` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `upload_folders_parent_lnk`
+--
+
+DROP TABLE IF EXISTS `upload_folders_parent_lnk`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `upload_folders_parent_lnk` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `folder_id` int unsigned DEFAULT NULL,
+  `inv_folder_id` int unsigned DEFAULT NULL,
+  `folder_ord` double unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `upload_folders_parent_lnk_uq` (`folder_id`,`inv_folder_id`),
+  KEY `upload_folders_parent_lnk_fk` (`folder_id`),
+  KEY `upload_folders_parent_lnk_ifk` (`inv_folder_id`),
+  KEY `upload_folders_parent_lnk_oifk` (`folder_ord`),
+  CONSTRAINT `upload_folders_parent_lnk_fk` FOREIGN KEY (`folder_id`) REFERENCES `upload_folders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `upload_folders_parent_lnk_ifk` FOREIGN KEY (`inv_folder_id`) REFERENCES `upload_folders` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `upload_folders_parent_lnk`
+--
+
+LOCK TABLES `upload_folders_parent_lnk` WRITE;
+/*!40000 ALTER TABLE `upload_folders_parent_lnk` DISABLE KEYS */;
+/*!40000 ALTER TABLE `upload_folders_parent_lnk` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -655,4 +1899,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-23  8:26:19
+-- Dump completed on 2026-12-29 21:59:43

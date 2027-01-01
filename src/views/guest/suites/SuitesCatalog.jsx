@@ -1,26 +1,32 @@
-'use client';
-
-import React from 'react';
-import { SuiteCard } from '../../../components/cards/ShowcaseCards';
-import { BLOCK_META } from './suitesConfig';
-import { SuiteReveal } from './SuiteReveal';
+"use client";
 
 /**
- * Renders either the grouped tier sections (default), an empty state,
- * or the flat filtered grid of SuiteCard items.
+ * SuitesCatalog.jsx
+ * --------------------------------------------------------------------------
+ * Displays the accommodations catalog in one of three states:
+ *   1. Default view (!hasActiveFilter): grouped into tier sections
+ *   2. Empty state (hasActiveFilter && filteredRooms.length === 0)
+ *   3. Filtered view: flat 2-column responsive grid of matching SuiteCards
+ * --------------------------------------------------------------------------
  */
+
+import React from "react";
+import { SuiteCard } from "../../../components/cards/ShowcaseCards";
+import { ScrollReveal } from "../../../components/common/ScrollReveal";
+import { BLOCK_META } from "./suitesConfig";
+
 export function SuitesCatalog({
   resultsRef,
   t,
   isDark,
   currency,
   nights = 0,
-  allRooms,
-  filteredRooms,
+  allRooms = [],
+  filteredRooms = [],
   hasActiveFilter,
   filterKey,
-  favs,
-  compareIds,
+  favs = [],
+  compareIds = [],
   onToggleFav,
   onToggleCompare,
   onDetails,
@@ -32,13 +38,15 @@ export function SuitesCatalog({
       ref={resultsRef}
       className="flex-1 min-w-0 w-full scroll-mt-24 space-y-10 sm:space-y-12"
     >
+      {/* 1. Default Grouped Tier Sections */}
       {!hasActiveFilter ? (
         BLOCK_META.map((block) => {
           const items = allRooms.filter((r) => r.tier === block.tier);
           if (items.length === 0) return null;
+
           return (
             <div key={block.tier} className="space-y-5">
-              <SuiteReveal>
+              <ScrollReveal>
                 <div className="flex flex-wrap items-end justify-between gap-2 pb-3 border-b border-stone-200/80 dark:border-white/10">
                   <div>
                     <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#9a6f1d] dark:text-[#E5C17B]">
@@ -55,16 +63,17 @@ export function SuitesCatalog({
                     {items.length} suites
                   </span>
                 </div>
-              </SuiteReveal>
+              </ScrollReveal>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
                 {items.map((room, idx) => (
-                  <SuiteReveal
+                  <ScrollReveal
                     key={room.id}
                     delay={(idx % 2) * 110}
                     className="h-full"
                   >
                     <SuiteCard
+                      nights={nights}
                       room={room}
                       t={t}
                       isDark={isDark}
@@ -76,19 +85,20 @@ export function SuitesCatalog({
                       onDetails={() => onDetails?.(room)}
                       onReserve={() => onReserve?.(room)}
                     />
-                  </SuiteReveal>
+                  </ScrollReveal>
                 ))}
               </div>
             </div>
           );
         })
       ) : filteredRooms.length === 0 ? (
-        <SuiteReveal direction="scale">
+        /* 2. Empty Filter State */
+        <ScrollReveal direction="scale">
           <div
             className={`p-8 sm:p-12 rounded-3xl border text-center space-y-3 ${
               isDark
-                ? 'bg-[#111c21] border-white/[0.08]'
-                : 'bg-white border-stone-200/80'
+                ? "bg-[#111c21] border-white/[0.08]"
+                : "bg-white border-stone-200/80"
             }`}
           >
             <h3 className="font-luxury text-2xl font-normal">
@@ -100,16 +110,17 @@ export function SuitesCatalog({
             <button
               type="button"
               onClick={onResetAll}
-              className="h-10 px-5 rounded-xl bg-[#102A34] text-[#F1D399] dark:bg-[#C89B4B] dark:text-[#091217] text-xs font-bold cursor-pointer transition-colors"
+              className="h-10 px-6 rounded-full bg-[#102A34] hover:bg-[#19404F] text-[#F1D399] dark:bg-[#C89B4B] dark:hover:bg-[#d6aa5b] dark:text-[#091217] text-xs font-bold cursor-pointer transition-colors"
             >
               Show All Suites
             </button>
           </div>
-        </SuiteReveal>
+        </ScrollReveal>
       ) : (
+        /* 3. Flat Filtered Results Grid */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
           {filteredRooms.map((room, idx) => (
-            <SuiteReveal
+            <ScrollReveal
               key={`${filterKey}-${room.id}`}
               delay={(idx % 2) * 110}
               className="h-full"
@@ -127,7 +138,7 @@ export function SuitesCatalog({
                 onDetails={() => onDetails?.(room)}
                 onReserve={() => onReserve?.(room)}
               />
-            </SuiteReveal>
+            </ScrollReveal>
           ))}
         </div>
       )}

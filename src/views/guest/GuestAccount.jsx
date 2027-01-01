@@ -1,29 +1,33 @@
-'use client';
+"use client";
 
 /**
  * Standard Guest Portal (/account) with 3 modular sections:
  * 1. GuestStaysTab    — KPIs, filter tabs, reservation cards & QR Receipt modal
- * 2. GuestWishlistTab — Saved suites & villas grid
- * 3. GuestProfileTab  — Member card, avatar crop/upload, & Laravel Email OTP verification
+ * 2. GuestWishlistTab — Saved suites, villas, dining & experiences grid
+ * 3. GuestProfileTab  — Member card, avatar crop/upload, & Email OTP verification
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
-import { CalendarCheck2, Heart, User } from 'lucide-react';
-import { HERO_SLIDES } from '../../data/media';
-import { PageHeroBanner } from '../../components/common/UIPrimitives';
-import { GuestStaysTab } from './account-tabs/GuestStaysTab';
-import { GuestWishlistTab } from './account-tabs/GuestWishlistTab';
-import { GuestProfileTab } from './account-tabs/GuestProfileTab';
+import React, { useState, useMemo, useEffect } from "react";
+import { CalendarCheck2, ShoppingBag, User } from "lucide-react";
+import { HERO_SLIDES } from "../../data/media";
+import { PageHeroBanner } from "../../components/common/UIPrimitives";
+import { GuestStaysTab } from "./account-tabs/GuestStaysTab";
+import { GuestWishlistTab } from "./account-tabs/GuestWishlistTab";
+import { GuestProfileTab } from "./account-tabs/GuestProfileTab";
 
 export function GuestAccount({
   currentUser,
   reservations = [],
   rooms = [],
+  services = [],
   favs = [],
-  initialSection = 'stays',
+  favServices = [],
+  initialSection = "stays",
   isDark,
   currency,
   onToggleFav,
+  onToggleServiceFav,
+  onOpenService,
   onInspectRoom,
   onReserveRoom,
   onBrowseSuites,
@@ -36,24 +40,44 @@ export function GuestAccount({
     if (initialSection) setSection(initialSection);
   }, [initialSection]);
 
+  // Show only reservations belonging to the signed-in guest (no mock/other-guest fallback)
   const list = useMemo(() => {
-    const myBookings = reservations.filter(
-      (r) =>
-        !currentUser ||
-        r.guestEmail === currentUser.email ||
-        r.guestName === currentUser.name
-    );
-    return myBookings.length > 0 ? myBookings : reservations.slice(0, 2);
+    if (!currentUser) return [];
+    const userEmail = String(currentUser.email || "").trim().toLowerCase();
+    const userName = String(currentUser.name || "").trim().toLowerCase();
+    return reservations.filter((r) => {
+      const rEmail = String(r.guestEmail || "").trim().toLowerCase();
+      const rName = String(r.guestName || "").trim().toLowerCase();
+      return (
+        (userEmail && rEmail === userEmail) ||
+        (!rEmail && userName && rName === userName)
+      );
+    });
   }, [reservations, currentUser]);
 
-  const savedRooms = useMemo(() => {
-    return rooms.filter((r) => favs.includes(r.id) || favs.includes(r.code));
-  }, [rooms, favs]);
+  const savedRooms = useMemo(
+    () => rooms.filter((r) => favs.includes(r.id) || favs.includes(r.code)),
+    [rooms, favs]
+  );
+
+  const savedServices = useMemo(
+    () => services.filter((s) => favServices.includes(s.id)),
+    [services, favServices]
+  );
+
+  const totalSavedCount = savedRooms.length + savedServices.length;
 
   const stats = useMemo(() => {
-    const confirmed = list.filter((r) => String(r.status).toLowerCase() === 'confirmed');
-    const cancelled = list.filter((r) => String(r.status).toLowerCase() === 'cancelled');
-    const activeSpend = confirmed.reduce((sum, r) => sum + Number(r.total || 0), 0);
+    const confirmed = list.filter(
+      (r) => String(r.status).toLowerCase() === "confirmed"
+    );
+    const cancelled = list.filter(
+      (r) => String(r.status).toLowerCase() === "cancelled"
+    );
+    const activeSpend = confirmed.reduce(
+      (sum, r) => sum + Number(r.total || 0),
+      0
+    );
     return {
       totalCount: list.length,
       confirmedCount: confirmed.length,
@@ -63,21 +87,31 @@ export function GuestAccount({
   }, [list]);
 
   const cardSurface = isDark
-    ? 'bg-[#111c21] border-white/10'
-    : 'bg-white border-[#E5DFD5] shadow-[0_8px_30px_rgb(15,23,42,0.04)]';
+    ? "bg-[#111c21] border-white/10"
+    : "bg-white border-[#E5DFD5] shadow-[0_8px_30px_rgb(15,23,42,0.04)]";
 
   const SECTION_TABS = [
-    { id: 'stays', label: 'My Stays & Vouchers', icon: CalendarCheck2, count: stats.totalCount },
-    { id: 'wishlist', label: 'Saved Wishlist', icon: Heart, count: savedRooms.length },
-    { id: 'profile', label: 'My Profile', icon: User, count: null },
+    {
+      id: "stays",
+      label: "My Stays & Vouchers",
+      icon: CalendarCheck2,
+      count: stats.totalCount,
+    },
+    {
+      id: "wishlist",
+      label: "Saved Wishlist",
+      icon: ShoppingBag,
+      count: totalSavedCount,
+    },
+    { id: "profile", label: "My Profile", icon: User, count: null },
   ];
 
   return (
     <div className="pb-16 sm:pb-20 space-y-6 sm:space-y-10">
       <PageHeroBanner
         eyebrow="Guest Portal"
-        title={`Welcome, ${currentUser?.name || 'Guest'}`}
-        subtitle="Manage your upcoming stays, review saved suites, and keep your member profile up to date."
+        title={`Welcome, ${currentUser?.name || "Guest"}`}
+        subtitle="Manage your upcoming stays, review saved items, and keep your member profile up to date."
         image={HERO_SLIDES[0]?.url}
       />
 
@@ -96,10 +130,10 @@ export function GuestAccount({
                 onClick={() => setSection(tab.id)}
                 className={`flex-1 min-w-[155px] sm:min-w-[170px] h-10 sm:h-11 px-3 sm:px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
                   active
-                    ? 'bg-[#102A34] text-[#F1D399] dark:bg-[#C89B4B] dark:text-[#091217] shadow-sm'
+                    ? "bg-[#102A34] text-[#F1D399] dark:bg-[#C89B4B] dark:text-[#091217] shadow-sm"
                     : isDark
-                    ? 'text-slate-300 hover:bg-white/5'
-                    : 'text-[#182026] hover:bg-stone-100'
+                      ? "text-slate-300 hover:bg-white/5"
+                      : "text-[#182026] hover:bg-stone-100"
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -108,10 +142,10 @@ export function GuestAccount({
                   <span
                     className={`px-1.5 py-0.5 rounded-md font-mono-code text-[11px] ${
                       active
-                        ? 'bg-[#F1D399]/20 text-[#F1D399] dark:bg-[#091217]/20 dark:text-[#091217]'
+                        ? "bg-[#F1D399]/20 text-[#F1D399] dark:bg-[#091217]/20 dark:text-[#091217]"
                         : isDark
-                        ? 'bg-white/10 text-slate-300'
-                        : 'bg-stone-200/80 text-slate-700'
+                          ? "bg-white/10 text-slate-300"
+                          : "bg-stone-200/80 text-slate-700"
                     }`}
                   >
                     {tab.count}
@@ -122,7 +156,7 @@ export function GuestAccount({
           })}
         </nav>
 
-        {section === 'stays' && (
+        {section === "stays" && (
           <GuestStaysTab
             list={list}
             stats={stats}
@@ -134,23 +168,26 @@ export function GuestAccount({
           />
         )}
 
-        {section === 'wishlist' && (
+        {section === "wishlist" && (
           <GuestWishlistTab
             savedRooms={savedRooms}
+            savedServices={savedServices}
             currency={currency}
             cardSurface={cardSurface}
             onToggleFav={onToggleFav}
+            onToggleServiceFav={onToggleServiceFav}
+            onOpenService={onOpenService}
             onInspectRoom={onInspectRoom}
             onReserveRoom={onReserveRoom}
             onBrowseSuites={onBrowseSuites}
           />
         )}
 
-        {section === 'profile' && (
+        {section === "profile" && (
           <GuestProfileTab
             currentUser={currentUser}
             stats={stats}
-            savedRoomsCount={savedRooms.length}
+            savedRoomsCount={totalSavedCount}
             currency={currency}
             isDark={isDark}
             cardSurface={cardSurface}

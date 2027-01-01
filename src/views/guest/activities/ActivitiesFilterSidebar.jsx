@@ -1,24 +1,31 @@
-'use client';
+"use client";
 
-import React from 'react';
+/**
+ * ActivitiesFilterSidebar.jsx
+ * --------------------------------------------------------------------------
+ * Responsive filter sidebar for the Activities page:
+ * - Mobile / Tablet: full-width stacked panel with horizontally scrollable category pills
+ * - Desktop (lg+): sticky left sidebar (lg:w-72)
+ * - Includes the gold "Open Full Menu" button to launch the full activities menu book
+ * --------------------------------------------------------------------------
+ */
+
+import React from "react";
 import {
+  BookOpen,
   ChevronDown,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
   Wallet,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   BUDGET_OPTIONS,
   CATEGORY_OPTIONS,
   SORT_OPTIONS,
   classifyActivity,
-} from './activitiesConfig';
+} from "./activitiesConfig";
 
-/**
- * Responsive filter sidebar: scrollable category chips on Mobile/Tablet,
- * sticky filter panel on Desktop.
- */
 export function ActivitiesFilterSidebar({
   isDark,
   category,
@@ -31,20 +38,21 @@ export function ActivitiesFilterSidebar({
   onBudgetChange,
   onSortChange,
   onResetAll,
+  onOpenMenuBook,
 }) {
   const activePill =
-    'bg-[#102A34] text-[#F1D399] border-[#102A34] dark:bg-[#C89B4B] dark:text-[#091217] dark:border-[#C89B4B] shadow-sm';
+    "bg-[#102A34] text-[#F1D399] border-[#102A34] dark:bg-[#C89B4B] dark:text-[#091217] dark:border-[#C89B4B] shadow-sm";
   const idlePill = isDark
-    ? 'bg-[#0b1215] border-white/15 text-slate-200 hover:border-[#C89B4B]'
-    : 'bg-white border-stone-300/90 text-[#182026] hover:border-[#102A34]/60';
+    ? "bg-[#0b1215] border-white/15 text-slate-200 hover:border-[#C89B4B]"
+    : "bg-white border-stone-300/90 text-[#182026] hover:border-[#102A34]/60";
 
   return (
     <aside className="w-full lg:w-72 shrink-0 min-w-0 lg:sticky lg:top-24 self-start z-10">
       <div
         className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border space-y-5 ${
           isDark
-            ? 'bg-[#111c21] border-white/12'
-            : 'bg-white border-stone-200/90 shadow-[0_8px_30px_rgb(15,23,42,0.06)]'
+            ? "bg-[#111c21] border-white/12"
+            : "bg-white border-stone-200/90 shadow-[0_8px_30px_rgb(15,23,42,0.06)]"
         }`}
       >
         {/* Header & Reset */}
@@ -82,7 +90,7 @@ export function ActivitiesFilterSidebar({
             {CATEGORY_OPTIONS.map((opt) => {
               const active = category === opt.id;
               const count =
-                opt.id === 'all'
+                opt.id === "all"
                   ? allItems.length
                   : allItems.filter((i) => classifyActivity(i) === opt.id)
                       .length;
@@ -99,10 +107,10 @@ export function ActivitiesFilterSidebar({
                   <span
                     className={`text-[11px] font-mono-code px-1.5 py-0.5 rounded-md ${
                       active
-                        ? 'bg-[#F1D399]/20 text-[#F1D399] dark:bg-[#091217]/20 dark:text-[#091217]'
+                        ? "bg-[#F1D399]/20 text-[#F1D399] dark:bg-[#091217]/20 dark:text-[#091217]"
                         : isDark
-                          ? 'bg-white/10 text-slate-300'
-                          : 'bg-stone-100 text-slate-700'
+                          ? "bg-white/10 text-slate-300"
+                          : "bg-stone-100 text-slate-700"
                     }`}
                   >
                     {count}
@@ -149,8 +157,8 @@ export function ActivitiesFilterSidebar({
               onChange={(e) => onSortChange(e.target.value)}
               className={`w-full h-10 pl-3.5 pr-10 rounded-xl border text-xs font-semibold outline-none appearance-none cursor-pointer ${
                 isDark
-                  ? 'bg-[#0b1215] border-white/15 text-slate-100 focus:border-[#C89B4B]'
-                  : 'bg-white border-stone-300/90 text-[#182026] focus:border-[#102A34]'
+                  ? "bg-[#0b1215] border-white/15 text-slate-100 focus:border-[#C89B4B]"
+                  : "bg-white border-stone-300/90 text-[#182026] focus:border-[#102A34]"
               }`}
             >
               {SORT_OPTIONS.map((opt) => (
@@ -162,6 +170,20 @@ export function ActivitiesFilterSidebar({
             <ChevronDown className="w-4 h-4 opacity-65 pointer-events-none absolute right-3.5" />
           </div>
         </div>
+
+        {/* 4. Full Menu CTA (matches RestaurantFilterSidebar) */}
+        {onOpenMenuBook && (
+          <div className="pt-2 border-t border-stone-200 dark:border-white/10">
+            <button
+              type="button"
+              onClick={onOpenMenuBook}
+              className="w-full h-11 px-4 rounded-xl bg-[#C89B4B] hover:bg-[#d6aa5b] text-[#091217] text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Open Full Menu</span>
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   );
