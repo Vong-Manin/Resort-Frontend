@@ -23,8 +23,6 @@ import {
   X,
 } from "lucide-react";
 import { LanguageAndThemeBar } from "../common/LanguageAndThemeBar";
-import { NotificationBellMenu } from "../common/NotificationBellMenu";
-
 // === SECTION 2: SITE HEADER COMPONENT ===
 export function SiteHeader({
   t,
@@ -316,14 +314,7 @@ export function SiteHeader({
             )}
           </div>
 
-          {/* Notification Bell Dropdown */}
-          <NotificationBellMenu
-            notifications={notifications}
-            onMarkRead={onMarkNotificationsRead}
-            onClickItem={onClickNotification}
-            isDark={isDark}
-            large={false}
-          />
+         
 
           {/* Primary Book Now CTA (shown from md+ so sm tablets & phones stay uncluttered) */}
           <button

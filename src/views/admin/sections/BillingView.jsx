@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * @file sections/BillingView.jsx
+ * @description Payment Management & Guest Folio view supporting itemized charges,
+ * VIP discounts, partial deposit / full payment collection, and printable tax invoices.
+ */
+
+
 import React, { useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -210,7 +217,7 @@ export default function BillingView({
   };
 
   const backLabel =
-    billingReturnTo === "Arrivals & Departures"
+    billingReturnTo === "Check-in & Check-out"
       ? "Back to Arrivals"
       : `Back to ${billingReturnTo}`;
 

@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * @file WalkInBookingModal.jsx
+ * @description Two-column walk-in booking modal with real-time room availability,
+ * housekeeping readiness checks, searchable room combobox, and deposit/full payment capture.
+ */
+
+
 import React, { useMemo, useState, useRef, useEffect } from "react";
 import {
   X,
@@ -11,6 +18,7 @@ import {
   Search,
   ChevronDown,
   Check,
+  AlertTriangle,
 } from "lucide-react";
 
 const DEFAULT_ROOMS = [
@@ -23,40 +31,80 @@ const DEFAULT_ROOMS = [
 
 const TAX_RATE = 0.1;
 
-function getTodayISO() {
-  return new Date().toISOString().split("T")[0];
-}
+import { getTodayISO, addDaysISO, openDatePicker } from "./utils/dateUtils";
 
 function getDaysLaterISO(days) {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return d.toISOString().split("T")[0];
+  return addDaysISO(getTodayISO(), days);
 }
 
-function openDatePicker(el) {
-  if (!el) return;
-  try {
-    if (typeof el.showPicker === "function") el.showPicker();
-    else el.focus();
-  } catch {
-    el.focus();
+function normalizeStatus(status) {
+  return String(status || "").toLowerCase().trim();
+}
+
+function isTerminalStatus(status) {
+  return [
+    "cancelled",
+    "canceled",
+    "checked-out",
+    "checked out",
+    "no-show",
+    "no show",
+  ].includes(normalizeStatus(status));
+}
+
+function isCheckedInStatus(status) {
+  const s = normalizeStatus(status);
+  return s === "checked-in" || s === "checked in";
+}
+
+function getUnresolvedReason(r, todayISO) {
+  if (isTerminalStatus(r.status)) return "";
+  if (!r.checkIn || !r.checkOut) return "Unresolved";
+  if (isCheckedInStatus(r.status) && r.checkOut < todayISO) return "Overdue Out";
+  if (!isCheckedInStatus(r.status) && r.checkIn < todayISO) return "Missed Check-In";
+  return "";
+}
+
+function isReadyStatus(status) {
+  return normalizeStatus(status) === "ready";
+}
+
+function isOutOfOrderStatus(status) {
+  return normalizeStatus(status) === "out of order";
+}
+
+function getHkBadgeClass(status, isDark) {
+  if (isReadyStatus(status)) {
+    return isDark
+      ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
+      : "bg-emerald-50 text-emerald-700 border-emerald-200";
   }
+  if (isOutOfOrderStatus(status)) {
+    return isDark
+      ? "bg-rose-500/15 text-rose-300 border-rose-400/30"
+      : "bg-rose-50 text-rose-700 border-rose-200";
+  }
+  return isDark
+    ? "bg-amber-500/15 text-amber-300 border-amber-400/30"
+    : "bg-amber-50 text-amber-800 border-amber-200";
 }
 
 export default function WalkInBookingModal({
   isOpen,
   onClose,
   onSave,
+  initialGuest = null,
   availableRooms = DEFAULT_ROOMS,
   reservations = [],
+  housekeeping = [],
   isDark = false,
   t = {},
 }) {
   const [guest, setGuest] = useState("");
   const [phone, setPhone] = useState("");
   const [idNumber, setIdNumber] = useState("");
-  const [checkIn, setCheckIn] = useState(getTodayISO());
-  const [checkOut, setCheckOut] = useState(getDaysLaterISO(2));
+  const [checkIn, setCheckIn] = useState(getTodayISO);
+  const [checkOut, setCheckOut] = useState(() => getDaysLaterISO(2));
   const [roomId, setRoomId] = useState(availableRooms[0]?.id || "");
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
@@ -65,6 +113,7 @@ export default function WalkInBookingModal({
   // Searchable room dropdown state
   const [isRoomOpen, setIsRoomOpen] = useState(false);
   const [roomQuery, setRoomQuery] = useState("");
+  const formRef = useRef(null);
   const roomDropdownRef = useRef(null);
   const roomSearchInputRef = useRef(null);
 
@@ -72,6 +121,29 @@ export default function WalkInBookingModal({
   const [paymentOption, setPaymentOption] = useState("full"); // "full" | "deposit" | "pending"
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [depositAmount, setDepositAmount] = useState("");
+
+  const todayISO = getTodayISO();
+  const hasHousekeepingData = housekeeping.length > 0;
+  const isCheckingInToday = checkIn === todayISO;
+
+  // Reset form fields and pre-fill guest info whenever the modal opens
+  useEffect(() => {
+    if (!isOpen) return;
+    const freshToday = getTodayISO();
+    setGuest(initialGuest?.guest || "");
+    setPhone(initialGuest?.phone || "");
+    setIdNumber("");
+    setCheckIn(freshToday);
+    setCheckOut(addDaysISO(freshToday, 2));
+    setAdults(2);
+    setChildren(0);
+    setNotes("");
+    setPaymentOption("full");
+    setPaymentMethod("Cash");
+    setDepositAmount("");
+    setIsRoomOpen(false);
+    setRoomQuery("");
+  }, [isOpen, initialGuest]);
 
   // Close room dropdown when clicking outside
   useEffect(() => {
@@ -91,19 +163,121 @@ export default function WalkInBookingModal({
     }
   }, [isRoomOpen]);
 
-  // Find rooms that are already booked
-  const bookedRoomIds = useMemo(() => {
-    return new Set(
-      reservations
-        .filter((r) => !["Cancelled", "Checked-Out", "No-Show"].includes(r.status))
-        .map((r) => r.room)
-    );
-  }, [reservations]);
+  // Close dropdown first, then modal, on Escape
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleEsc(e) {
+      if (e.key !== "Escape") return;
+      if (isRoomOpen) {
+        setIsRoomOpen(false);
+      } else {
+        onClose?.();
+      }
+    }
+    document.addEventListener("keydown", handleEsc);
+    return () => document.removeEventListener("keydown", handleEsc);
+  }, [isOpen, isRoomOpen, onClose]);
 
-  // Only show rooms that are NOT booked
-  const trulyAvailableRooms = useMemo(
-    () => availableRooms.filter((r) => !bookedRoomIds.has(r.id)),
-    [availableRooms, bookedRoomIds]
+  const minCheckOutISO = addDaysISO(
+    checkIn && checkIn >= todayISO ? checkIn : todayISO,
+    1
+  );
+
+  const checkInError = !checkIn
+    ? "Check-in date is required."
+    : checkIn < todayISO
+    ? "Check-in cannot be before today."
+    : "";
+
+  const checkOutError = !checkOut
+    ? "Check-out date is required."
+    : checkIn && checkOut <= checkIn
+    ? "Check-out must be after check-in."
+    : "";
+
+  const hasDateError = Boolean(checkInError || checkOutError);
+
+  const handleCheckInChange = (value) => {
+    setCheckIn(value);
+    if (value && value >= todayISO && (!checkOut || checkOut <= value)) {
+      setCheckOut(addDaysISO(value, 1));
+    }
+  };
+
+  // Map room ID -> latest Housekeeping status
+  const hkStatusByRoom = useMemo(() => {
+    const map = new Map();
+    housekeeping.forEach((h) => {
+      const key = h.room || h.id;
+      if (key && h.status) {
+        map.set(key, h.status);
+      }
+    });
+    return map;
+  }, [housekeeping]);
+
+  // 1. Rooms held by unresolved overdue reservations (blocked silently until resolved)
+  const unresolvedByRoom = useMemo(() => {
+    const map = new Map();
+    reservations.forEach((r) => {
+      const reason = getUnresolvedReason(r, todayISO);
+      if (reason && r.room && !map.has(r.room)) {
+        map.set(r.room, { bookingId: r.id, reason });
+      }
+    });
+    return map;
+  }, [reservations, todayISO]);
+
+  // 2. Full blocked set = unresolved overdue + date-overlapping + in-house due-out today
+  const blockedRoomIds = useMemo(() => {
+    const blocked = new Set(unresolvedByRoom.keys());
+    if (!checkIn || !checkOut || checkOut <= checkIn) return blocked;
+
+    reservations.forEach((r) => {
+      if (isTerminalStatus(r.status) || !r.room) return;
+      if (!r.checkIn || !r.checkOut) {
+        blocked.add(r.room);
+        return;
+      }
+      // Overlap with any active booking
+      if (r.checkIn < checkOut && r.checkOut > checkIn) {
+        blocked.add(r.room);
+        return;
+      }
+      // Hold in-house rooms until the current guest checks out
+      if (isCheckedInStatus(r.status) && checkIn <= r.checkOut) {
+        blocked.add(r.room);
+      }
+    });
+
+    return blocked;
+  }, [reservations, unresolvedByRoom, checkIn, checkOut]);
+
+  // Exclude blocked and "Out of order" rooms; sort Ready rooms first for today
+  const trulyAvailableRooms = useMemo(() => {
+    const list = availableRooms
+      .filter((r) => {
+        if (blockedRoomIds.has(r.id)) return false;
+        if (isOutOfOrderStatus(hkStatusByRoom.get(r.id))) return false;
+        return true;
+      })
+      .map((r) => ({
+        ...r,
+        hkStatus: hkStatusByRoom.get(r.id) || "Ready",
+      }));
+
+    if (!isCheckingInToday || !hasHousekeepingData) return list;
+
+    return [...list].sort((a, b) => {
+      const aRank = isReadyStatus(a.hkStatus) ? 0 : 1;
+      const bRank = isReadyStatus(b.hkStatus) ? 0 : 1;
+      return aRank - bRank;
+    });
+  }, [availableRooms, blockedRoomIds, hkStatusByRoom, isCheckingInToday, hasHousekeepingData]);
+
+  const readyRoomCount = useMemo(
+    () => trulyAvailableRooms.filter((r) => isReadyStatus(r.hkStatus)).length,
+    [trulyAvailableRooms]
   );
 
   // Apply search query on top of available rooms
@@ -114,6 +288,7 @@ export default function WalkInBookingModal({
       (r) =>
         r.id?.toLowerCase().includes(q) ||
         r.name?.toLowerCase().includes(q) ||
+        r.hkStatus?.toLowerCase().includes(q) ||
         String(r.rate).includes(q)
     );
   }, [trulyAvailableRooms, roomQuery]);
@@ -126,7 +301,7 @@ export default function WalkInBookingModal({
     [trulyAvailableRooms, roomId]
   );
 
-  // Auto-switch room selection if the selected room becomes unavailable
+  // Auto-switch room selection if selected room becomes blocked
   useEffect(() => {
     if (selectedRoom && selectedRoom.id !== roomId) {
       setRoomId(selectedRoom.id);
@@ -135,10 +310,20 @@ export default function WalkInBookingModal({
     }
   }, [selectedRoom, roomId]);
 
-  // Calculate nights (minimum 1)
+  const selectedNotReadyToday = Boolean(
+    isCheckingInToday &&
+      selectedRoom &&
+      hasHousekeepingData &&
+      !isReadyStatus(selectedRoom.hkStatus)
+  );
+
+  // Calculate nights (minimum 1) using local dates
   const nights = useMemo(() => {
-    const start = new Date(checkIn);
-    const end = new Date(checkOut);
+    if (!checkIn || !checkOut) return 1;
+    const [y1, m1, d1] = checkIn.split("-").map(Number);
+    const [y2, m2, d2] = checkOut.split("-").map(Number);
+    const start = new Date(y1, m1 - 1, d1);
+    const end = new Date(y2, m2 - 1, d2);
     const diff = Math.round((end - start) / (1000 * 60 * 60 * 24));
     return diff > 0 ? diff : 1;
   }, [checkIn, checkOut]);
@@ -159,7 +344,15 @@ export default function WalkInBookingModal({
   if (!isOpen) return null;
 
   const handleSubmit = (checkInNow) => {
-    if (!guest.trim() || !selectedRoom || bookedRoomIds.has(selectedRoom.id)) {
+    if (!formRef.current?.reportValidity()) return;
+    if (
+      !guest.trim() ||
+      !selectedRoom ||
+      blockedRoomIds.has(selectedRoom.id) ||
+      unresolvedByRoom.has(selectedRoom.id) ||
+      hasDateError ||
+      (checkInNow && selectedNotReadyToday)
+    ) {
       return;
     }
 
@@ -177,7 +370,7 @@ export default function WalkInBookingModal({
       adults,
       children,
       notes: notes.trim(),
-      status: checkInNow ? "Checked In" : "Confirmed",
+      status: checkInNow ? "Checked-In" : "Confirmed",
       subtotal,
       tax,
       total: grandTotal,
@@ -207,9 +400,24 @@ export default function WalkInBookingModal({
 
   const chevronColor = t.muted || (isDark ? "text-slate-400" : "text-[#5c6664]");
 
+  const availabilityLabel =
+    isCheckingInToday &&
+    hasHousekeepingData &&
+    readyRoomCount < trulyAvailableRooms.length
+      ? `${trulyAvailableRooms.length} free · ${readyRoomCount} ready`
+      : `${trulyAvailableRooms.length} free`;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+    >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="walkin-modal-title"
         className={`w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl ${
           t.card ||
           (isDark
@@ -223,14 +431,9 @@ export default function WalkInBookingModal({
             t.border || (isDark ? "border-slate-700" : "border-[#ece7de]")
           }`}
         >
-          <div>
-            <h2 className="font-luxury text-2xl font-semibold">
-              New Walk-In Booking
-            </h2>
-            <p className={`text-xs mt-0.5 ${t.muted || "text-[#6b7572]"}`}>
-              Create reservation, assign room, record payment &amp; check in from one screen.
-            </p>
-          </div>
+          <h2 id="walkin-modal-title" className="font-luxury text-2xl font-semibold">
+            New Booking
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -245,6 +448,7 @@ export default function WalkInBookingModal({
 
         {/* Body: 2-Column Layout */}
         <form
+          ref={formRef}
           onSubmit={(e) => {
             e.preventDefault();
             handleSubmit(true);
@@ -306,11 +510,17 @@ export default function WalkInBookingModal({
                   <input
                     type="date"
                     required
+                    min={todayISO}
                     value={checkIn}
                     onClick={(e) => openDatePicker(e.currentTarget)}
-                    onChange={(e) => setCheckIn(e.target.value)}
-                    className={dateInputClass}
+                    onChange={(e) => handleCheckInChange(e.target.value)}
+                    className={`${dateInputClass} ${
+                      checkInError ? "border-rose-400 focus:border-rose-500" : ""
+                    }`}
                   />
+                  {checkInError && (
+                    <p className="text-[11px] text-rose-500 mt-1">{checkInError}</p>
+                  )}
                 </div>
                 <div>
                   <label className={labelClass}>
@@ -319,18 +529,23 @@ export default function WalkInBookingModal({
                   <input
                     type="date"
                     required
-                    min={checkIn}
+                    min={minCheckOutISO}
                     value={checkOut}
                     onClick={(e) => openDatePicker(e.currentTarget)}
                     onChange={(e) => setCheckOut(e.target.value)}
-                    className={dateInputClass}
+                    className={`${dateInputClass} ${
+                      checkOutError ? "border-rose-400 focus:border-rose-500" : ""
+                    }`}
                   />
+                  {checkOutError && (
+                    <p className="text-[11px] text-rose-500 mt-1">{checkOutError}</p>
+                  )}
                 </div>
 
                 {/* Searchable Available Room Combobox */}
                 <div className="sm:col-span-2" ref={roomDropdownRef}>
                   <label className={labelClass}>
-                    Available Room * ({trulyAvailableRooms.length} free)
+                    Available Room * ({availabilityLabel})
                   </label>
                   <div className="relative">
                     <button
@@ -339,10 +554,22 @@ export default function WalkInBookingModal({
                       className={`${inputClass} flex items-center justify-between text-left pl-9 pr-3.5 cursor-pointer`}
                     >
                       <BedDouble className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8c7a5b]" />
-                      <span className="truncate">
-                        {selectedRoom
-                          ? `${selectedRoom.id} · ${selectedRoom.name}`
-                          : "No rooms available for these dates"}
+                      <span className="flex items-center gap-2 min-w-0 truncate">
+                        <span className="truncate">
+                          {selectedRoom
+                            ? `${selectedRoom.id} · ${selectedRoom.name}`
+                            : "No rooms available for these dates"}
+                        </span>
+                        {selectedRoom && hasHousekeepingData && (
+                          <span
+                            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getHkBadgeClass(
+                              selectedRoom.hkStatus,
+                              isDark
+                            )}`}
+                          >
+                            {selectedRoom.hkStatus}
+                          </span>
+                        )}
                       </span>
                       <ChevronDown
                         className={`ml-2 w-4 h-4 shrink-0 transition-transform ${chevronColor} ${
@@ -371,7 +598,7 @@ export default function WalkInBookingModal({
                             type="text"
                             value={roomQuery}
                             onChange={(e) => setRoomQuery(e.target.value)}
-                            placeholder="Search room number, name, or price..."
+                            placeholder="Search room, name, status, or price..."
                             className={`w-full bg-transparent text-sm outline-none ${
                               isDark
                                 ? "text-white placeholder-slate-400"
@@ -398,7 +625,7 @@ export default function WalkInBookingModal({
                           {filteredRooms.length === 0 ? (
                             <li className="px-4 py-5 text-center text-sm text-[#7d8583]">
                               {trulyAvailableRooms.length === 0
-                                ? "All rooms are booked for these dates."
+                                ? "No free rooms — resolve overdue bookings or pick other dates."
                                 : `No rooms found for "${roomQuery}"`}
                             </li>
                           ) : (
@@ -413,7 +640,7 @@ export default function WalkInBookingModal({
                                       setRoomQuery("");
                                       setIsRoomOpen(false);
                                     }}
-                                    className={`flex w-full items-center justify-between px-4 py-2.5 text-left transition cursor-pointer ${
+                                    className={`flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition cursor-pointer ${
                                       isSelected
                                         ? isDark
                                           ? "bg-[#C89B4B]/20 text-white"
@@ -423,9 +650,21 @@ export default function WalkInBookingModal({
                                         : "hover:bg-[#faf8f4] text-[#1e2d2b]"
                                     }`}
                                   >
-                                    <div>
-                                      <div className="text-sm font-medium">
-                                        {r.id} · {r.name}
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-2 text-sm font-medium">
+                                        <span className="truncate">
+                                          {r.id} · {r.name}
+                                        </span>
+                                        {hasHousekeepingData && (
+                                          <span
+                                            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getHkBadgeClass(
+                                              r.hkStatus,
+                                              isDark
+                                            )}`}
+                                          >
+                                            {r.hkStatus}
+                                          </span>
+                                        )}
                                       </div>
                                       <div className="text-xs text-[#8c7a5b]">
                                         ${r.rate}/night · up to {r.maxGuests} guests
@@ -443,6 +682,17 @@ export default function WalkInBookingModal({
                       </div>
                     )}
                   </div>
+
+                  {selectedNotReadyToday && (
+                    <p
+                      className={`mt-2 flex items-center gap-1.5 text-[11px] font-medium ${
+                        isDark ? "text-amber-300" : "text-amber-700"
+                      }`}
+                    >
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      Room {selectedRoom.id} is &quot;{selectedRoom.hkStatus}&quot; — wait until Housekeeping marks it Ready to check in.
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -452,7 +702,7 @@ export default function WalkInBookingModal({
                     min={1}
                     max={selectedRoom?.maxGuests || 6}
                     value={adults}
-                    onChange={(e) => setAdults(Number(e.target.value))}
+                    onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))}
                     className={inputClass}
                   />
                 </div>
@@ -463,7 +713,7 @@ export default function WalkInBookingModal({
                     min={0}
                     max={4}
                     value={children}
-                    onChange={(e) => setChildren(Number(e.target.value))}
+                    onChange={(e) => setChildren(Math.max(0, Number(e.target.value) || 0))}
                     className={inputClass}
                   />
                 </div>
@@ -499,13 +749,15 @@ export default function WalkInBookingModal({
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className={t.muted || "text-[#6b7572]"}>
-                    {selectedRoom ? `${selectedRoom.id} (${nights} × $${selectedRoom.rate})` : "No room selected"}
+                    {selectedRoom
+                      ? `${selectedRoom.id} (${nights} × $${selectedRoom.rate})`
+                      : "No room selected"}
                   </span>
-                  <span className="font-mono-code">${subtotal}</span>
+                  <span className="font-mono-code">${subtotal.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className={t.muted || "text-[#6b7572]"}>Tax &amp; service (10%)</span>
-                  <span className="font-mono-code">${tax}</span>
+                  <span className="font-mono-code">${tax.toLocaleString()}</span>
                 </div>
                 <div
                   className={`flex justify-between pt-2 border-t font-semibold text-base ${
@@ -513,7 +765,9 @@ export default function WalkInBookingModal({
                   }`}
                 >
                   <span>Total due</span>
-                  <span className="font-mono-code text-[#C89B4B]">${grandTotal}</span>
+                  <span className="font-mono-code text-[#C89B4B]">
+                    ${grandTotal.toLocaleString()}
+                  </span>
                 </div>
               </div>
 
@@ -596,7 +850,7 @@ export default function WalkInBookingModal({
               >
                 <span>Remaining balance</span>
                 <span className="font-mono-code font-semibold text-sm">
-                  ${balanceDue}
+                  ${balanceDue.toLocaleString()}
                 </span>
               </div>
             </div>
@@ -605,7 +859,7 @@ export default function WalkInBookingModal({
             <div className="space-y-2 pt-2">
               <button
                 type="submit"
-                disabled={!selectedRoom}
+                disabled={!selectedRoom || hasDateError || selectedNotReadyToday}
                 className="w-full h-11 rounded-xl bg-[#C89B4B] hover:bg-[#b5893e] disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <UserCheck className="w-4 h-4" />
@@ -613,7 +867,7 @@ export default function WalkInBookingModal({
               </button>
               <button
                 type="button"
-                disabled={!selectedRoom}
+                disabled={!selectedRoom || hasDateError}
                 onClick={() => handleSubmit(false)}
                 className={`w-full h-10 rounded-xl border text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer ${
                   isDark

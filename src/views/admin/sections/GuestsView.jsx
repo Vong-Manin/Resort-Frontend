@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * @file sections/GuestsView.jsx
+ * @description Guests Management directory with unified guest profiles, VIP loyalty tracking, masked ID verification, preferences/notes, and guest requests.
+ */
+
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Award,
@@ -9,9 +15,9 @@ import {
   Eye,
   EyeOff,
   Mail,
+  MessageSquare,
   Pencil,
   Phone,
-  Plus,
   ShieldCheck,
   StickyNote,
   UserCheck,
@@ -51,6 +57,7 @@ const formatCheckInTime = (iso) => {
 
 export default function GuestsView({
   reservations,
+  requests = [],
   guestFilter,
   setGuestFilter,
   selectedGuestProfile,
@@ -62,7 +69,6 @@ export default function GuestsView({
   initialOpenGuestKey = null,
   onAutoOpenHandled = null,
   onViewFolio = null,
-  onNewBooking = null,
   isDark,
   t,
 }) {
@@ -157,6 +163,15 @@ export default function GuestsView({
         );
         const progressPct = Math.max(stayProgress, spentProgress);
 
+        // Match customer requests by guest name or room number
+        const guestRooms = new Set(stays.map((s) => s.room));
+        const guestRequests = requests.filter(
+          (req) =>
+            String(req.guest || "").trim().toLowerCase() ===
+              String(editableStay.guest || "").trim().toLowerCase() ||
+            guestRooms.has(req.room)
+        );
+
         return {
           key,
           primaryId: editableStay.id,
@@ -173,6 +188,7 @@ export default function GuestsView({
           checkedInBy: checkInDetails.checkedInBy || "",
           checkedInAt: formatCheckInTime(checkInDetails.checkedInAt),
           stays,
+          requests: guestRequests,
           activeStayCount: activeStays.length,
           completedCount: completedStays.length,
           inHouseCount: inHouseStays.length,
@@ -197,7 +213,7 @@ export default function GuestsView({
         }
         return b.totalSpent - a.totalSpent;
       });
-  }, [reservations, selectedGuestProfile?.id]);
+  }, [reservations, requests, selectedGuestProfile?.id]);
 
   // Auto-open a specific guest drawer when arriving from Reservations or Booking Details
   useEffect(() => {
@@ -319,7 +335,6 @@ export default function GuestsView({
   };
 
   const handleSaveNotes = () => {
-    // Future DB hook: replace with PATCH /api/guests/{id}
     handleUpdateGuestField("preferences", draftPrefs.trim());
     handleUpdateGuestField("notes", draftNotes.trim());
     setIsEditingNotes(false);
@@ -518,7 +533,7 @@ export default function GuestsView({
                           </div>
                         </td>
 
-                        {/* Contact (email over phone, just like old Directory) */}
+                        {/* Contact */}
                         <td className="py-4 pr-3">
                           <p
                             className={`text-xs ${
@@ -565,7 +580,7 @@ export default function GuestsView({
                           )}
                         </td>
 
-                        {/* Stays (clean 3x pill that expands bookings & VIP details) */}
+                        {/* Stays (expandable booking history) */}
                         <td className="py-4 text-right whitespace-nowrap">
                           <button
                             type="button"
@@ -673,22 +688,10 @@ export default function GuestsView({
                                     <ShieldCheck className="w-3.5 h-3.5" />
                                     Profile &amp; ID
                                   </button>
-                                  {onNewBooking && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        onNewBooking(group.editableStay)
-                                      }
-                                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${t.primaryBtn}`}
-                                    >
-                                      <Plus className="w-3.5 h-3.5" />
-                                      New booking
-                                    </button>
-                                  )}
                                 </div>
                               </div>
 
-                              {/* Booking Cards */}
+                              {/* Booking History Cards (read-only) */}
                               <div
                                 className={`grid grid-cols-1 gap-2.5 ${
                                   isPanelVisible ? "" : "md:grid-cols-2"
@@ -765,7 +768,7 @@ export default function GuestsView({
           </table>
         </div>
 
-        {/* RIGHT: PROFILE & ID DRAWER — HIDDEN UNTIL STAFF CLICK A GUEST ROW */}
+        {/* RIGHT: PROFILE, ID, PREFERENCES, NOTES & REQUESTS DRAWER */}
         {isPanelVisible && activeGroup && (
           <div
             className={`border rounded-2xl p-6 space-y-4 transition-colors ${t.card}`}
@@ -903,7 +906,7 @@ export default function GuestsView({
               )}
             </div>
 
-            {/* Preferences & Notes — read-only until Edit is clicked */}
+            {/* Preferences & Notes */}
             <div
               className={`rounded-xl border p-3.5 space-y-2.5 text-xs ${t.cardInset}`}
             >
@@ -950,7 +953,7 @@ export default function GuestsView({
                       rows={2}
                       value={draftPrefs}
                       onChange={(e) => setDraftPrefs(e.target.value)}
-                      placeholder="e.g. room, diet, pillow"
+                      placeholder="e.g. ocean view room, diet, pillow"
                       className={`w-full border rounded-xl p-2.5 text-xs outline-none ${t.input}`}
                     />
                   </div>
@@ -1011,7 +1014,49 @@ export default function GuestsView({
               )}
             </div>
 
-            {/* Stay & VIP Quick Summary (expands bookings directly in the table) */}
+            {/* Guest Requests (read-only history) */}
+            <div
+              className={`rounded-xl border p-3.5 space-y-2 text-xs ${t.cardInset}`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`font-semibold inline-flex items-center gap-1.5 ${t.heading}`}
+                >
+                  <MessageSquare
+                    className={`w-3.5 h-3.5 shrink-0 ${t.accentText}`}
+                  />
+                  Guest Requests ({activeGroup.requests?.length || 0})
+                </span>
+              </div>
+
+              {activeGroup.requests?.length > 0 ? (
+                <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                  {activeGroup.requests.map((req) => (
+                    <div
+                      key={req.id}
+                      className={`rounded-lg border px-3 py-2 ${t.card}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`font-medium ${t.heading}`}>
+                          <span className="font-mono-code">{req.room}</span> ·{" "}
+                          {req.priority}
+                        </span>
+                        <span className={`text-[10px] ${t.muted}`}>
+                          {req.time}
+                        </span>
+                      </div>
+                      <p className={`mt-1 leading-relaxed ${t.subText}`}>
+                        {req.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className={t.muted}>No customer requests recorded.</p>
+              )}
+            </div>
+
+            {/* Stay & VIP Quick Summary */}
             <div
               className={`rounded-xl border p-3.5 space-y-2.5 text-xs ${t.cardInset}`}
             >
@@ -1082,17 +1127,6 @@ export default function GuestsView({
                 )}
               </button>
             </div>
-
-            {onNewBooking && (
-              <button
-                type="button"
-                onClick={() => onNewBooking(activeGroup.editableStay)}
-                className={`w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer ${t.accentOutlineBtn}`}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                New booking for {activeGroup.guest.split(" ")[0]}
-              </button>
-            )}
           </div>
         )}
       </div>
