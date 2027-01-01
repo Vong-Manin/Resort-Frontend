@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * @file ResolveStayModal.jsx
+ * @description Resolution workflow modal for overdue check-ins (No-Show, Reschedule, Cancel)
+ * and overdue/late check-outs (Extend Stay, Late Fee, Check Out).
+ */
+
+
 import React, { useState, useEffect } from "react";
 import {
   AlertTriangle,

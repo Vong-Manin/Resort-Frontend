@@ -1,41 +1,40 @@
 "use client";
 
+/**
+ * @file AdminDesk.jsx
+ * @description Main Front Desk Portal container & state orchestrator.
+ *
+ * Responsibilities:
+ * - Holds centralized operational state (reservations, rooms, housekeeping,
+ *   activities, folios, shift notes, and notifications).
+ * - Composes modular layout components (AdminSidebar, AdminHeader, LockScreenOverlay, SignOutModal).
+ * - Routes between all 11 operational section views and shared action modals.
+ */
+
+
 import React, { useState, useMemo, useEffect } from "react";
 import {
   ArrowLeftRight,
   BedDouble,
-  BellRing,
+  Bell,
   CalendarDays,
   CalendarRange,
+  ConciergeBell,
+  DoorOpen,
   LayoutDashboard,
-  Lock,
-  LogOut,
-  Moon,
-  MoreVertical,
-  Plus,
-  Receipt,
-  Save,
-  Search,
-  StickyNote,
-  Sun,
-  Trash2,
-  User,
+  MessageSquare,
   Users,
-  X,
+  Wallet,
 } from "lucide-react";
 import {
-  StyledSelect,
-  Tooltip,
-  KhmerDivider,
-  KhmerPkaChanBackdrop,
-} from "../../components/common/UIPrimitives";
-import {
   NAV_ITEMS,
+  INITIAL_ROOMS,
   INITIAL_RESERVATIONS,
   INITIAL_HOUSEKEEPING,
   INITIAL_REQUESTS,
   INITIAL_ACTIVITIES,
   INITIAL_FOLIOS,
+  INITIAL_NOTIFICATIONS,
   CHECK_IN_POLICY,
   addDaysISO,
   buildInitialChecklists,
@@ -49,12 +48,16 @@ import {
   getThemeTokens,
   getTodayISO,
 } from "./frontDeskData";
-import { ModalWrapper, InputField } from "./FrontDeskUI";
+import { ModalWrapper } from "./FrontDeskUI";
+import AdminSidebar from "./components/AdminSidebar";
+import AdminHeader from "./components/AdminHeader";
+import LockScreenOverlay from "./components/LockScreenOverlay";
+import SignOutModal from "./components/SignOutModal";
 import ResolveStayModal from "./ResolveStayModal";
 import ReservationDetailModal from "./ReservationDetailModal";
 import CheckInModal from "./CheckInModal";
 import DashboardView from "./sections/DashboardView";
-import ReservationsView from "./sections/ReservationsView";
+import ReservationsView from "./sections/bookingManagement/ReservationsView";
 import ArrivalsView from "./sections/ArrivalsView";
 import CalendarView from "./sections/CalendarView";
 import GuestsView from "./sections/GuestsView";
@@ -62,16 +65,22 @@ import BillingView from "./sections/BillingView";
 import HousekeepingView from "./sections/HousekeepingView";
 import GuestServicesView from "./sections/GuestServicesView";
 import WalkInBookingModal from "./WalkInBookingModal";
+import RoomManagementView from "./sections/RoomManagementView";
+import GuestFeedbackView from "./sections/GuestFeedbackView";
+import NotificationsView from "./sections/NotificationsView";
 
 const NAV_ICONS = {
   Dashboard: LayoutDashboard,
-  Reservations: CalendarDays,
-  "Arrivals & Departures": ArrowLeftRight,
+  "Booking Management": CalendarDays,
+  "Check-in & Check-out": ArrowLeftRight,
+  "Room Management": DoorOpen,
   "Room Calendar": CalendarRange,
-  Guests: Users,
-  Billing: Receipt,
+  "Guests Management": Users,
+  "Payment Management": Wallet,
   Housekeeping: BedDouble,
-  "Guest Services": BellRing,
+  "Service Coordination": ConciergeBell,
+  "Guest Feedback": MessageSquare,
+  Notifications: Bell,
 };
 
 const INITIAL_NOTES = [
@@ -138,14 +147,19 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
   const t = getThemeTokens(isDark);
 
   const [reservations, setReservations] = useState(INITIAL_RESERVATIONS);
+  const [rooms, setRooms] = useState(INITIAL_ROOMS);
   const [housekeeping, setHousekeeping] = useState(INITIAL_HOUSEKEEPING);
   const [requests, setRequests] = useState(INITIAL_REQUESTS);
-  const [activities] = useState(INITIAL_ACTIVITIES);
+  const [activities, setActivities] = useState(INITIAL_ACTIVITIES);
 
   // Global shift handover notes (accessible from top nav bar on any page)
   const [notes, setNotes] = useState(INITIAL_NOTES);
   const [newNote, setNewNote] = useState("");
   const [showNotesPopover, setShowNotesPopover] = useState(false);
+
+  // Shared notification state powering both the sidebar badge and NotificationsView
+  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const unreadNotificationCount = notifications.filter((n) => n.unread).length;
 
   useEffect(() => {
     if (!showNotesPopover) return;
@@ -168,13 +182,53 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
   const [guestSavedMsg, setGuestSavedMsg] = useState("");
   const [openGuestKey, setOpenGuestKey] = useState(null);
   const [selectedBillingId, setSelectedBillingId] = useState(INITIAL_RESERVATIONS[0].id);
-  const [folios, setFolios] = useState(INITIAL_FOLIOS);
+  const [folios, setFolios] = useState(() => {
+    const next = Object.fromEntries(
+      Object.entries(INITIAL_FOLIOS).map(([k, v]) => [k, [...v]])
+    );
+
+    INITIAL_ACTIVITIES.forEach((act) => {
+      const matchedRoom =
+        INITIAL_RESERVATIONS.find((r) => r.room === act.room && r.status !== "Cancelled") ||
+        INITIAL_RESERVATIONS.find((r) => r.guest === act.guest && r.status !== "Cancelled") ||
+        INITIAL_RESERVATIONS.find((r) => r.room === act.room);
+
+      if (!matchedRoom) return;
+
+      const currentItems = next[matchedRoom.id] || [
+        {
+          id: 1,
+          desc: `Room ${matchedRoom.room} · ${matchedRoom.roomName} (${matchedRoom.nights} nights)`,
+          qty: matchedRoom.nights,
+          amount: matchedRoom.total,
+        },
+      ];
+
+      const desc = `${act.category}: ${act.service} (${act.id})`;
+      const exists = currentItems.some(
+        (item) => item.serviceId === act.id || item.desc === desc
+      );
+      if (!exists) {
+        next[matchedRoom.id] = [
+          ...currentItems,
+          {
+            id: `svc-${act.id}`,
+            serviceId: act.id,
+            desc,
+            qty: Number(act.guestsCount || 1),
+            amount: Number(act.price || 0),
+          },
+        ];
+      }
+    });
+
+    return next;
+  });
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [paymentAmount, setPaymentAmount] = useState("");
   const [showAddCharge, setShowAddCharge] = useState(false);
   const [newCharge, setNewCharge] = useState({ desc: "", qty: 1, amount: "" });
   const [hkFilter, setHkFilter] = useState("All rooms");
-  const [reqFilter, setReqFilter] = useState("All");
   const [showLogRequest, setShowLogRequest] = useState(false);
   const [newRequest, setNewRequest] = useState({
     room: "",
@@ -246,30 +300,7 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
   const q = searchQuery.trim().toLowerCase();
   const matchesSearch = (text) => !q || String(text || "").toLowerCase().includes(q);
 
-  const todayISO = getTodayISO();
-  const inHouseStays = syncedReservations.filter((r) => r.status === "Checked-In");
-
-  const arrivalsToday = syncedReservations.filter(
-    (r) => r.status === "Confirmed" && r.checkIn === todayISO
-  );
-  const departuresToday = inHouseStays.filter((r) => r.checkOut === todayISO);
-
-  const inHouseGuestsCount = inHouseStays.reduce(
-    (sum, r) => sum + Number(r.guestsCount || 1),
-    0
-  );
-  const openRequests = requests.filter((r) => r.status !== "Done");
-  const urgentRequestCount = openRequests.filter((r) => r.priority === "Urgent").length;
   const overdueCount = syncedReservations.filter((r) => getStayAlert(r)?.isOverdue).length;
-
-  const roomCounts = {
-    available: housekeeping.filter((h) => h.status === "Ready").length,
-    occupied: inHouseStays.length,
-    dirty: housekeeping.filter(
-      (h) => h.status === "Needs cleaning" || h.status === "In cleaning"
-    ).length,
-    outOfOrder: housekeeping.filter((h) => h.status === "Out of order").length,
-  };
 
   const selectedAdGuest =
     syncedReservations.find((r) => r.id === selectedAdId) || syncedReservations[0];
@@ -319,7 +350,6 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
     items: activeFolioItems,
     subtotal: folioSubtotal,
     tax: folioTax,
-    total: folioTotal,
     paid: paidSoFar,
     balance: folioBalance,
   } = getFolioTotals(selectedBillingGuest, folios);
@@ -346,28 +376,21 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
     setNotes((prev) => prev.filter((note) => note.id !== id));
   };
 
-  const navBadgeClass = (count, isUrgent = false) =>
-    `absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-mono-code font-bold flex items-center justify-center leading-none shadow-sm border ${
-      isUrgent
-        ? "bg-rose-500 text-white border-rose-600/20"
-        : count > 0
-        ? "bg-[#C89B4B] text-[#091217] border-[#B88940]/30"
-        : isDark
-        ? "bg-slate-700 text-slate-300 border-white/10"
-        : "bg-slate-200 text-slate-600 border-slate-300/60"
-    }`;
-
   const completeCheckIn = (id, checkInDetails = null) => {
     const target = reservations.find((r) => r.id === id);
+    const assignedRoom = checkInDetails?.assignedRoom || target?.room;
     const fin = target ? getBookingFinancials(target, folios, reservations) : null;
     const isSettled = fin ? fin.balance <= 0 : false;
+    const nowISO = new Date().toISOString();
 
     setReservations((prev) =>
       prev.map((r) =>
         r.id === id
           ? {
               ...r,
+              room: assignedRoom || r.room,
               status: "Checked-In",
+              updated_at: nowISO,
               ...(fin ? { payment: fin.status } : {}),
               ...(checkInDetails
                 ? {
@@ -382,6 +405,11 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
           : r
       )
     );
+    if (assignedRoom) {
+      setRooms((prev) =>
+        prev.map((rm) => (rm.room === assignedRoom ? { ...rm, status: "Occupied" } : rm))
+      );
+    }
     setChecklistsById((prev) => ({
       ...prev,
       [id]: {
@@ -406,13 +434,69 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
     setCheckInModalRow(row);
   };
 
+  // Add a Dining / Spa / Activity charge into the guest's room folio (with duplicate check)
+  const addServiceChargeToFolio = (booking) => {
+    const isService =
+      booking?.sourceType === "service" ||
+      ["Spa", "Dining", "Restaurant", "Activities"].includes(booking?.category);
+    if (!isService) return { matchedRoom: null, nextFolios: folios };
+
+    const matchedRoom =
+      reservations.find((r) => r.room === booking?.room && r.status !== "Cancelled") ||
+      reservations.find((r) => r.id === booking?.id);
+    if (!matchedRoom) return { matchedRoom: null, nextFolios: folios };
+
+    const servicePrice = Number(booking?.total ?? booking?.price ?? 0);
+    const serviceTitle = booking?.itemTitle || booking?.service || "";
+    if (!serviceTitle || servicePrice <= 0) return { matchedRoom, nextFolios: folios };
+
+    const currentItems = getFolioTotals(matchedRoom, folios).items;
+    const desc = `${booking.category}: ${serviceTitle} (${booking.id})`;
+    const alreadyAdded = currentItems.some(
+      (item) => item.serviceId === booking.id || item.desc === desc
+    );
+    if (alreadyAdded) return { matchedRoom, nextFolios: folios };
+
+    const nextFolios = {
+      ...folios,
+      [matchedRoom.id]: [
+        ...currentItems,
+        {
+          id: Date.now(),
+          serviceId: booking.id,
+          desc,
+          qty: Number(booking.guestsCount || 1),
+          amount: servicePrice,
+        },
+      ],
+    };
+
+    setFolios(nextFolios);
+    return { matchedRoom, nextFolios };
+  };
+
   const goToBilling = (booking, origin = activeNav) => {
-    const fin = getBookingFinancials(booking, folios, reservations);
+    const { matchedRoom: serviceRoom, nextFolios } = addServiceChargeToFolio(booking);
+    const matched =
+      serviceRoom ||
+      reservations.find((r) => r.id === booking?.id) ||
+      reservations.find((r) => r.room === booking?.room && r.status !== "Cancelled") ||
+      reservations[0];
+    if (!matched) return;
+
+    const servicePrice = Number(booking?.total ?? booking?.price ?? 0);
+    const fin = getBookingFinancials(matched, nextFolios, reservations);
     setBillingReturnTo(origin);
-    setSelectedBillingId(booking.id);
-    setPaymentAmount(fin.balance > 0 ? String(fin.balance) : "");
+    setSelectedBillingId(matched.id);
+    setPaymentAmount(
+      serviceRoom && servicePrice > 0
+        ? String(servicePrice)
+        : fin.balance > 0
+        ? String(fin.balance)
+        : ""
+    );
     setPaymentMethod("Cash");
-    setActiveNav("Billing");
+    setActiveNav("Payment Management");
   };
 
   const returnFromBillingToCheckIn = (booking) => {
@@ -422,12 +506,12 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
     setSelectedAdId(target.id);
     setAutoOpenAdId(target.id);
     setBillingReturnTo(null);
-    setActiveNav("Arrivals & Departures");
+    setActiveNav("Check-in & Check-out");
   };
 
   const openGuestProfile = (guestKey) => {
     setOpenGuestKey(guestKey);
-    setActiveNav("Guests");
+    setActiveNav("Guests Management");
   };
 
   const openNewBookingForGuest = (guest) => {
@@ -451,15 +535,27 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
       setPendingCheckOutRow(target);
       return;
     }
+    const nowISO = new Date().toISOString();
+
     setReservations((prev) =>
       prev.map((r) =>
-        r.id === id ? { ...r, status: "Checked-Out", payment: fin.status } : r
+        r.id === id
+          ? { ...r, status: "Checked-Out", payment: fin.status, updated_at: nowISO }
+          : r
       )
+    );
+    setRooms((prev) =>
+      prev.map((rm) => (rm.room === target.room ? { ...rm, status: "Available" } : rm))
     );
     setHousekeeping((prev) =>
       prev.map((h) =>
         h.room === target.room
-          ? { ...h, status: "Needs cleaning", detail: "Checked out · Just now" }
+          ? {
+              ...h,
+              status: "Needs cleaning",
+              detail: "Checked out · Just now",
+              updated_at: nowISO,
+            }
           : h
       )
     );
@@ -471,6 +567,13 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
       (r) => r.id !== id && r.room === room && r.status === "Checked-In"
     );
     if (stillOccupied) return;
+    setRooms((prev) =>
+      prev.map((rm) =>
+        rm.room === room && rm.status !== "Out of Service"
+          ? { ...rm, status: "Available" }
+          : rm
+      )
+    );
     setHousekeeping((prev) =>
       prev.map((h) =>
         h.room === room && h.status !== "Out of order"
@@ -489,6 +592,7 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
           ? {
               ...r,
               status: "No-Show",
+              updated_at: new Date().toISOString(),
               notes: r.notes ? `${r.notes} | ${stamp}` : stamp,
             }
           : r
@@ -506,6 +610,49 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
           ? {
               ...r,
               status: "Cancelled",
+              updated_at: new Date().toISOString(),
+              notes: r.notes ? `${r.notes} | ${stamp}` : stamp,
+            }
+          : r
+      )
+    );
+    if (target) releaseRoomIfFree(id, target.room);
+  };
+
+  // --- Booking Approval Handlers ---
+  const handleApproveBooking = (id) => {
+    const stamp = `Approved by ${staffName} on ${getTodayISO()}`;
+    setReservations((prev) =>
+      prev.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              status: "Confirmed",
+              approvedBy: staffName,
+              approvedAt: getTodayISO(),
+              updated_at: new Date().toISOString(),
+              notes: r.notes ? `${r.notes} | ${stamp}` : stamp,
+            }
+          : r
+      )
+    );
+  };
+
+  const handleRejectBooking = (id, reason) => {
+    const target = reservations.find((r) => r.id === id);
+    const stamp = `Rejected by ${staffName} on ${getTodayISO()}${
+      reason ? ` — ${reason}` : ""
+    }`;
+    setReservations((prev) =>
+      prev.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              status: "Cancelled",
+              rejectedBy: staffName,
+              rejectedAt: getTodayISO(),
+              rejectedReason: reason || "",
+              updated_at: new Date().toISOString(),
               notes: r.notes ? `${r.notes} | ${stamp}` : stamp,
             }
           : r
@@ -525,6 +672,7 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
               checkOut: newCheckOut,
               nights: newNights,
               rescheduled: true,
+              updated_at: new Date().toISOString(),
               notes: r.notes ? `${r.notes} | ${stamp}` : stamp,
             }
           : r
@@ -552,6 +700,7 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
       checkOut: addDaysISO(target.checkOut, extraNights),
       nights: Number(target.nights || 1) + extraNights,
       total: Number(target.total || 0) + extraCharge,
+      updated_at: new Date().toISOString(),
       notes: target.notes
         ? `${target.notes} | Extended +${extraNights} night(s)`
         : `Extended +${extraNights} night(s)`,
@@ -597,9 +746,11 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
       };
     }
 
+    const nowISO = new Date().toISOString();
     const updatedTarget = {
       ...target,
       total: Number(target.total || 0) + feeAmount,
+      updated_at: nowISO,
       notes:
         feeAmount > 0
           ? target.notes
@@ -630,10 +781,18 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
     }));
 
     if (canCheckOutNow) {
+      setRooms((prev) =>
+        prev.map((rm) => (rm.room === target.room ? { ...rm, status: "Available" } : rm))
+      );
       setHousekeeping((prev) =>
         prev.map((h) =>
           h.room === target.room
-            ? { ...h, status: "Needs cleaning", detail: "Late check-out · Just now" }
+            ? {
+                ...h,
+                status: "Needs cleaning",
+                detail: "Late check-out · Just now",
+                updated_at: nowISO,
+              }
             : h
         )
       );
@@ -642,79 +801,19 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
     }
   };
 
-  const handleCreateBooking = (e) => {
-    e.preventDefault();
-    if (!newBooking.guest.trim() || !newBooking.room.trim()) return;
-    const id = `SBR-2026-${Math.floor(1050 + Math.random() * 900)}`;
-    const totalNum = Number(newBooking.total) || 450;
-    const todayISO = getTodayISO();
-
-    const existingGuest = reservations.find(
-      (r) => r.guest.trim().toLowerCase() === newBooking.guest.trim().toLowerCase()
-    );
-
-    const draft = {
-      id,
-      guest: newBooking.guest.trim(),
-      email: newBooking.email?.trim() || existingGuest?.email || "",
-      phone: newBooking.phone?.trim() || existingGuest?.phone || "",
-      room: newBooking.room.trim().toUpperCase(),
-      roomName: "Coastal Suite",
-      checkIn: todayISO,
-      checkOut: addDaysISO(todayISO, 2),
-      nights: 2,
-      guestsCount: 2,
-      total: totalNum,
-      paid: 0,
-      payment: "Pending",
-      status: "Confirmed",
-      preferences: existingGuest?.preferences || "",
-      notes: "Walk-in booking created at Front Desk.",
-    };
-
-    const baseFin = getBookingFinancials(draft, folios, reservations);
-    const paidAmount =
-      newBooking.payment === "Paid"
-        ? baseFin.netTotal
-        : newBooking.payment === "Partial"
-        ? Math.ceil(baseFin.netTotal * CHECK_IN_POLICY.minDepositRate)
-        : 0;
-
-    const finalFin = getBookingFinancials(
-      { ...draft, paid: paidAmount },
-      folios,
-      reservations
-    );
-
-    const created = {
-      ...draft,
-      paid: paidAmount,
-      payment: finalFin.status,
-    };
-
-    setReservations((prev) => [created, ...prev]);
-    setChecklistsById((prev) => ({
-      ...prev,
-      [id]: {
-        idVerified: false,
-        contactConfirmed: Boolean(created.phone),
-        paymentSettled: finalFin.balance <= 0,
-        keyIssued: false,
-      },
-    }));
-    setNewBooking({ guest: "", room: "", payment: "Pending", total: 450, email: "", phone: "" });
-    setShowBookingModal(false);
-  };
-
   const handleSaveWalkInBooking = (booking) => {
     const id = booking.id || `SBR-2026-${Math.floor(1050 + Math.random() * 900)}`;
     const existingGuest = reservations.find(
       (r) => r.guest.trim().toLowerCase() === booking.guest.trim().toLowerCase()
     );
 
-    const subtotal = Number(booking.total) || 0;
+    const subtotal = Number(booking.subtotal ?? booking.total) || 0;
     const paidAmount = Math.max(0, Number(booking.paid) || 0);
-    const requestedStatus = booking.status === "Checked In" ? "Checked-In" : "Confirmed";
+    const requestedStatus =
+      booking.status === "Checked-In" || booking.status === "Checked In"
+        ? "Checked-In"
+        : "Confirmed";
+    const nowISO = new Date().toISOString();
 
     const draft = {
       id,
@@ -735,6 +834,8 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
       status: requestedStatus,
       preferences: existingGuest?.preferences || "",
       notes: booking.notes || "Walk-in booking created at Front Desk.",
+      created_at: nowISO,
+      updated_at: nowISO,
     };
 
     const fin = getBookingFinancials(draft, folios, reservations);
@@ -749,6 +850,17 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
     };
 
     setReservations((prev) => [created, ...prev]);
+
+    if (created.room) {
+      setRooms((prev) =>
+        prev.map((rm) => {
+          if (rm.room !== created.room) return rm;
+          if (finalStatus === "Checked-In") return { ...rm, status: "Occupied" };
+          if (rm.status === "Available") return { ...rm, status: "Reserved" };
+          return rm;
+        })
+      );
+    }
 
     setChecklistsById((prev) => ({
       ...prev,
@@ -768,22 +880,70 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
   };
 
   const handleUpdateHousekeeping = (room, nextStatus, nextDetail) => {
+    const nowISO = new Date().toISOString();
     setHousekeeping((prev) =>
       prev.map((h) =>
-        h.room === room ? { ...h, status: nextStatus, detail: nextDetail } : h
+        h.room === room
+          ? { ...h, status: nextStatus, detail: nextDetail, updated_at: nowISO }
+          : h
+      )
+    );
+    setRooms((prev) =>
+      prev.map((rm) => {
+        if (rm.room !== room) return rm;
+        if (nextStatus === "Out of order") {
+          return { ...rm, status: "Out of Service", detail: nextDetail };
+        }
+        if (nextStatus === "Ready" && rm.status === "Out of Service") {
+          return { ...rm, status: "Available", detail: "" };
+        }
+        return rm;
+      })
+    );
+  };
+
+  const handleUpdateActivity = (id, patch) => {
+    setActivities((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, ...patch, updated_at: new Date().toISOString() }
+          : item
       )
     );
   };
 
-  const handleUpdateRequestStatus = (id, nextStatus) => {
-    setRequests((prev) =>
-      prev.map((req) => (req.id === id ? { ...req, status: nextStatus } : req))
-    );
+  // Persists edits from BookingManagerModal back to central state
+  const handleModifyBooking = (booking, updates) => {
+    if (booking.sourceType === "room") {
+      setReservations((prev) =>
+        prev.map((r) =>
+          r.id === booking.id
+            ? {
+                ...r,
+                checkIn: updates.date ?? r.checkIn,
+                checkOut: updates.endDate ?? r.checkOut,
+                nights: updates.nights ?? r.nights,
+                guestsCount: updates.guestsCount ?? r.guestsCount,
+                preferences: updates.request ?? r.preferences,
+                updated_at: new Date().toISOString(),
+              }
+            : r
+        )
+      );
+    } else {
+      handleUpdateActivity(booking.id, {
+        date: updates.date,
+        time: updates.time,
+        guestsCount: updates.guestsCount,
+        request: updates.request,
+      });
+    }
   };
 
   const handleAddRequest = (e) => {
     e.preventDefault();
     if (!newRequest.room.trim() || !newRequest.text.trim()) return;
+    const nowISO = new Date().toISOString();
     setRequests((prev) => [
       {
         id: `REQ-${Date.now()}`,
@@ -793,6 +953,8 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
         priority: newRequest.priority,
         status: "New",
         text: newRequest.text.trim(),
+        created_at: nowISO,
+        updated_at: nowISO,
       },
       ...prev,
     ]);
@@ -817,7 +979,12 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
       prev.map((r) =>
         r.id !== selectedBillingGuest.id
           ? r
-          : { ...r, paid: nextPaid, payment: fin.status }
+          : {
+              ...r,
+              paid: nextPaid,
+              payment: fin.status,
+              updated_at: new Date().toISOString(),
+            }
       )
     );
     setChecklistsById((prev) => ({
@@ -854,11 +1021,7 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
       [selectedBillingGuest.id]: nextItems,
     };
 
-    const fin = getBookingFinancials(
-      selectedBillingGuest,
-      nextFolios,
-      reservations
-    );
+    const fin = getBookingFinancials(selectedBillingGuest, nextFolios, reservations);
     const settled = fin.balance <= 0;
 
     setFolios(nextFolios);
@@ -910,403 +1073,147 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
       } ${t.page}`}
     >
       {/* LEFT SIDEBAR */}
-      <aside
-        className={`w-72 shrink-0 border-r flex flex-col justify-between sticky top-0 h-screen transition-colors duration-200 print:hidden ${t.sidebar}`}
-      >
-        <div>
-          <div className="px-5 pt-7 pb-8 flex items-center gap-3">
-            <img
-              src="/logo.svg"
-              alt="Sea Breeze Resort"
-              className="h-9 w-9 object-contain shrink-0"
-            />
-            <div className="min-w-0">
-              <h1
-                className={`font-luxury font-semibold text-xl leading-tight tracking-wide truncate ${t.heading}`}
-              >
-                Sea Breeze
-              </h1>
-              <p
-                className={`text-[10px] font-bold tracking-[0.22em] uppercase mt-0.5 whitespace-nowrap ${t.eyebrow}`}
-              >
-                Front Desk Portal
-              </p>
-            </div>
-          </div>
-
-          <nav className="px-3.5 space-y-1.5">
-            {NAV_ITEMS.map((item) => {
-              const NavIcon = NAV_ICONS[item];
-              const isActive = activeNav === item;
-              return (
-                <button
-                  type="button"
-                  key={item}
-                  onClick={() => setActiveNav(item)}
-                  className={`w-full flex items-center gap-3.5 text-left px-4 py-3 rounded-xl text-[15px] transition-colors ${
-                    isActive ? t.navActive : t.navIdle
-                  }`}
-                >
-                  {NavIcon && (
-                    <NavIcon
-                      className={`w-5 h-5 shrink-0 ${
-                        isActive ? t.accentText : t.muted
-                      }`}
-                    />
-                  )}
-                  <span className="truncate flex-1">{item}</span>
-                  {item === "Reservations" && overdueCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500 text-white shrink-0">
-                      {overdueCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className={`p-4 border-t relative ${t.border}`}>
-          {showProfileMenu && (
-            <>
-              <div className="fixed inset-0 z-30" onClick={() => setShowProfileMenu(false)} />
-              <div
-                className={`absolute bottom-20 left-4 w-64 border rounded-2xl p-3 z-40 ${t.popover}`}
-              >
-                <div className={`flex items-center gap-3 pb-3 mb-2 border-b px-1 ${t.border}`}>
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#D4AF72] to-[#B88940] text-[#091217] font-bold text-xs flex items-center justify-center shrink-0">
-                    {staffInitials}
-                  </div>
-                  <div className="min-w-0">
-                    <p className={`text-sm font-semibold truncate ${t.heading}`}>{staffName}</p>
-                    <p className={`text-[11px] truncate ${t.muted}`}>
-                      {staffRole} · on shift since 08:00
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowProfileMenu(false)}
-                  className={`w-full flex items-start gap-2.5 text-left px-3 py-2 rounded-xl transition-colors ${t.popoverItemHover}`}
-                >
-                  <User className={`w-4 h-4 mt-0.5 shrink-0 ${t.muted}`} />
-                  <div>
-                    <p className={`text-sm font-medium ${t.heading}`}>My profile</p>
-                    <p className={`text-[11px] ${t.muted}`}>Name, password and 2-step code</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowProfileMenu(false);
-                    setShowNotesPopover(false);
-                    setIsScreenLocked(true);
-                  }}
-                  className={`w-full flex items-start gap-2.5 text-left px-3 py-2 rounded-xl transition-colors ${t.popoverItemHover}`}
-                >
-                  <Lock className={`w-4 h-4 mt-0.5 shrink-0 ${t.eyebrow}`} />
-                  <div>
-                    <p className={`text-sm font-medium ${t.heading}`}>Lock screen</p>
-                    <p className={`text-[11px] ${t.muted}`}>Pause here and keep your work</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowProfileMenu(false);
-                    setShowNotesPopover(false);
-                    setShowSignOutModal(true);
-                  }}
-                  className={`w-full flex items-start gap-2.5 text-left px-3 py-2 rounded-xl transition-colors mt-1 ${t.logoutHover}`}
-                >
-                  <LogOut className={`w-4 h-4 mt-0.5 shrink-0 ${t.logoutText}`} />
-                  <div>
-                    <p className={`text-sm font-semibold ${t.logoutText}`}>Sign out</p>
-                    <p className={`text-[11px] ${t.muted}`}>End your shift</p>
-                  </div>
-                </button>
-              </div>
-            </>
-          )}
-
-          <Tooltip label="Account & shift options" position="top" align="left">
-            <button
-              type="button"
-              onClick={() => {
-                setShowNotesPopover(false);
-                setShowProfileMenu((v) => !v);
-              }}
-              className={`w-full text-left px-3 py-2.5 rounded-xl border transition-colors flex items-center justify-between ${t.profileBtn}`}
-            >
-              <div className="min-w-0">
-                <p className={`text-sm font-semibold truncate ${t.heading}`}>{staffName}</p>
-                <p className={`text-xs mt-0.5 ${t.muted}`}>{staffRole}</p>
-              </div>
-              <MoreVertical className={`w-4 h-4 shrink-0 ${t.muted}`} />
-            </button>
-          </Tooltip>
-        </div>
-      </aside>
+      <AdminSidebar
+        navItems={NAV_ITEMS}
+        navIcons={NAV_ICONS}
+        activeNav={activeNav}
+        onSelectNav={setActiveNav}
+        overdueCount={overdueCount}
+        unreadNotificationCount={unreadNotificationCount}
+        staffName={staffName}
+        staffRole={staffRole}
+        staffInitials={staffInitials}
+        showProfileMenu={showProfileMenu}
+        setShowProfileMenu={setShowProfileMenu}
+        onOpenLockScreen={() => setIsScreenLocked(true)}
+        onOpenSignOut={() => setShowSignOutModal(true)}
+        onCloseNotesPopover={() => setShowNotesPopover(false)}
+        t={t}
+      />
 
       {/* MAIN CONTENT */}
-      <main className="flex-1 min-w-0 p-6 lg:p-8 overflow-y-auto">
-        <header className="relative z-20 flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-7 print:hidden">
-          <div>
-            <h2
-              className={`font-luxury font-semibold text-3xl sm:text-4xl tracking-tight leading-tight ${t.heading}`}
-            >
-              {activeNav}
-            </h2>
-            <p className={`text-xs font-medium tracking-[0.18em] mt-1 ${t.muted}`}>
-              {todayFormatted || "TODAY"}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative">
-              <Search
-                className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${t.muted}`}
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search guest, room or booking"
-                className={`w-56 sm:w-64 lg:w-72 h-11 border rounded-xl pl-10 pr-4 text-sm outline-none transition-colors ${t.searchInput}`}
-              />
-            </div>
-
-            {/* Guest Requests Icon Button -> navigates to Guest Services */}
-            <Tooltip
-              label={
-                openRequests.length === 0
-                  ? "0 guest requests — Open Guest Services"
-                  : urgentRequestCount > 0
-                  ? `${openRequests.length} guest requests (${urgentRequestCount} urgent) — Open Guest Services`
-                  : `${openRequests.length} guest requests — Open Guest Services`
-              }
-              position="bottom"
-              align="right"
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setShowNotesPopover(false);
-                  setActiveNav("Guest Services");
-                }}
-                aria-label={`Guest requests: ${openRequests.length}`}
-                className={`relative w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                  activeNav === "Guest Services"
-                    ? "border-[#C89B4B] ring-1 ring-[#C89B4B]/40 " + t.iconBtn
-                    : t.iconBtn
-                }`}
-              >
-                <BellRing className="w-4 h-4" />
-                <span className={navBadgeClass(openRequests.length, urgentRequestCount > 0)}>
-                  {openRequests.length}
-                </span>
-              </button>
-            </Tooltip>
-
-            {/* Shift Handover Notes Icon Button + Popover */}
-            <div className="relative">
-              <Tooltip
-                label={`Shift notes (${notes.length})`}
-                position="bottom"
-                align="right"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowProfileMenu(false);
-                    setShowNotesPopover((v) => !v);
-                  }}
-                  aria-label={`Shift notes: ${notes.length}`}
-                  aria-expanded={showNotesPopover}
-                  className={`relative w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                    showNotesPopover
-                      ? "border-[#C89B4B] ring-1 ring-[#C89B4B]/40 " + t.iconBtn
-                      : t.iconBtn
-                  }`}
-                >
-                  <StickyNote className="w-4 h-4" />
-                  <span className={navBadgeClass(notes.length, false)}>
-                    {notes.length}
-                  </span>
-                </button>
-              </Tooltip>
-
-              {showNotesPopover && (
-                <>
-                  <div
-                    className="fixed inset-0 z-30"
-                    onClick={() => setShowNotesPopover(false)}
-                  />
-                  <div
-                    role="dialog"
-                    aria-label="Shift handover notes"
-                    className={`absolute right-0 top-14 w-80 sm:w-96 max-w-[calc(100vw-2rem)] border rounded-2xl p-4 z-40 shadow-2xl ${t.popover}`}
-                  >
-                    <div className={`flex items-center justify-between gap-2 pb-3 mb-3 border-b ${t.border}`}>
-                      <div className="flex items-center gap-2 min-w-0">
-                        <StickyNote className={`w-4 h-4 shrink-0 ${t.accentText}`} />
-                        <h3 className={`font-luxury font-semibold text-xl truncate ${t.heading}`}>
-                          Shift notes
-                        </h3>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-mono-code font-semibold border ${
-                            isDark
-                              ? "bg-white/5 border-white/15 text-slate-300"
-                              : "bg-[#F3EFE6] border-[#DCD5C9] text-slate-600"
-                          }`}
-                        >
-                          {notes.length}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowNotesPopover(false)}
-                        aria-label="Close shift notes"
-                        className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 cursor-pointer ${t.outlineBtn}`}
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <form onSubmit={handleAddNote} className="flex gap-2 mb-3">
-                      <input
-                        type="text"
-                        autoFocus
-                        value={newNote}
-                        onChange={(e) => setNewNote(e.target.value)}
-                        placeholder="Add a note for next shift..."
-                        className={`flex-1 min-w-0 h-10 border rounded-xl px-3 text-sm outline-none ${t.input}`}
-                      />
-                      <button
-                        type="submit"
-                        disabled={!newNote.trim()}
-                        className={`h-10 px-3.5 rounded-xl inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${t.primaryBtn}`}
-                      >
-                        <Save className="w-3.5 h-3.5" />
-                        Add
-                      </button>
-                    </form>
-
-                    {notes.length === 0 ? (
-                      <p className={`text-xs py-6 text-center ${t.muted}`}>
-                        No shift notes yet. Add one above for the next shift.
-                      </p>
-                    ) : (
-                      <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
-                        {notes.map((note) => (
-                          <div
-                            key={note.id}
-                            className={`rounded-xl border p-3 flex items-start justify-between gap-2.5 ${t.cardInset}`}
-                          >
-                            <div className="min-w-0">
-                              <p className={`text-xs sm:text-sm leading-relaxed break-words ${t.bodyText}`}>
-                                {note.text}
-                              </p>
-                              <p className={`text-[11px] mt-1 ${t.muted}`}>
-                                {note.author} · {note.time}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteNote(note.id)}
-                              aria-label="Delete note"
-                              className={`p-1.5 rounded-lg shrink-0 transition-colors cursor-pointer ${t.muted} hover:text-rose-500 hover:bg-rose-500/10`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-
-            <Tooltip
-              label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              position="bottom"
-              align="right"
-            >
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${t.iconBtn}`}
-              >
-                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
-            </Tooltip>
-
-            <Tooltip label="Create walk-in booking" position="bottom" align="right">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowNotesPopover(false);
-                  setNewBooking({
-                    guest: "",
-                    room: "",
-                    payment: "Pending",
-                    total: 450,
-                    email: "",
-                    phone: "",
-                  });
-                  setShowBookingModal(true);
-                }}
-                className={`inline-flex items-center gap-1.5 h-11 text-sm px-5 rounded-xl whitespace-nowrap cursor-pointer ${t.primaryBtn}`}
-              >
-                <Plus className="w-4 h-4" />
-                New booking
-              </button>
-            </Tooltip>
-          </div>
-        </header>
+      <main className="flex-1 min-w-0 p-5 lg:p-6 2xl:p-8 overflow-y-auto">
+        <AdminHeader
+          activeNav={activeNav}
+          todayFormatted={todayFormatted}
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          notes={notes}
+          newNote={newNote}
+          setNewNote={setNewNote}
+          showNotesPopover={showNotesPopover}
+          setShowNotesPopover={setShowNotesPopover}
+          onAddNote={handleAddNote}
+          onDeleteNote={handleDeleteNote}
+          onCloseProfileMenu={() => setShowProfileMenu(false)}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          onOpenNewBooking={() => {
+            setNewBooking({
+              guest: "",
+              room: "",
+              payment: "Pending",
+              total: 450,
+              email: "",
+              phone: "",
+            });
+            setShowBookingModal(true);
+          }}
+          t={t}
+        />
 
         <div key={activeNav} className="dash-enter">
           {activeNav === "Dashboard" && (
             <DashboardView
-              arrivalsToday={arrivalsToday}
-              departuresToday={departuresToday}
-              inHouseGuestsCount={inHouseGuestsCount}
-              openRequests={openRequests}
-              roomCounts={roomCounts}
+              reservations={syncedReservations}
+              rooms={rooms}
               housekeeping={housekeeping}
+              activities={activities}
+              requests={requests}
               matchesSearch={matchesSearch}
-              goToBilling={goToBilling}
-              requestCheckIn={requestCheckIn}
-              handleCheckOut={handleCheckOut}
-              setActiveNav={setActiveNav}
-              setAdFilter={setAdFilter}
+              onNavigate={(targetNav, opts) => {
+                setActiveNav(targetNav);
+                if (!opts?.filter) return;
+                if (targetNav === "Booking Management") setResFilter(opts.filter);
+                if (targetNav === "Check-in & Check-out") {
+                  if (opts.filter === "Arrivals" || opts.filter === "Departures") {
+                    setAdFilter(opts.filter);
+                  }
+                }
+                if (targetNav === "Housekeeping") {
+                  if (opts.filter === "Dirty") setHkFilter("Needs cleaning");
+                  else if (opts.filter === "Maintenance") setHkFilter("Out of order");
+                }
+              }}
+              onSelectBooking={(id) => setDetailBookingId(id)}
+              onSelectServiceBooking={() => setActiveNav("Service Coordination")}
+              onCheckIn={requestCheckIn}
+              onCheckOut={handleCheckOut}
+              navRoutes={{
+                bookings: "Booking Management",
+                arrivals: "Check-in & Check-out",
+                guests: "Guests Management",
+                rooms: "Room Management",
+                calendar: "Room Calendar",
+                services: "Service Coordination",
+                housekeeping: "Housekeeping",
+                notifications: "Notifications",
+              }}
               isDark={isDark}
               t={t}
             />
           )}
 
-          {activeNav === "Reservations" && (
+          {activeNav === "Booking Management" && (
             <ReservationsView
               reservations={syncedReservations}
+              activities={activities}
+              folios={folios}
               resFilter={resFilter}
               setResFilter={setResFilter}
               matchesSearch={matchesSearch}
-              onSelectBooking={(id) => setDetailBookingId(id)}
+              onApproveBooking={(booking) => {
+                if (booking.sourceType === "room") handleApproveBooking(booking.id);
+                else handleUpdateActivity(booking.id, { status: "Approved" });
+              }}
+              onDeclineBooking={(booking, reason) => {
+                if (booking.sourceType === "room") handleRejectBooking(booking.id, reason);
+                else handleUpdateActivity(booking.id, { status: "Declined", rejectedReason: reason });
+              }}
+              onCancelBooking={(booking, reason) => {
+                if (booking.sourceType === "room") handleCancelBooking(booking.id, reason);
+                else handleUpdateActivity(booking.id, { status: "Cancelled", rejectedReason: reason });
+              }}
+              onModifyBooking={handleModifyBooking}
+              onMarkNoShowBooking={(booking, reason) => {
+                if (booking.sourceType === "room") handleMarkNoShow(booking.id, reason);
+                else handleUpdateActivity(booking.id, { status: "No-show", rejectedReason: reason });
+              }}
+              onTransitionServiceStatus={(booking, nextStatus, paymentPatch) => {
+                handleUpdateActivity(booking.id, {
+                  status: nextStatus,
+                  ...(paymentPatch ? paymentPatch : {}),
+                });
+                if (paymentPatch?.payment === "Charge to Room") {
+                  addServiceChargeToFolio(booking);
+                }
+              }}
+              onCheckIn={requestCheckIn}
+              onCheckOut={handleCheckOut}
               onOpenGuestHistory={openGuestProfile}
               onResolveBooking={(row) => setResolvingBookingId(row.id)}
+              onGoToBilling={(booking) => goToBilling(booking, "Booking Management")}
+              staffName={staffName}
               isDark={isDark}
               t={t}
             />
           )}
 
-          {activeNav === "Arrivals & Departures" && (
+          {activeNav === "Check-in & Check-out" && (
             <ArrivalsView
               reservations={syncedReservations}
+              rooms={rooms}
+              housekeeping={housekeeping}
               adFilter={adFilter}
               setAdFilter={setAdFilter}
               selectedAdGuest={selectedAdGuest}
@@ -1322,8 +1229,80 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
               requestCheckIn={requestCheckIn}
               onDirectCheckIn={(id, details) => completeCheckIn(id, details)}
               handleCheckOut={handleCheckOut}
-              goToBilling={(b) => goToBilling(b, "Arrivals & Departures")}
+              onMarkNoShow={handleMarkNoShow}
+              goToBilling={(b) => goToBilling(b, "Check-in & Check-out")}
               matchesSearch={matchesSearch}
+              isDark={isDark}
+              t={t}
+            />
+          )}
+
+          {activeNav === "Room Management" && (
+            <RoomManagementView
+              rooms={rooms}
+              reservations={syncedReservations}
+              housekeeping={housekeeping}
+              matchesSearch={matchesSearch}
+              onAssignRoom={(roomCode, resId) => {
+                setReservations((prev) =>
+                  prev.map((r) => (r.id === resId ? { ...r, room: roomCode } : r))
+                );
+                setRooms((prev) =>
+                  prev.map((rm) => (rm.room === roomCode ? { ...rm, status: "Reserved" } : rm))
+                );
+              }}
+              onTransferRoom={(fromRoom, toRoom, reason) => {
+                const activeStay = reservations.find(
+                  (r) => r.room === fromRoom && r.status === "Checked-In"
+                );
+                if (!activeStay) return;
+                const note = `Transferred ${fromRoom} → ${toRoom}${reason ? ` (${reason})` : ""}`;
+                setReservations((prev) =>
+                  prev.map((r) =>
+                    r.id === activeStay.id
+                      ? { ...r, room: toRoom, notes: r.notes ? `${r.notes} | ${note}` : note }
+                      : r
+                  )
+                );
+                setRooms((prev) =>
+                  prev.map((rm) => {
+                    if (rm.room === toRoom) return { ...rm, status: "Occupied" };
+                    if (rm.room === fromRoom) return { ...rm, status: "Available" };
+                    return rm;
+                  })
+                );
+                setHousekeeping((prev) =>
+                  prev.map((h) =>
+                    h.room === fromRoom
+                      ? { ...h, status: "Needs cleaning", detail: `Guest transferred to ${toRoom}` }
+                      : h
+                  )
+                );
+              }}
+              onReportMaintenance={(roomCode, nextStatus, detail) => {
+                setRooms((prev) =>
+                  prev.map((rm) =>
+                    rm.room === roomCode ? { ...rm, status: nextStatus, detail } : rm
+                  )
+                );
+                setHousekeeping((prev) =>
+                  prev.map((h) =>
+                    h.room === roomCode ? { ...h, status: "Out of order", detail } : h
+                  )
+                );
+              }}
+              onMarkRoomReady={(roomCode) => {
+                setRooms((prev) =>
+                  prev.map((rm) =>
+                    rm.room === roomCode ? { ...rm, status: "Available", detail: "" } : rm
+                  )
+                );
+                setHousekeeping((prev) =>
+                  prev.map((h) =>
+                    h.room === roomCode ? { ...h, status: "Ready", detail: "Inspected & ready" } : h
+                  )
+                );
+              }}
               isDark={isDark}
               t={t}
             />
@@ -1343,9 +1322,10 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
             />
           )}
 
-          {activeNav === "Guests" && (
+          {activeNav === "Guests Management" && (
             <GuestsView
               reservations={syncedReservations}
+              requests={requests}
               guestFilter={guestFilter}
               setGuestFilter={setGuestFilter}
               selectedGuestProfile={selectedGuestProfile}
@@ -1356,14 +1336,14 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
               matchesSearch={matchesSearch}
               initialOpenGuestKey={openGuestKey}
               onAutoOpenHandled={() => setOpenGuestKey(null)}
-              onViewFolio={(booking) => goToBilling(booking, "Guests")}
+              onViewFolio={(booking) => goToBilling(booking, "Guests Management")}
               onNewBooking={openNewBookingForGuest}
               isDark={isDark}
               t={t}
             />
           )}
 
-          {activeNav === "Billing" && (
+          {activeNav === "Payment Management" && (
             <BillingView
               reservations={syncedReservations}
               folios={folios}
@@ -1388,12 +1368,12 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
               policy={CHECK_IN_POLICY}
               billingReturnTo={billingReturnTo}
               onBackFromBilling={() => {
-                const dest = billingReturnTo || "Arrivals & Departures";
+                const dest = billingReturnTo || "Check-in & Check-out";
                 setBillingReturnTo(null);
-                if (dest === "Arrivals & Departures") {
+                if (dest === "Check-in & Check-out") {
                   setSelectedAdId(selectedBillingGuest.id);
                   setAutoOpenAdId(selectedBillingGuest.id);
-                } else if (dest === "Guests") {
+                } else if (dest === "Guests Management") {
                   setOpenGuestKey(getGuestKey(selectedBillingGuest));
                 }
                 setActiveNav(dest);
@@ -1417,20 +1397,42 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
             />
           )}
 
-          {activeNav === "Guest Services" && (
+          {activeNav === "Service Coordination" && (
             <GuestServicesView
-              requests={requests}
               activities={activities}
-              reqFilter={reqFilter}
-              setReqFilter={setReqFilter}
-              setShowLogRequest={setShowLogRequest}
-              handleUpdateRequestStatus={handleUpdateRequestStatus}
+              onUpdateActivity={handleUpdateActivity}
               matchesSearch={matchesSearch}
               isDark={isDark}
               t={t}
             />
           )}
-        </div>
+
+          {activeNav === "Guest Feedback" && (
+            <GuestFeedbackView
+              staffName={staffName}
+              matchesSearch={matchesSearch}
+              onNotifyHousekeeping={handleUpdateHousekeeping}
+              isDark={isDark}
+              t={t}
+            />
+          )}
+          {activeNav === "Notifications" && (
+  <NotificationsView
+    items={notifications}
+    setItems={setNotifications}
+    matchesSearch={matchesSearch}
+    onNavigate={(targetNav, opts) => {
+      setActiveNav(targetNav);
+      if (targetNav === "Booking Management" && opts?.filter) {
+        setResFilter(opts.filter);
+      }
+    }}
+    isDark={isDark}
+    t={t}
+  />
+)}
+
+             </div>
       </main>
 
       {/* RESOLVE MISSED CHECK-IN / OVERDUE CHECK-OUT MODAL */}
@@ -1467,7 +1469,7 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
             setAdFilter(booking.status === "Checked-In" ? "Departures" : "Arrivals");
             setSelectedAdId(booking.id);
             setDetailBookingId(null);
-            setActiveNav("Arrivals & Departures");
+            setActiveNav("Check-in & Check-out");
           }}
           onOpenGuestHistory={(guestKey) => {
             setDetailBookingId(null);
@@ -1595,6 +1597,8 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
         financials={checkInModalFin}
         policy={CHECK_IN_POLICY}
         staffName={staffName}
+        reservations={syncedReservations}
+        housekeeping={housekeeping}
         isDark={isDark}
         t={t}
         onClose={() => setCheckInModalRow(null)}
@@ -1610,195 +1614,56 @@ export function AdminDesk({ currentUser, onSignOut, theme, onToggleTheme, lang =
         isOpen={showBookingModal}
         onClose={() => setShowBookingModal(false)}
         onSave={handleSaveWalkInBooking}
+        initialGuest={newBooking}
+        availableRooms={rooms.map((rm) => ({
+          id: rm.room,
+          name: rm.name,
+          rate: rm.type === "Villa" ? 420 : rm.type === "Suite" ? 320 : 210,
+          maxGuests: rm.type === "Villa" ? 4 : 2,
+        }))}
         reservations={syncedReservations}
+        housekeeping={housekeeping}
         isDark={isDark}
         t={t}
       />
 
-      {/* LOG REQUEST MODAL */}
-      {showLogRequest && (
-        <ModalWrapper title="Log Guest Request" onClose={() => setShowLogRequest(false)} t={t}>
-          <form onSubmit={handleAddRequest} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <InputField
-                label="Room"
-                value={newRequest.room}
-                onChange={(v) => setNewRequest({ ...newRequest, room: v })}
-                placeholder="V-101"
-                required
-                t={t}
-              />
-              <div>
-                <label className={`block text-xs font-medium mb-1.5 ${t.muted}`}>Priority</label>
-                <StyledSelect
-                  value={newRequest.priority}
-                  onChange={(e) => setNewRequest({ ...newRequest, priority: e.target.value })}
-                  isDark={isDark}
-                >
-                  <option value="Normal">Normal</option>
-                  <option value="Urgent">Urgent</option>
-                </StyledSelect>
-              </div>
-            </div>
-            <InputField
-              label="Guest Name"
-              value={newRequest.guest}
-              onChange={(v) => setNewRequest({ ...newRequest, guest: v })}
-              placeholder="Sophea Sok"
-              t={t}
-            />
-            <div>
-              <label className={`block text-xs font-medium mb-1.5 ${t.muted}`}>
-                Request details
-              </label>
-              <textarea
-                rows={3}
-                required
-                value={newRequest.text}
-                onChange={(e) => setNewRequest({ ...newRequest, text: e.target.value })}
-                className={`w-full border rounded-xl p-3 text-sm outline-none ${t.input}`}
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowLogRequest(false)}
-                className={`px-4 py-2 rounded-xl text-xs font-medium border ${t.outlineBtn}`}
-              >
-                Cancel
-              </button>
-              <button type="submit" className={`px-5 py-2 rounded-xl text-xs ${t.primaryBtn}`}>
-                Log Request
-              </button>
-            </div>
-          </form>
-        </ModalWrapper>
-      )}
-
       {/* SCREEN LOCKED OVERLAY */}
       {isScreenLocked && (
-        <div
-          className={`fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center p-4 overflow-hidden ${t.lockBackdrop}`}
-        >
-          <KhmerPkaChanBackdrop tone={isDark ? "gold" : "sandstone"} />
-          <div className="absolute top-6 right-6 z-10">
-            <Tooltip
-              label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              position="bottom"
-              align="right"
-            >
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                className={`w-11 h-11 rounded-xl border flex items-center justify-center transition-colors ${t.iconBtn}`}
-              >
-                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
-            </Tooltip>
-          </div>
-          <div
-            className={`relative z-10 w-full max-w-sm border rounded-3xl p-8 text-center ${t.modalCard}`}
-          >
-            <img
-              src="/logo.svg"
-              alt="Sea Breeze Logo"
-              className={`w-14 h-14 rounded-full object-contain bg-[#F7F5F0] ring-1 mx-auto mb-3 ${t.logoRing}`}
-            />
-            <div className="flex justify-center mb-2">
-              <Lock className={`w-5 h-5 ${t.eyebrow}`} />
-            </div>
-            <h2 className={`font-luxury font-semibold text-3xl ${t.heading}`}>Screen locked</h2>
-            <p className={`text-xs mt-2 leading-relaxed ${t.muted}`}>
-              Locked after 15 minutes of no activity. Your work is saved.
-            </p>
-            <div className="my-5">
-              <KhmerDivider />
-            </div>
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#D4AF72] to-[#B88940] text-[#091217] font-bold text-xl flex items-center justify-center mx-auto shadow-md">
-              {staffInitials}
-            </div>
-            <p className={`text-sm font-semibold mt-3 ${t.heading}`}>{staffName}</p>
-            <p className={`text-xs ${t.muted}`}>{staffRole}</p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setUnlockPassword("");
-                setIsScreenLocked(false);
-              }}
-              className="mt-6 text-left space-y-4"
-            >
-              <div>
-                <label className={`block text-xs font-medium mb-1.5 ${t.muted}`}>Password</label>
-                <input
-                  type="password"
-                  required
-                  value={unlockPassword}
-                  onChange={(e) => setUnlockPassword(e.target.value)}
-                  className={`w-full h-11 border rounded-xl px-4 text-sm outline-none ${t.input}`}
-                />
-              </div>
-              <button type="submit" className={`w-full text-sm h-11 rounded-xl ${t.primaryBtn}`}>
-                Unlock
-              </button>
-            </form>
-            <button
-              type="button"
-              onClick={() => {
-                setIsScreenLocked(false);
-                setShowSignOutModal(true);
-              }}
-              className={`mt-5 text-xs font-semibold hover:underline ${t.accentText}`}
-            >
-              Not you? Sign out
-            </button>
-          </div>
-        </div>
+        <LockScreenOverlay
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          staffInitials={staffInitials}
+          staffName={staffName}
+          staffRole={staffRole}
+          unlockPassword={unlockPassword}
+          setUnlockPassword={setUnlockPassword}
+          onUnlock={(e) => {
+            e.preventDefault();
+            setUnlockPassword("");
+            setIsScreenLocked(false);
+          }}
+          onSwitchToSignOut={() => {
+            setIsScreenLocked(false);
+            setShowSignOutModal(true);
+          }}
+          t={t}
+        />
       )}
 
       {/* SIGN OUT MODAL */}
       {showSignOutModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`w-full max-w-md border rounded-3xl p-7 ${t.modalCard}`}>
-            <LogOut className={`w-6 h-6 mb-3 ${t.logoutText}`} />
-            <h3 className={`font-luxury font-semibold text-3xl ${t.heading}`}>
-              Sign out of Front Desk?
-            </h3>
-            <p className={`text-sm mt-2 leading-relaxed ${t.muted}`}>
-              You&apos;ll need your password and verification code to sign back in. Lock the
-              screen instead if you&apos;re only stepping away.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 mt-6">
-              <button
-                type="button"
-                onClick={() => setShowSignOutModal(false)}
-                className={`px-5 py-2.5 rounded-xl text-xs font-medium border transition-colors ${t.outlineBtn}`}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowSignOutModal(false);
-                  setIsScreenLocked(true);
-                }}
-                className={`px-5 py-2.5 rounded-xl text-xs font-medium border transition-colors ${t.accentOutlineBtn}`}
-              >
-                Lock screen
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowSignOutModal(false);
-                  if (onSignOut) onSignOut();
-                }}
-                className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-rose-400 hover:bg-rose-300 text-[#091217]"
-              >
-                Sign out
-              </button>
-            </div>
-          </div>
-        </div>
+        <SignOutModal
+          onCancel={() => setShowSignOutModal(false)}
+          onLockScreen={() => {
+            setShowSignOutModal(false);
+            setIsScreenLocked(true);
+          }}
+          onConfirmSignOut={() => {
+            setShowSignOutModal(false);
+            if (onSignOut) onSignOut();
+          }}
+          t={t}
+        />
       )}
     </div>
   );

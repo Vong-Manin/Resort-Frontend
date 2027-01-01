@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * @file ReservationDetailModal.jsx
+ * @description Read-only reservation overview modal with stay alerts, VIP tier badge,
+ * payment progress summary, preferences/notes, and status-aware quick actions.
+ */
+
+
 import React from "react";
 import {
   AlertTriangle,
@@ -46,7 +53,9 @@ export default function ReservationDetailModal({
 
   const isNoShow = booking.status === "No-Show";
   const isCancelled = booking.status === "Cancelled";
-  const isInactive = isCancelled || isNoShow;
+  const isRejected = booking.status === "Rejected";
+  const isInactive = isCancelled || isNoShow || isRejected;
+  const isPending = booking.status === "Pending";
   const isConfirmed = booking.status === "Confirmed";
   const isCheckedIn = booking.status === "Checked-In";
   const isCheckedOut = booking.status === "Checked-Out";
@@ -152,7 +161,7 @@ export default function ReservationDetailModal({
   return (
     <ModalWrapper title="Booking Details" onClose={onClose} t={t}>
       <div className="space-y-4">
-        {/* Header: Guest, Loyalty Mark & Status */}
+        {/* Header: Guest, Loyalty Mark & Booking Status */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -190,7 +199,7 @@ export default function ReservationDetailModal({
             <p className={`font-mono-code text-xs mt-1 ${t.accentText}`}>{booking.id}</p>
           </div>
 
-          <div className="flex flex-col items-end gap-1.5 shrink-0">
+          <div className="shrink-0">
             {isNoShow ? (
               <span
                 className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
@@ -204,15 +213,6 @@ export default function ReservationDetailModal({
             ) : (
               <PortalBadge status={booking.status} isDark={isDark} />
             )}
-            <PortalBadge
-              status={resolvedFinancials.status}
-              label={
-                resolvedFinancials.status === "Partial"
-                  ? `Partial · ${resolvedFinancials.paidPercent}%`
-                  : undefined
-              }
-              isDark={isDark}
-            />
           </div>
         </div>
 
@@ -278,7 +278,11 @@ export default function ReservationDetailModal({
             </span>
             {isInactive && (
               <span className={t.muted}>
-                {isNoShow ? "No-Show (not counted)" : "Cancelled (not counted)"}
+                {isNoShow
+                  ? "No-Show (not counted)"
+                  : isRejected
+                  ? "Rejected (not counted)"
+                  : "Cancelled (not counted)"}
               </span>
             )}
           </div>
@@ -460,7 +464,7 @@ export default function ReservationDetailModal({
               </button>
             )}
 
-            {isInactive && (
+            {(isInactive || isPending) && (
               <button
                 type="button"
                 onClick={onClose}

@@ -1,11 +1,16 @@
 "use client";
 
-import React from "react";
+/**
+ * @file FrontDeskUI.jsx
+ * @description Shared UI primitives for the Front Desk Portal:
+ * PortalBadge, PaymentProgressCard, KpiCard, StatusPill, FilterBar, ModalWrapper, and InputField.
+ */
+
+
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, CheckCircle2, Clock, X } from "lucide-react";
-import {
-  StatusBadge as SharedStatusBadge,
-  Tooltip,
-} from "../../components/common/UIPrimitives";
+import { StatusBadge as SharedStatusBadge } from "../../components/common/UIPrimitives";
 import { BADGE_MAP } from "./frontDeskData";
 
 export function PortalBadge({ status, label, isDark }) {
@@ -244,26 +249,62 @@ export function FilterBar({ options, active, onChange, isDark }) {
   );
 }
 
-export function ModalWrapper({ title, onClose, t, children }) {
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className={`border rounded-2xl w-full max-w-md p-6 ${t.modalCard}`}>
-        <div className="flex items-center justify-between mb-5">
-          <h3 className={`font-luxury font-semibold text-2xl ${t.heading}`}>{title}</h3>
-          <Tooltip label="Close">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${t.muted} hover:opacity-80`}
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </Tooltip>
+export function ModalWrapper({ title, onClose, t = {}, children }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        className={`relative w-full max-w-xl my-auto max-h-[90vh] flex flex-col border rounded-2xl shadow-2xl overflow-hidden ${
+          t.modalCard || "bg-white border-[#DCD5C9]"
+        }`}
+      >
+        <div
+          className={`flex items-center justify-between gap-3 px-6 py-4 border-b shrink-0 ${
+            t.border || "border-[#EAE4D9]"
+          }`}
+        >
+          <h3
+            className={`font-luxury font-semibold text-2xl truncate ${
+              t.heading || "text-[#102A34]"
+            }`}
+          >
+            {title}
+          </h3>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+              t.outlineBtn || "hover:bg-black/5 text-slate-600"
+            }`}
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
-        {children}
+
+        <div className="p-6 overflow-y-auto">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

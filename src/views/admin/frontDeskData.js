@@ -1,12 +1,45 @@
+/**
+ * @file frontDeskData.js
+ * @description Single source of truth for Front Desk Portal mock data, theme tokens,
+ * guest loyalty (VIP) rules, folio financial calculations, and check-in/out payment gates.
+ */
+
+import { getTodayISO, diffDaysISO, addDaysISO, pad2 } from "./utils/dateUtils";
+export { getTodayISO, diffDaysISO, addDaysISO, pad2 };
+
+const TODAY = getTodayISO();
+
 export const NAV_ITEMS = [
   "Dashboard",
-  "Reservations",
-  "Arrivals & Departures",
+  "Booking Management",
+  "Check-in & Check-out",
+  "Room Management",
   "Room Calendar",
-  "Guests",
-  "Billing",
+  "Guests Management",
+  "Payment Management",
   "Housekeeping",
-  "Guest Services",
+  "Service Coordination",
+  "Guest Feedback",
+  "Notifications",
+];
+
+// Separate physical room inventory (Room Management) from cleaning tasks (Housekeeping)
+export const INITIAL_ROOMS = [
+  { room: "V-101", name: "Oceanfront Pool Villa", type: "Villa", status: "Reserved" },
+  { room: "V-102", name: "Garden Sanctuary Villa", type: "Villa", status: "Occupied" },
+  { room: "V-103", name: "Garden Pool Villa", type: "Villa", status: "Available" },
+  { room: "S-201", name: "Horizon Panorama Suite", type: "Suite", status: "Reserved" },
+  { room: "S-202", name: "Sunset Corner Suite", type: "Suite", status: "Available" },
+  { room: "S-204", name: "Ocean Breeze Suite", type: "Suite", status: "Available" },
+  {
+    room: "S-205",
+    name: "Coral Panorama Suite",
+    type: "Suite",
+    status: "Out of Service",
+    detail: "AC compressor maintenance",
+  },
+  { room: "D-301", name: "Coastal Deluxe King", type: "Deluxe", status: "Available" },
+  { room: "D-304", name: "Coastal Deluxe Twin", type: "Deluxe", status: "Available" },
 ];
 
 export const INITIAL_RESERVATIONS = [
@@ -17,16 +50,18 @@ export const INITIAL_RESERVATIONS = [
     phone: "+855 12 884 201",
     room: "V-101",
     roomName: "Oceanfront Pool Villa",
-    checkIn: "2026-12-21",
-    checkOut: "2026-12-24",
+    checkIn: TODAY,
+    checkOut: addDaysISO(TODAY, 3),
     nights: 3,
     guestsCount: 2,
     total: 1260,
-    paid: 1260,
+    paid: 1323, // 1260 + 10% tax (126) - 5% VIP discount (63)
     payment: "Paid",
     status: "Confirmed",
     preferences: "High floor / ocean view, hypoallergenic pillows, no shellfish.",
     notes: "VIP returning guest. Requested baby crib before arrival.",
+    created_at: `${addDaysISO(TODAY, -2)}T14:20:00`,
+    updated_at: `${TODAY}T08:45:00`,
   },
   {
     id: "SBR-2026-1043",
@@ -35,16 +70,18 @@ export const INITIAL_RESERVATIONS = [
     phone: "+33 6 42 19 88 10",
     room: "V-102",
     roomName: "Garden Sanctuary Villa",
-    checkIn: "2026-12-18",
-    checkOut: "2026-12-21",
+    checkIn: addDaysISO(TODAY, -3),
+    checkOut: TODAY,
     nights: 3,
     guestsCount: 2,
     total: 1140,
-    paid: 1140,
+    paid: 1197, // 1140 + 10% tax (114) - 5% VIP discount (57)
     payment: "Paid",
     status: "Checked-In",
     preferences: "Late checkout if available, sparkling water in minibar.",
     notes: "Booked Tide & Stone Couples Spa Ritual at 13:30.",
+    created_at: `${addDaysISO(TODAY, -5)}T09:00:00`,
+    updated_at: `${TODAY}T09:15:00`,
   },
   {
     id: "SBR-2026-1044",
@@ -53,8 +90,8 @@ export const INITIAL_RESERVATIONS = [
     phone: "+65 9120 4482",
     room: "S-201",
     roomName: "Horizon Panorama Suite",
-    checkIn: "2026-12-21",
-    checkOut: "2026-12-23",
+    checkIn: TODAY,
+    checkOut: addDaysISO(TODAY, 2),
     nights: 2,
     guestsCount: 2,
     total: 680,
@@ -63,6 +100,8 @@ export const INITIAL_RESERVATIONS = [
     status: "Confirmed",
     preferences: "Quiet room, extra desk lighting.",
     notes: "Corporate booking; will settle by credit card at check-in.",
+    created_at: `${addDaysISO(TODAY, -1)}T18:10:00`,
+    updated_at: `${TODAY}T10:10:00`,
   },
   {
     id: "SBR-2026-1045",
@@ -71,16 +110,18 @@ export const INITIAL_RESERVATIONS = [
     phone: "+855 96 410 339",
     room: "D-301",
     roomName: "Coastal Deluxe King",
-    checkIn: "2026-12-19",
-    checkOut: "2026-12-21",
+    checkIn: addDaysISO(TODAY, -2),
+    checkOut: TODAY,
     nights: 2,
     guestsCount: 1,
     total: 420,
-    paid: 420,
+    paid: 462, // 420 + 10% tax (42)
     payment: "Paid",
     status: "Checked-Out",
     preferences: "Early breakfast, firm mattress.",
     notes: "Checked out smoothly at 10:15 AM.",
+    created_at: `${addDaysISO(TODAY, -4)}T11:30:00`,
+    updated_at: `${TODAY}T10:15:00`,
   },
   {
     id: "SBR-2026-1046",
@@ -89,8 +130,8 @@ export const INITIAL_RESERVATIONS = [
     phone: "+39 347 882 1190",
     room: "S-202",
     roomName: "Sunset Corner Suite",
-    checkIn: "2026-12-22",
-    checkOut: "2026-12-25",
+    checkIn: addDaysISO(TODAY, 1),
+    checkOut: addDaysISO(TODAY, 4),
     nights: 3,
     guestsCount: 2,
     total: 990,
@@ -99,18 +140,101 @@ export const INITIAL_RESERVATIONS = [
     status: "Cancelled",
     preferences: "Vegetarian breakfast.",
     notes: "Cancelled 48h prior due to flight reschedule.",
+    created_at: `${addDaysISO(TODAY, -3)}T15:00:00`,
+    updated_at: `${addDaysISO(TODAY, -1)}T16:30:00`,
+  },
+  {
+    id: "SBR-2026-1047",
+    guest: "Dara Meas",
+    email: "dara@example.com",
+    phone: "+855 12 345 678",
+    room: "V-103",
+    roomName: "Garden Pool Villa",
+    checkIn: addDaysISO(TODAY, 1),
+    checkOut: addDaysISO(TODAY, 3),
+    nights: 2,
+    guestsCount: 2,
+    total: 840,
+    paid: 0,
+    payment: "Pending",
+    status: "Pending",
+    preferences: "Early check-in if available.",
+    notes: "Online booking waiting for staff approval.",
+    created_at: `${TODAY}T11:20:00`,
+    updated_at: `${TODAY}T11:20:00`,
   },
 ];
 
 export const INITIAL_HOUSEKEEPING = [
-  { room: "D-301", type: "Deluxe", status: "Needs cleaning", detail: "Checked out · 10:15 AM" },
-  { room: "D-304", type: "Deluxe", status: "Needs cleaning", detail: "Stayover service requested" },
-  { room: "S-201", type: "Suite", status: "In cleaning", detail: "Sreymom K. · 11:20 AM" },
-  { room: "S-204", type: "Suite", status: "In cleaning", detail: "Bora T. · 11:35 AM" },
-  { room: "V-101", type: "Villa", status: "Ready", detail: "Inspected" },
-  { room: "V-102", type: "Villa", status: "Ready", detail: "Inspected" },
-  { room: "V-103", type: "Villa", status: "Ready", detail: "Inspected" },
-  { room: "S-205", type: "Suite", status: "Out of order", detail: "AC compressor maintenance" },
+  {
+    room: "D-301",
+    type: "Deluxe",
+    status: "Needs cleaning",
+    detail: "Checked out · 10:15 AM",
+    updated_at: `${TODAY}T10:15:00`,
+  },
+  {
+    room: "D-304",
+    type: "Deluxe",
+    status: "Needs cleaning",
+    detail: "Stayover service requested",
+    updated_at: `${TODAY}T10:30:00`,
+  },
+  {
+    room: "S-201",
+    type: "Suite",
+    status: "In cleaning",
+    detail: "Sreymom K. · 11:20 AM",
+    staff: "Sreymom K.",
+    updated_at: `${TODAY}T11:20:00`,
+  },
+  {
+    room: "S-202",
+    type: "Suite",
+    status: "Ready",
+    detail: "Inspected",
+    staff: "Bora T.",
+    updated_at: `${TODAY}T09:00:00`,
+  },
+  {
+    room: "S-204",
+    type: "Suite",
+    status: "In cleaning",
+    detail: "Bora T. · 11:35 AM",
+    staff: "Bora T.",
+    updated_at: `${TODAY}T11:35:00`,
+  },
+  {
+    room: "V-101",
+    type: "Villa",
+    status: "Ready",
+    detail: "Inspected",
+    staff: "Sreymom K.",
+    updated_at: `${TODAY}T09:40:00`,
+  },
+  {
+    room: "V-102",
+    type: "Villa",
+    status: "Ready",
+    detail: "Inspected",
+    staff: "Bora T.",
+    updated_at: `${TODAY}T09:10:00`,
+  },
+  {
+    room: "V-103",
+    type: "Villa",
+    status: "Ready",
+    detail: "Inspected",
+    staff: "Sreymom K.",
+    updated_at: `${TODAY}T08:50:00`,
+  },
+  {
+    room: "S-205",
+    type: "Suite",
+    status: "Out of order",
+    detail: "AC compressor maintenance",
+    updated_at: `${addDaysISO(TODAY, -1)}T17:00:00`,
+  },
 ];
 
 export const INITIAL_REQUESTS = [
@@ -122,6 +246,7 @@ export const INITIAL_REQUESTS = [
     priority: "Urgent",
     status: "New",
     text: "Extra baby crib & hypoallergenic pillows needed before check-in.",
+    created_at: `${TODAY}T10:40:00`,
   },
   {
     id: "REQ-2",
@@ -131,6 +256,7 @@ export const INITIAL_REQUESTS = [
     priority: "Normal",
     status: "New",
     text: "Requesting airport pickup confirmation and early check-in.",
+    created_at: `${TODAY}T11:05:00`,
   },
   {
     id: "REQ-3",
@@ -140,6 +266,7 @@ export const INITIAL_REQUESTS = [
     priority: "Normal",
     status: "Assigned",
     text: "Fresh bath towels and chilled sparkling water for terrace.",
+    created_at: `${TODAY}T11:30:00`,
   },
   {
     id: "REQ-4",
@@ -149,39 +276,118 @@ export const INITIAL_REQUESTS = [
     priority: "Normal",
     status: "Assigned",
     text: "Luggage assistance to lobby for taxi departure.",
+    created_at: `${TODAY}T09:50:00`,
   },
 ];
 
 export const INITIAL_ACTIVITIES = [
   {
-    id: "ACT-1",
+    id: "SPA-1",
+    date: TODAY,
     time: "13:30",
+    category: "Spa",
+    location: "Tide & Stone Spa",
+    source: "Online",
     guest: "Claire Moreau",
     room: "V-102",
     service: "Tide & Stone Couples Spa Ritual",
+    guestsCount: 2,
+    price: 240,
     staff: "Sreymom K.",
     payment: "Paid",
     status: "In Progress",
+    request: "Lavender aromatherapy oil, softer pressure on left shoulder.",
+    updated_at: `${TODAY}T13:30:00`,
   },
   {
-    id: "ACT-2",
+    id: "ACT-1",
+    date: TODAY,
     time: "17:00",
+    category: "Activities",
+    location: "Marina & Beach Deck",
+    source: "Direct",
     guest: "Sophea Sok",
     room: "V-101",
     service: "Private Yacht Island Charter",
+    guestsCount: 4,
+    price: 380,
     staff: "Capt. Dara",
     payment: "Charge to Room",
     status: "Scheduled",
+    request: "2 child-size life vests and sparkling water on board.",
+    updated_at: `${TODAY}T11:10:00`,
   },
   {
-    id: "ACT-3",
+    id: "DIN-1",
+    date: TODAY,
     time: "19:30",
+    category: "Restaurant",
+    location: "Beachfront Restaurant",
+    source: "Online",
     guest: "David Chen",
     room: "S-201",
     service: "Beachfront Seafood Degustation",
+    guestsCount: 2,
+    price: 160,
     staff: "Chef Visal",
     payment: "Paid",
     status: "Scheduled",
+    request: "No shellfish for one guest; quiet corner table near the water.",
+    updated_at: `${TODAY}T10:30:00`,
+  },
+  {
+    id: "SPA-2",
+    date: TODAY,
+    time: "15:00",
+    category: "Spa",
+    location: "Tide & Stone Spa",
+    source: "Online",
+    guest: "Dara Meas",
+    room: "V-103",
+    service: "Khmer Herbal Compress Massage",
+    guestsCount: 1,
+    price: 85,
+    staff: "Unassigned",
+    payment: "Pay on arrival",
+    status: "Pending",
+    request: "Female therapist preferred, warm room temperature.",
+    created_at: `${TODAY}T12:15:00`,
+  },
+  {
+    id: "ACT-2",
+    date: TODAY,
+    time: "09:30",
+    category: "Activities",
+    location: "Marina & Beach Deck",
+    source: "Online",
+    guest: "Elena Rossi",
+    room: "S-202",
+    service: "Snorkel & Sea Kayak Excursion",
+    guestsCount: 2,
+    price: 90,
+    staff: "Unassigned",
+    payment: "Pay on arrival",
+    status: "Pending",
+    request: "Need one dry bag for camera gear.",
+    created_at: `${TODAY}T08:50:00`,
+  },
+  {
+    id: "DIN-2",
+    date: TODAY,
+    time: "12:30",
+    category: "Restaurant",
+    location: "Beachfront Restaurant",
+    source: "Direct",
+    guest: "Vannak Pich",
+    room: "D-301",
+    service: "Coastal Set Lunch",
+    guestsCount: 1,
+    price: 45,
+    staff: "Chef Visal",
+    payment: "Paid",
+    status: "Completed",
+    request: "",
+    updated_at: `${TODAY}T13:15:00`,
   },
 ];
 
@@ -233,19 +439,26 @@ export const CALENDAR_ROWS = [
 
 export const BADGE_MAP = {
   "Charge to Room": { status: "Pending", label: "Charge to Room" },
+  "Pay on arrival": { status: "Pending", label: "Pay on arrival" },
   Normal: { status: "Checked-Out", label: "Normal" },
   "No-Show": { status: "Checked-Out", label: "No-Show" },
+  Rejected: { status: "Cancelled", label: "Rejected" },
+  Declined: { status: "Cancelled", label: "Declined" },
   New: { status: "Open", label: "New" },
   Assigned: { status: "Scheduled", label: "Assigned" },
   Done: { status: "Resolved", label: "Done" },
+  Completed: { status: "Resolved", label: "Completed" },
+  Ready: { status: "Resolved", label: "Ready" },
 };
 
-export const pad2 = (n) => String(n).padStart(2, "0");
 
 export const buildInitialChecklists = (list) =>
   list.reduce((acc, row) => {
     acc[row.id] = {
-      idVerified: row.id === "SBR-2026-1042" || row.status !== "Confirmed",
+      idVerified:
+        row.id === "SBR-2026-1042" ||
+        row.status === "Checked-In" ||
+        row.status === "Checked-Out",
       contactConfirmed: true,
       paymentSettled: row.payment === "Paid",
       keyIssued: row.status === "Checked-In" || row.status === "Checked-Out",
@@ -366,7 +579,7 @@ if (sopheaRecord && !INITIAL_RESERVATIONS.some((r) => r.id === "SBR-2026-0819"))
       nights: 2,
       guestsCount: 2,
       total: 340,
-      paid: 340,
+      paid: 357, // 340 + 10% tax (34) - 5% VIP discount (17)
       payment: "Paid",
       status: "Checked-Out",
       preferences: sopheaRecord.preferences || "Late checkout, fruit basket",
@@ -384,7 +597,7 @@ if (sopheaRecord && !INITIAL_RESERVATIONS.some((r) => r.id === "SBR-2026-0819"))
       nights: 2,
       guestsCount: 2,
       total: 320,
-      paid: 320,
+      paid: 336, // 320 + 10% tax (32) - 5% VIP discount (16)
       payment: "Paid",
       status: "Checked-Out",
       preferences: sopheaRecord.preferences || "High floor",
@@ -407,37 +620,12 @@ if (claireRecord && !INITIAL_RESERVATIONS.some((r) => r.id === "SBR-2026-0904"))
     nights: 3,
     guestsCount: 2,
     total: 980,
-    paid: 980,
+    paid: 1029, // 980 + 10% tax (98) - 5% VIP discount (49)
     payment: "Paid",
     status: "Checked-Out",
     preferences: claireRecord.preferences || "Sea view, sparkling water",
     notes: "Private sunset dinner on the beach.",
   });
-}
-
-// Local YYYY-MM-DD (safe for Cambodia UTC+7 — avoids UTC off-by-one bug)
-export function getTodayISO() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-export function diffDaysISO(fromISO, toISO) {
-  if (!fromISO || !toISO) return 0;
-  const [y1, m1, d1] = fromISO.split("-").map(Number);
-  const [y2, m2, d2] = toISO.split("-").map(Number);
-  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
-}
-
-export function addDaysISO(dateISO, days) {
-  const [y, m, d] = (dateISO || getTodayISO()).split("-").map(Number);
-  const next = new Date(Date.UTC(y, m - 1, d + Number(days || 0)));
-  const yy = next.getUTCFullYear();
-  const mm = String(next.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(next.getUTCDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
 }
 
 export function getStayAlert(
@@ -510,7 +698,11 @@ export function getGuestHistory(reservations, guest) {
 export function getGuestTier(reservations, guest) {
   const history = getGuestHistory(reservations, guest);
   const validStays = history.filter(
-    (r) => r.status !== "Cancelled" && r.status !== "No-Show"
+    (r) =>
+      r.status !== "Cancelled" &&
+      r.status !== "No-Show" &&
+      r.status !== "Pending" &&
+      r.status !== "Rejected"
   );
   const completedStays = history.filter((r) => r.status === "Checked-Out");
 
@@ -616,7 +808,10 @@ export function getBookingFinancials(booking, folios, reservations = []) {
 
   const discountRate = Number(tier?.discountRate || 0);
   const discount = Math.round(subtotal * discountRate);
-  const isVoid = booking.status === "Cancelled" || booking.status === "No-Show";
+  const isVoid =
+    booking.status === "Cancelled" ||
+    booking.status === "No-Show" ||
+    booking.status === "Rejected";
 
   const netTotal = Math.max(0, subtotal + tax - discount);
   const balance = isVoid ? 0 : Math.max(0, netTotal - paid);
@@ -710,3 +905,55 @@ export function checkOutPaymentGate(financials) {
     shortfall: 0,
   };
 }
+
+/**
+ * Initial notification feed shared between the left sidebar badge and NotificationsView.
+ * Replace with live backend alerts when connected to the Laravel API.
+ */
+export const INITIAL_NOTIFICATIONS = [
+  {
+    id: "NTF-101",
+    category: "New bookings",
+    actor: "John",
+    actionText: "booked",
+    target: "Ocean View Room (2 nights)",
+    time: "2m ago",
+    actionLabel: "View Booking",
+    unread: true,
+    done: false,
+  },
+  {
+    id: "NTF-102",
+    category: "Cancellations",
+    actor: "Sarah",
+    actionText: "cancelled",
+    target: "Spa Massage",
+    time: "15m ago",
+    actionLabel: "View Details",
+    unread: true,
+    done: false,
+  },
+  {
+    id: "NTF-103",
+    category: "Requests",
+    actor: "David",
+    actionText: "requested an extra blanket in Room",
+    target: "102",
+    time: "30m ago",
+    actionLabel: "Mark Done",
+    unread: true,
+    done: false,
+  },
+  {
+    id: "NTF-104",
+    category: "Payments",
+    actor: "",
+    actionText: "Payment of",
+    target: "$120",
+    suffix: "received from Anna",
+    time: "1h ago",
+    actionLabel: "Verify Payment",
+    unread: true,
+    done: false,
+  },
+];

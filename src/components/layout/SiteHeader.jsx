@@ -27,8 +27,6 @@ import {
   X,
 } from "lucide-react";
 import { LanguageAndThemeBar } from "../common/LanguageAndThemeBar";
-import { NotificationBellMenu } from "../common/NotificationBellMenu";
-
 // === SECTION 2: SITE HEADER COMPONENT ===
 export function SiteHeader({
   t,
@@ -325,6 +323,7 @@ export function SiteHeader({
             )}
           </div>
 
+         
           {/* Notification Bell Dropdown with real room/service thumbnails */}
           <NotificationBellMenu
             notifications={notifications}

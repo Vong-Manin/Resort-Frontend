@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * @file sections/CalendarView.jsx
+ * @description Interactive Room Availability tape chart (Day / Week / 14 Days / Month) with overlap detection, date-range availability filter, and hover tooltips.
+ */
+
+
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -9,6 +15,7 @@ import {
   ChevronRight,
   Plus,
   Wrench,
+  X,
 } from "lucide-react";
 import {
   CALENDAR_ROWS,
@@ -85,6 +92,15 @@ const formatRangeLabel = (days, viewMode, fallbackLabel) => {
   const last = parseISO(days[days.length - 1].iso);
   if (!first || !last) return fallbackLabel || "";
 
+  if (viewMode === "1d") {
+    return first.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
+  }
+
   if (viewMode === "month") {
     return first.toLocaleDateString("en-US", { month: "long", year: "numeric" });
   }
@@ -132,11 +148,14 @@ export default function CalendarView({
 }) {
   const todayISO = getTodayISO();
 
-  const [viewMode, setViewMode] = useState("14d"); // "14d" | "month"
+  const [viewMode, setViewMode] = useState("14d"); // "1d" | "7d" | "14d" | "month"
   const [windowOffsetDays, setWindowOffsetDays] = useState(0);
   const [localMonthOffset, setLocalMonthOffset] = useState(0);
   const [showCheckedOut, setShowCheckedOut] = useState(true);
   const [availableOnly, setAvailableOnly] = useState(false);
+  const [roomTypeFilter, setRoomTypeFilter] = useState("All types");
+  const [rangeStart, setRangeStart] = useState("");
+  const [rangeEnd, setRangeEnd] = useState("");
   const [hoverInfo, setHoverInfo] = useState(null);
 
   const activeMonthOffset =
@@ -145,6 +164,12 @@ export default function CalendarView({
   const days = useMemo(() => {
     if (viewMode === "month") {
       return getMonthDates(todayISO, activeMonthOffset);
+    }
+    if (viewMode === "1d") {
+      return getRollingDates(addDaysISO(todayISO, windowOffsetDays), 1);
+    }
+    if (viewMode === "7d") {
+      return getRollingDates(addDaysISO(todayISO, windowOffsetDays), 7);
     }
     const startISO = addDaysISO(todayISO, -2 + windowOffsetDays);
     return getRollingDates(startISO, 14);
@@ -156,6 +181,8 @@ export default function CalendarView({
   const rangeLabel = formatRangeLabel(days, viewMode, calendarMonthLabel);
   const isAtToday = viewMode === "month" ? activeMonthOffset === 0 : windowOffsetDays === 0;
 
+  const hasDateFilter = Boolean(rangeStart && rangeEnd && rangeEnd > rangeStart);
+
   const stepRange = (dir) => {
     setHoverInfo(null);
     if (viewMode === "month") {
@@ -163,6 +190,8 @@ export default function CalendarView({
       if (typeof setCalendarMonthOffset === "function") {
         setCalendarMonthOffset((m) => m + dir);
       }
+    } else if (viewMode === "1d") {
+      setWindowOffsetDays((d) => d + dir);
     } else {
       setWindowOffsetDays((d) => d + dir * 7);
     }
@@ -180,6 +209,36 @@ export default function CalendarView({
     }
   };
 
+  const applyDateRange = (start, end) => {
+    setRangeStart(start);
+    setRangeEnd(end);
+    if (!start) return;
+
+    const targetDiff = dayDiff(todayISO, start);
+    if (viewMode === "month") {
+      const base = parseISO(todayISO);
+      const target = parseISO(start);
+      if (base && target) {
+        const months =
+          (target.getFullYear() - base.getFullYear()) * 12 +
+          (target.getMonth() - base.getMonth());
+        setLocalMonthOffset(months);
+        if (typeof setCalendarMonthOffset === "function") {
+          setCalendarMonthOffset(months);
+        }
+      }
+    } else if (viewMode === "1d" || viewMode === "7d") {
+      setWindowOffsetDays(targetDiff);
+    } else {
+      setWindowOffsetDays(targetDiff + 2);
+    }
+  };
+
+  const clearDateFilter = () => {
+    setRangeStart("");
+    setRangeEnd("");
+  };
+
   // Build unified room list from housekeeping + any room appearing in reservations
   const rooms = useMemo(() => {
     const map = new Map();
@@ -193,7 +252,7 @@ export default function CalendarView({
           map.set(key, {
             key,
             room: code,
-            type: getHousekeepingRoomType(h),
+            type: getHousekeepingRoomType(h) || "Room",
             status: h?.status || "Ready",
           });
         }
@@ -205,14 +264,13 @@ export default function CalendarView({
           map.set(key, {
             key,
             room: row.room,
-            type: "",
+            type: "Room",
             status: "Ready",
           });
         }
       });
     }
 
-    // Ensure any reservation room missing from housekeeping still displays
     reservations.forEach((r) => {
       if (!r?.room) return;
       const key = normalizeRoomKey(r.room);
@@ -220,7 +278,7 @@ export default function CalendarView({
         map.set(key, {
           key,
           room: String(r.room).trim(),
-          type: "",
+          type: "Room",
           status: "Ready",
         });
       }
@@ -230,6 +288,12 @@ export default function CalendarView({
       a.room.localeCompare(b.room, undefined, { numeric: true, sensitivity: "base" })
     );
   }, [housekeeping, reservations]);
+
+  // Unique room types for Room Type filter dropdown
+  const roomTypeOptions = useMemo(() => {
+    const set = new Set(rooms.map((r) => r.type).filter(Boolean));
+    return ["All types", ...Array.from(set)];
+  }, [rooms]);
 
   // Pre-compute tonight's occupancy KPIs across all rooms
   const todayStats = useMemo(() => {
@@ -276,6 +340,22 @@ export default function CalendarView({
     return { outOfOrder, inHouse, reserved, available, occupancyPct, freeKeys };
   }, [rooms, reservations, todayISO]);
 
+  // Check whether a room is free during the selected date filter
+  const getRoomAvailabilityForRange = (room) => {
+    if (room.status === "Out of order") return "Blocked";
+    if (!hasDateFilter) return todayStats.freeKeys.has(room.key) ? "Available" : "Occupied";
+
+    const conflict = reservations.find((r) => {
+      if (!["Confirmed", "Checked-In"].includes(r.status)) return false;
+      if (normalizeRoomKey(r.room) !== room.key) return false;
+      const effOut = r.checkOut && r.checkOut > r.checkIn ? r.checkOut : addDaysISO(r.checkIn, 1);
+      return r.checkIn < rangeEnd && effOut > rangeStart;
+    });
+
+    if (!conflict) return "Available";
+    return conflict.status === "Checked-In" ? "Occupied" : "Reserved";
+  };
+
   // Group and pack visible reservation bars into non-overlapping lanes per room
   const roomRows = useMemo(() => {
     const allowedStatuses = new Set(["Confirmed", "Checked-In"]);
@@ -319,7 +399,6 @@ export default function CalendarView({
           (a, b) => a.visStart - b.visStart || b.span - a.span
         );
 
-        // Detect active booking overlaps (excluding Checked-Out)
         bars.forEach((bar, i) => {
           if (bar.status === "Checked-Out") return;
           bar.hasConflict = bars.some(
@@ -331,7 +410,6 @@ export default function CalendarView({
           );
         });
 
-        // Pack into vertical lanes
         const laneEnds = [];
         bars.forEach((bar) => {
           let laneIdx = laneEnds.findIndex((lastEnd) => bar.visStart >= lastEnd);
@@ -344,15 +422,18 @@ export default function CalendarView({
           bar.lane = laneIdx;
         });
 
+        const rangeAvailability = getRoomAvailabilityForRange(room);
+
         return {
           ...room,
           bars,
           laneCount: Math.max(1, laneEnds.length),
-          isAvailableTonight: todayStats.freeKeys.has(room.key),
+          rangeAvailability,
         };
       })
       .filter((row) => {
-        if (availableOnly && !row.isAvailableTonight) return false;
+        if (roomTypeFilter !== "All types" && row.type !== roomTypeFilter) return false;
+        if (availableOnly && row.rangeAvailability !== "Available") return false;
         if (typeof matchesSearch !== "function") return true;
         const guestText = row.bars.map((b) => `${b.booking.id} ${b.booking.guest}`).join(" ");
         return matchesSearch(`${row.room} ${row.type} ${guestText}`);
@@ -362,6 +443,10 @@ export default function CalendarView({
     reservations,
     showCheckedOut,
     availableOnly,
+    roomTypeFilter,
+    hasDateFilter,
+    rangeStart,
+    rangeEnd,
     matchesSearch,
     firstISO,
     rangeEndExclusive,
@@ -371,7 +456,7 @@ export default function CalendarView({
   ]);
 
   const stickyBg = isDark ? "bg-[#0F1B21]" : "bg-white";
-  const colMinPx = viewMode === "month" ? 44 : 62;
+  const colMinPx = viewMode === "month" ? 44 : viewMode === "1d" ? 260 : viewMode === "7d" ? 96 : 62;
   const gridTemplateColumns = `168px repeat(${days.length}, minmax(${colMinPx}px, 1fr))`;
   const innerMinWidth = 168 + days.length * colMinPx;
 
@@ -401,7 +486,6 @@ export default function CalendarView({
         ? "bg-[#1A4D61] text-sky-100 border-sky-400/45 hover:bg-[#226079]"
         : "bg-sky-100 text-sky-950 border-sky-300 hover:bg-sky-200/80";
     }
-    // Checked-Out
     return isDark
       ? "bg-emerald-500/15 text-emerald-200/80 border-emerald-400/30 hover:bg-emerald-500/25"
       : "bg-emerald-50 text-emerald-900/80 border-emerald-200 hover:bg-emerald-100";
@@ -424,31 +508,11 @@ export default function CalendarView({
       {/* Compact Tonight KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
-          {
-            label: "Available tonight",
-            value: todayStats.available,
-            dot: "bg-emerald-500",
-          },
-          {
-            label: "In-house tonight",
-            value: todayStats.inHouse,
-            dot: "bg-sky-400",
-          },
-          {
-            label: "Reserved tonight",
-            value: todayStats.reserved,
-            dot: "bg-amber-400",
-          },
-          {
-            label: "Out of order",
-            value: todayStats.outOfOrder,
-            dot: "bg-rose-500",
-          },
-          {
-            label: "Occupancy",
-            value: `${todayStats.occupancyPct}%`,
-            dot: "bg-[#C89B4B]",
-          },
+          { label: "Available tonight", value: todayStats.available, dot: "bg-emerald-500" },
+          { label: "In-house tonight", value: todayStats.inHouse, dot: "bg-sky-400" },
+          { label: "Reserved tonight", value: todayStats.reserved, dot: "bg-amber-400" },
+          { label: "Out of order", value: todayStats.outOfOrder, dot: "bg-rose-500" },
+          { label: "Occupancy", value: `${todayStats.occupancyPct}%`, dot: "bg-[#C89B4B]" },
         ].map((kpi) => (
           <div
             key={kpi.label}
@@ -465,14 +529,79 @@ export default function CalendarView({
         ))}
       </div>
 
+      {/* Date Range + Room Type Filter Bar */}
+      <div
+        className={`border rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${t.card}`}
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className={`font-semibold ${t.heading}`}>Check availability:</span>
+          <input
+            type="date"
+            value={rangeStart}
+            onChange={(e) => applyDateRange(e.target.value, rangeEnd)}
+            aria-label="Check-in date"
+            className={`h-9 px-2.5 rounded-xl border outline-none ${t.input}`}
+          />
+          <span className={t.muted}>→</span>
+          <input
+            type="date"
+            value={rangeEnd}
+            min={rangeStart || undefined}
+            onChange={(e) => applyDateRange(rangeStart, e.target.value)}
+            aria-label="Check-out date"
+            className={`h-9 px-2.5 rounded-xl border outline-none ${t.input}`}
+          />
+          {(rangeStart || rangeEnd) && (
+            <button
+              type="button"
+              onClick={clearDateFilter}
+              title="Clear date filter"
+              className={`h-9 px-2.5 rounded-xl border inline-flex items-center gap-1 cursor-pointer ${t.outlineBtn}`}
+            >
+              <X className="w-3.5 h-3.5" />
+              Clear
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={roomTypeFilter}
+            onChange={(e) => setRoomTypeFilter(e.target.value)}
+            aria-label="Filter by room type"
+            className={`h-9 px-3 rounded-xl border text-xs font-medium outline-none cursor-pointer ${t.input}`}
+          >
+            {roomTypeOptions.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setAvailableOnly((v) => !v)}
+            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+              availableOnly
+                ? isDark
+                  ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
+                  : "bg-emerald-50 border-emerald-300 text-emerald-800"
+                : t.outlineBtn
+            }`}
+          >
+            <BedDouble className="w-3.5 h-3.5" />
+            {hasDateFilter ? "Available in range" : "Available tonight"}
+          </button>
+        </div>
+      </div>
+
       {/* Controls Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Navigation & Date Range */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => stepRange(-1)}
-            aria-label={viewMode === "month" ? "Previous month" : "Previous week"}
+            aria-label="Previous"
             className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${t.outlineBtn}`}
           >
             <ChevronLeft className="w-4 h-4" />
@@ -487,7 +616,7 @@ export default function CalendarView({
           <button
             type="button"
             onClick={() => stepRange(1)}
-            aria-label={viewMode === "month" ? "Next month" : "Next week"}
+            aria-label="Next"
             className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${t.outlineBtn}`}
           >
             <ChevronRight className="w-4 h-4" />
@@ -504,23 +633,7 @@ export default function CalendarView({
           )}
         </div>
 
-        {/* Right: View Toggle + Quick Filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setAvailableOnly((v) => !v)}
-            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
-              availableOnly
-                ? isDark
-                  ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
-                  : "bg-emerald-50 border-emerald-300 text-emerald-800"
-                : t.outlineBtn
-            }`}
-          >
-            <BedDouble className="w-3.5 h-3.5" />
-            Available tonight
-          </button>
-
           <button
             type="button"
             onClick={() => setShowCheckedOut((v) => !v)}
@@ -535,15 +648,15 @@ export default function CalendarView({
             {showCheckedOut ? "Hide checked-out" : "Show checked-out"}
           </button>
 
-          {/* 14 Days / Month Segmented Switch */}
+          {/* Day / Week / 14 Days / Month Switcher */}
           <div
             className={`inline-flex items-center h-9 p-1 rounded-xl border ${
-              isDark
-                ? "bg-[#111c21] border-white/10"
-                : "bg-[#EFEBE2] border-[#DFD8C9]"
+              isDark ? "bg-[#111c21] border-white/10" : "bg-[#EFEBE2] border-[#DFD8C9]"
             }`}
           >
             {[
+              { key: "1d", label: "Day" },
+              { key: "7d", label: "Week" },
               { key: "14d", label: "14 Days" },
               { key: "month", label: "Month" },
             ].map((opt) => {
@@ -556,7 +669,7 @@ export default function CalendarView({
                     setHoverInfo(null);
                     setViewMode(opt.key);
                   }}
-                  className={`h-full px-3 rounded-lg text-xs transition-all cursor-pointer ${
+                  className={`h-full px-2.5 sm:px-3 rounded-lg text-xs transition-all cursor-pointer ${
                     active
                       ? isDark
                         ? "bg-[#1C2C33] text-[#E5C17B] font-semibold shadow-sm"
@@ -584,10 +697,7 @@ export default function CalendarView({
         >
           <div style={{ minWidth: `${innerMinWidth}px` }}>
             {/* Date Header Row */}
-            <div
-              className={`grid border-b ${t.border}`}
-              style={{ gridTemplateColumns }}
-            >
+            <div className={`grid border-b ${t.border}`} style={{ gridTemplateColumns }}>
               <div
                 className={`sticky left-0 z-30 border-r px-4 py-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] ${stickyBg} ${t.border} ${t.muted}`}
               >
@@ -597,6 +707,8 @@ export default function CalendarView({
 
               {days.map((day, idx) => {
                 const isTodayCol = day.iso === todayISO;
+                const isSelectedRange =
+                  hasDateFilter && day.iso >= rangeStart && day.iso < rangeEnd;
                 const showMonthTag = idx === 0 || day.dayNum === 1;
 
                 return (
@@ -605,7 +717,11 @@ export default function CalendarView({
                     className={`py-2 text-center border-r last:border-r-0 flex flex-col items-center justify-center ${
                       t.border
                     } ${
-                      isTodayCol
+                      isSelectedRange
+                        ? isDark
+                          ? "bg-emerald-500/20 text-emerald-200"
+                          : "bg-emerald-50 text-emerald-800"
+                        : isTodayCol
                         ? isDark
                           ? "bg-[#C89B4B]/20 text-[#E5C17B]"
                           : "bg-[#C89B4B]/15 text-[#8A5F14]"
@@ -639,8 +755,10 @@ export default function CalendarView({
             {roomRows.length === 0 ? (
               <div className={`py-12 text-center text-sm ${t.muted}`}>
                 {availableOnly
-                  ? "No rooms are available tonight."
-                  : "No rooms match your search."}
+                  ? hasDateFilter
+                    ? "No rooms are available for the selected dates."
+                    : "No rooms are available tonight."
+                  : "No rooms match your filter."}
               </div>
             ) : (
               <div className={`divide-y ${t.divider}`}>
@@ -660,9 +778,7 @@ export default function CalendarView({
                         className={`sticky left-0 z-20 border-r px-4 py-2.5 flex flex-col justify-center gap-0.5 ${stickyBg} ${t.border}`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`font-mono-code text-xs font-semibold truncate ${t.accentText}`}
-                          >
+                          <span className={`font-mono-code text-xs font-semibold truncate ${t.accentText}`}>
                             {row.room}
                           </span>
                           <span
@@ -672,11 +788,11 @@ export default function CalendarView({
                         </div>
                         <span className={`text-[11px] truncate ${t.muted}`}>
                           {row.type ? `${row.type} · ` : ""}
-                          {row.status}
+                          {hasDateFilter ? row.rangeAvailability : row.status}
                         </span>
                       </div>
 
-                      {/* Timeline Grid Container (Background Cells + Booking Bars Overlay) */}
+                      {/* Timeline Grid Container */}
                       <div
                         className="relative"
                         style={{
@@ -685,7 +801,6 @@ export default function CalendarView({
                           ...(isOOO ? oooStripeStyle : {}),
                         }}
                       >
-                        {/* Background clickable day cells */}
                         <div
                           className="absolute inset-0 grid"
                           style={{
@@ -694,13 +809,19 @@ export default function CalendarView({
                         >
                           {days.map((day) => {
                             const isTodayCol = day.iso === todayISO;
+                            const isSelectedRange =
+                              hasDateFilter && day.iso >= rangeStart && day.iso < rangeEnd;
                             const canQuickBook = typeof onQuickBook === "function" && !isOOO;
 
                             return (
                               <div
                                 key={day.iso}
                                 className={`border-r last:border-r-0 h-full relative ${t.border} ${
-                                  isTodayCol
+                                  isSelectedRange
+                                    ? isDark
+                                      ? "bg-emerald-500/[0.08]"
+                                      : "bg-emerald-50/70"
+                                    : isTodayCol
                                     ? isDark
                                       ? "bg-[#C89B4B]/[0.07]"
                                       : "bg-[#C89B4B]/[0.08]"
@@ -735,7 +856,6 @@ export default function CalendarView({
                           })}
                         </div>
 
-                        {/* Empty Out-of-Order Notice */}
                         {isOOO && row.bars.length === 0 && (
                           <div className="pointer-events-none absolute inset-0 flex items-center px-4">
                             <span
@@ -751,7 +871,6 @@ export default function CalendarView({
                           </div>
                         )}
 
-                        {/* Booking Bars Overlay */}
                         <div
                           className="relative z-10 pointer-events-none grid"
                           style={{
@@ -799,7 +918,7 @@ export default function CalendarView({
                                 </span>
 
                                 <span className="flex items-center gap-1 shrink-0 opacity-75 text-[10px] font-mono-code">
-                                  {bar.span >= 3 && <span>{bar.nights}n</span>}
+                                  {(bar.span >= 3 || viewMode === "1d") && <span>{bar.nights}n</span>}
                                   {bar.endsAfter && <span className="font-bold">›</span>}
                                 </span>
                               </button>
@@ -856,7 +975,7 @@ export default function CalendarView({
         </div>
       </div>
 
-      {/* Viewport-Safe Floating Tooltip */}
+      {/* Floating Tooltip */}
       {hoverInfo && (
         <div
           role="tooltip"
